@@ -166,7 +166,7 @@ function open(h) { $('box').innerHTML = h; $('modal').classList.add('on'); }
 function close() { $('modal').classList.remove('on'); }
 
 /* ---------- state ---------- */
-const DB = { cats: [], plans: [], sellers: [], products: [], orders: [], ratings: [], me: null, store: null, buyer: null, errs: [] };
+const DB = { cats: [], plans: [], sellers: [], products: [], orders: [], ratings: [], banners: [], banErr: null, banMissing: false, me: null, store: null, buyer: null, errs: [] };
 const S = {
   v: 'home', cat: 'all', q: '', tab: '', st: 'home', mode: 'products', store: null, mt: '',
   pd: 30, ps: 'rev', pm: 'rev', f: { products: {}, stores: {} }, cart: [], hist: []
@@ -233,14 +233,18 @@ async function loadAll() {
   let c;
   try { c = client(); } catch (e) { DB.errs.push(arErr('lib')); render(); return; }
 
-  const [cats, plans, sellers, products, ratings] = await Promise.all([
+  const [cats, plans, sellers, products, ratings, banners] = await Promise.all([
     api(c.from('categories').select('id,name,icon').order('name')),
     api(c.from('plans').select('id,name,price,max_products,description').order('price')),
     api(c.from('sellers').select('id,store_name,whatsapp,governorate,center,plan_id,subscription_end,active')),
     api(c.from('products').select('id,seller_id,category_id,name,price,stock,description,icon,image_url,offer_pct,offer_end,views,created_at').order('created_at', { ascending: false })),
-    api(c.from('ratings').select('id,product_id,buyer_id,stars,comment,created_at'))
+    api(c.from('ratings').select('id,product_id,buyer_id,stars,comment,created_at')),
+    api(c.from('banners').select('id,title,subtitle,image_url,link_url,sort_order,active,created_at').order('sort_order').order('created_at'))
   ]);
   DB.cats = cats.data; DB.plans = plans.data; DB.sellers = sellers.data; DB.products = products.data; DB.ratings = ratings.data;
+  DB.banners = banners.data || [];
+  DB.banErr = banners.err ? arErr(banners.err) : null;
+  DB.banMissing = !!(banners.err && /does not exist|schema cache|42P01|not find the table/i.test(String(banners.err)));
   [[cats, 'الأقسام'], [plans, 'الباقات'], [sellers, 'المتاجر'], [products, 'المنتجات'], [ratings, 'التقييمات']]
     .forEach(([r, n]) => { if (r.err) DB.errs.push('تعذر قراءة ' + n + ': ' + arErr(r.err)); });
 
@@ -359,15 +363,35 @@ function visibleStores() {
   return sortBy(l, f.s, 's');
 }
 
+/* شريط الإعلانات: يقرأ من جدول banners، ولو الجدول فاضي يرجع للشرائح الافتراضية */
+const BAN_PL = { g: 'linear-gradient(120deg,#0B5D5E,#14877f)', y: 'linear-gradient(120deg,#C77D00,#F2A900)', t: 'linear-gradient(120deg,#0f7f6e,#3bb59b)' };
+const BAN_FALLBACK = [
+  { title: 'اعرض منتجاتك على سوق بلس', subtitle: 'اشتراك شهري بسيط وتوصل لآلاف المشترين', btn: 'أضف متجرك الآن', go: 'regForm()', c: 'g' },
+  { title: 'تسوق مباشرة من التجار', subtitle: 'راسل البائع واتساب أو اتصل به من صفحة المنتج', c: 't' },
+  { title: 'الدفع عند الاستلام', subtitle: 'اطلب من المنصة وادفع لما يوصلك', c: 'y' }
+];
+const bannerList = () => {
+  const L = (DB.banners || []).filter(b => b.active !== false && b.title)
+    .sort((a, b) => (Number(a.sort_order) || 0) - (Number(b.sort_order) || 0));
+  return L.length ? L : BAN_FALLBACK;
+};
+const bgUrl = u => String(u || '').replace(/[\r\n]/g, '').replace(/["'()\\]/g, '');
+function slideHtml(a, i) {
+  const bg = a.image_url
+    ? `linear-gradient(90deg,rgba(0,0,0,.62),rgba(0,0,0,.22)),url('${bgUrl(a.image_url)}') center/cover no-repeat`
+    : (BAN_PL[a.c] || BAN_PL.g);
+  let btn = '';
+  if (a.btn) btn = `<button class="btn" onclick="${a.go}">${esc(a.btn)}</button>`;
+  else if (a.link_url) {
+    const ext = !/^#/.test(String(a.link_url));
+    btn = `<a class="btn" href="${esc(a.link_url)}"${ext ? ' target="_blank" rel="noopener"' : ''}>اعرض</a>`;
+  }
+  return `<div class="sl ${i === 0 ? 'on' : ''}" style="background:${bg}"><h2>${esc(a.title || '')}</h2>${a.subtitle ? `<p>${esc(a.subtitle)}</p>` : ''}${btn}</div>`;
+}
 function bannerHtml() {
-  const A = [
-    { t: 'اعرض منتجاتك على سوق بلس', d: 'اشتراك شهري بسيط وتوصل لآلاف المشترين', b: 'أضف متجرك الآن', go: "regForm()", c: 'g' },
-    { t: 'تسوق مباشرة من التجار', d: 'راسل البائع واتساب أو اتصل به من صفحة المنتج', b: '', go: '', c: 't' },
-    { t: 'الدفع عند الاستلام', d: 'اطلب من المنصة وادفع لما يوصلك', b: '', go: '', c: 'y' }
-  ];
-  const PL = { g: 'linear-gradient(120deg,#0B5D5E,#14877f)', y: 'linear-gradient(120deg,#C77D00,#F2A900)', t: 'linear-gradient(120deg,#0f7f6e,#3bb59b)' };
+  const A = bannerList();
   window._bn = A;
-  return `<div class="bn" id="bn">` + A.map((a, i) => `<div class="sl ${i === 0 ? 'on' : ''}" style="background:${PL[a.c] || PL.g}"><h2>${esc(a.t)}</h2><p>${esc(a.d)}</p>${a.b ? `<button class="btn" onclick="${a.go}">${esc(a.b)}</button>` : ''}</div>`).join('') +
+  return `<div class="bn" id="bn">` + A.map(slideHtml).join('') +
     `<div class="dots">${A.map((_, i) => `<i class="${i === 0 ? 'on' : ''}" onclick="bnTo(${i})"></i>`).join('')}</div></div>`;
 }
 let bi = 0;
@@ -601,7 +625,7 @@ function form(title, fields, cb, btn = 'حفظ') {
     if (f.t === 'select') return lab + `<select id="f_${f.k}">${f.o.map(o => `<option value="${esc(o[0])}" ${o[0] == f.v ? 'selected' : ''}>${esc(o[1])}</option>`).join('')}</select>`;
     if (f.t === 'area') return lab + `<textarea id="f_${f.k}" rows="3">${esc(f.v)}</textarea>`;
     if (f.t === 'file') return lab + `<input id="f_${f.k}" type="file" accept="image/*">`;
-    return lab + `<input id="f_${f.k}" type="${f.t || 'text'}" value="${esc(f.v)}" ${f.t === 'number' ? 'step="any"' : ''}>`;
+    return lab + `<input id="f_${f.k}" type="${f.t || 'text'}" value="${esc(f.v)}" ${f.t === 'number' ? 'step="any"' : ''}${f.t === 'url' ? ' dir="ltr" style="text-align:left"' : ''}>`;
   }).join('') + `<div id="ferr" class="warn" style="display:none"></div><div class="acts"><button class="btn" id="fbtn" onclick="submitForm()">${esc(btn)}</button><button class="btn o" onclick="close()">إلغاء</button></div>`);
   const gs = $('f_gov');
   if (gs) gs.onchange = () => { const c = $('f_center'); if (c) c.innerHTML = (GEO[gs.value] || []).map(x => `<option>${x}</option>`).join(''); };
@@ -978,15 +1002,105 @@ function copyLink(l) {
 
 /* ---------- admin ---------- */
 function adminView() {
-  let h = `<h2>لوحة الإدارة</h2>` + tabs([['sellers', 'البائعون'], ['plans', 'الباقات'], ['cats', 'الأقسام'], ['products', 'كل المنتجات'], ['orders', 'الطلبات'], ['set', 'الإعدادات']]);
+  let h = `<div class="row" style="margin:0 0 4px"><h2>لوحة الإدارة</h2><button class="btn s y" onclick="S.tab='banners';render()">📢 الإعلانات</button></div>` + tabs([['sellers', 'البائعون'], ['plans', 'الباقات'], ['cats', 'الأقسام'], ['products', 'كل المنتجات'], ['banners', 'الإعلانات'], ['orders', 'الطلبات'], ['set', 'الإعدادات']]);
   const t = S.tab || 'sellers';
   if (t === 'sellers') h += `<div class="row"><span class="mut">${DB.sellers.length} بائع</span></div>` + tbl(['المتجر', 'الباقة', 'ينتهي', 'الحالة', ''], DB.sellers.map(s => `<tr><td>${esc(s.store_name)}<br><span class="mut">${esc(s.whatsapp || '')} — ${esc(s.governorate || '')} / ${esc(s.center || '')}</span></td><td>${esc((planById(s.plan_id) || {}).name || '-')}</td><td>${esc(String(s.subscription_end || '—').slice(0, 10))}</td><td><span class="tag ${isLive(s) ? '' : 'bad'}">${isLive(s) ? 'فعّال' : (s.active ? 'منتهي' : 'موقوف')}</span></td><td><button class="btn s y" onclick="renew('${s.id}')">تفعيل/تجديد +30 يوم</button><button class="btn s" onclick="sellerForm('${s.id}')">تعديل</button><button class="btn s o" onclick="toggleSeller('${s.id}')">${s.active ? 'إيقاف' : 'تشغيل'}</button></td></tr>`));
   if (t === 'plans') h += `<div class="row"><span class="mut">تتحكم هنا في سعر كل باقة وعدد المنتجات المسموح</span><button class="btn" onclick="planForm()">+ باقة جديدة</button></div>` + tbl(['الباقة', 'السعر الشهري', 'الحد الأقصى للمنتجات', 'الوصف', 'البائعون', ''], DB.plans.map(p => `<tr><td>${esc(p.name)}</td><td>${money(p.price)}</td><td>${p.max_products}</td><td>${esc(p.description || '')}</td><td>${DB.sellers.filter(s => s.plan_id === p.id).length}</td><td><button class="btn s" onclick="planForm('${p.id}')">تعديل</button><button class="btn s d" onclick="delPlan('${p.id}')">حذف</button></td></tr>`));
   if (t === 'cats') h += `<div class="row"><span class="mut">أقسام التطبيق</span><button class="btn" onclick="catForm()">+ قسم جديد</button></div>` + tbl(['الرمز', 'القسم', 'المنتجات', ''], DB.cats.map(c => `<tr><td style="font-size:24px">${esc(c.icon || '')}</td><td>${esc(c.name)}</td><td>${DB.products.filter(p => p.category_id === c.id).length}</td><td><button class="btn s" onclick="catForm('${c.id}')">تعديل</button><button class="btn s d" onclick="delCat('${c.id}')">حذف</button></td></tr>`));
   if (t === 'products') h += tbl(['المنتج', 'البائع', 'القسم', 'السعر', ''], DB.products.map(p => `<tr><td>${esc(p.icon || '')} ${esc(p.name)}</td><td>${esc((sellerById(p.seller_id) || {}).store_name || '-')}</td><td>${esc((catById(p.category_id) || {}).name || '-')}</td><td>${money(effPrice(p))}</td><td><button class="btn s" onclick="prodForm('${p.id}')">تعديل</button><button class="btn s d" onclick="delProdAsk('${p.id}')">حذف</button></td></tr>`));
+  if (t === 'banners') h += bannersAdmin();
   if (t === 'orders') h += tbl(['التاريخ', 'المنتج', 'الإجمالي', 'العميل', 'البائع', 'الحالة'], orderRows(DB.orders, true));
-  if (t === 'set') h += `<div class="tbl" style="padding:14px"><p>حساب الأدمن الحالي: <b>${esc(DB.me.email || '')}</b></p><p class="mut">الاسم في الملف الشخصي: ${esc(DB.me.name || '—')}</p><p class="mut">عدد البائعين: ${DB.sellers.length} · عدد المنتجات: ${DB.products.length} · عدد الطلبات: ${DB.orders.length}</p><p class="mut">إعدادات إضافية (الدعم، العمولة، الإعلانات) غير موجودة في جداول قاعدة البيانات الحالية، فلم تُضمَّن في هذه النسخة.</p><button class="btn" onclick="go('home')">عرض المتجر</button> <button class="btn d" onclick="logout()">تسجيل الخروج</button></div>`;
+  if (t === 'set') h += `<div class="tbl" style="padding:14px"><p>حساب الأدمن الحالي: <b>${esc(DB.me.email || '')}</b></p><p class="mut">الاسم في الملف الشخصي: ${esc(DB.me.name || '—')}</p><p class="mut">عدد البائعين: ${DB.sellers.length} · عدد المنتجات: ${DB.products.length} · عدد الطلبات: ${DB.orders.length}</p><p class="mut">إعدادات إضافية (الدعم، العمولة) غير موجودة في جداول قاعدة البيانات الحالية، فلم تُضمَّن في هذه النسخة. الإعلانات تُدار من تبويب «الإعلانات».</p><button class="btn" onclick="go('home')">عرض المتجر</button> <button class="btn d" onclick="logout()">تسجيل الخروج</button></div>`;
   return h;
+}
+/* ---------- admin: banners ---------- */
+const BANNER_SQL = `create table if not exists public.banners (
+  id uuid primary key default gen_random_uuid(),
+  title text not null,
+  subtitle text,
+  image_url text,
+  link_url text,
+  sort_order int not null default 0,
+  active boolean not null default true,
+  created_at timestamptz not null default now()
+);
+
+alter table public.banners enable row level security;
+
+create or replace function public.is_admin()
+returns boolean
+language sql
+security definer
+set search_path = public
+as $$ select exists (select 1 from public.profiles p where p.id = auth.uid() and p.role = 'admin') $$;
+
+drop policy if exists banners_read_active on public.banners;
+create policy banners_read_active on public.banners
+  for select using (active = true);
+
+drop policy if exists banners_admin_all on public.banners;
+create policy banners_admin_all on public.banners
+  for all to authenticated
+  using (public.is_admin())
+  with check (public.is_admin());`;
+function copySql() {
+  try { navigator.clipboard.writeText(BANNER_SQL).then(() => toast('تم نسخ الكود')).catch(() => toast('انسخه يدويًا من الصندوق')); }
+  catch (e) { toast('انسخه يدويًا من الصندوق'); }
+}
+function bannersAdmin() {
+  if (DB.banErr && DB.banMissing) return `<div class="card"><h3>الإعلانات</h3><p class="warn">جدول الإعلانات غير موجود في قاعدة البيانات بعد. افتح Supabase، ثم SQL Editor، والصق الكود التالي واضغط Run، وبعدها اضغط «أعد المحاولة».</p><textarea rows="12" readonly style="width:100%;font-family:monospace;direction:ltr;text-align:left;font-size:12px;background:var(--bg)">${esc(BANNER_SQL)}</textarea><div class="acts"><button class="btn" onclick="copySql()">نسخ الكود</button><button class="btn o" onclick="refresh()">أعد المحاولة</button></div></div>`;
+  if (DB.banErr) return `<div class="card"><h3>الإعلانات</h3><p class="warn">تعذر قراءة جدول الإعلانات من الخادم: ${esc(DB.banErr)}</p><div class="acts"><button class="btn o" onclick="refresh()">أعد المحاولة</button></div></div>`;
+  const L = DB.banners || [];
+  const bnCount = n => n === 1 ? 'إعلان واحد' : n === 2 ? 'إعلانان' : (n >= 3 && n <= 10 ? n + ' إعلانات' : n + ' إعلانًا');
+  const rows = L.map(b => `<div class="card">
+  <div class="row" style="margin:0;align-items:flex-start">
+    <div style="display:flex;gap:10px;align-items:center;min-width:0;flex:1">
+      <div style="width:92px;height:56px;flex:none;border-radius:8px;overflow:hidden;background:var(--gl);display:flex;align-items:center;justify-content:center">${b.image_url ? `<img src="${esc(b.image_url)}" alt="" style="width:100%;height:100%;object-fit:cover">` : '<span class="mut" style="font-size:12px">بدون صورة</span>'}</div>
+      <div style="min-width:0"><b>${esc(b.title)}</b>${b.subtitle ? `<div class="mut">${esc(b.subtitle)}</div>` : ''}<div class="mut" style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:190px">${b.link_url ? esc(b.link_url) : 'بدون رابط'}</div></div>
+    </div>
+    <div style="text-align:center;flex:none"><span class="tag ${b.active ? '' : 'bad'}">${b.active ? 'ظاهر' : 'مخفي'}</span><div class="mut">ترتيب ${esc(String(b.sort_order ?? 0))}</div></div>
+  </div>
+  <div class="acts"><button class="btn s" onclick="bannerForm('${b.id}')">تعديل</button><button class="btn s o" onclick="moveBanner('${b.id}',-1)">▲ أعلى</button><button class="btn s o" onclick="moveBanner('${b.id}',1)">▼ أسفل</button><button class="btn s d" onclick="delBanner('${b.id}')">حذف</button></div>
+</div>`).join('');
+  return `<div class="row"><span class="mut">${bnCount(L.length)} · تظهر أعلى الصفحة الرئيسية بترتيب «ترتيب» (الأصغر أولًا)</span><button class="btn" onclick="bannerForm()">+ إعلان جديد</button></div>` +
+    (L.length ? rows : '<div class="empty">لا توجد إعلانات بعد. اضغط «+ إعلان جديد» لإضافة أول إعلان.</div>') +
+    `<p class="mut" style="margin-top:8px">لو الجدول فاضي أو كل الإعلانات مخفية، الصفحة الرئيسية تعرض الإعلانات الافتراضية القديمة.</p>`;
+}
+function bannerForm(id) {
+  const b = id ? (DB.banners.find(x => x.id === id) || {}) : {};
+  form(id ? 'تعديل إعلان' : 'إعلان جديد', [
+    { k: 'title', l: 'العنوان', v: b.title || '' },
+    { k: 'subtitle', l: 'السطر الثاني (اختياري)', v: b.subtitle || '' },
+    { k: 'image', l: 'رابط الصورة (اختياري)', t: 'url', v: b.image_url || '' },
+    { k: 'link', l: 'الرابط عند الضغط (اختياري)', t: 'url', v: b.link_url || '' },
+    { k: 'sort', l: 'الترتيب (الأصغر يظهر أولًا)', t: 'number', v: b.sort_order ?? ((DB.banners || []).length + 1) },
+    { k: 'active', l: 'الحالة', t: 'select', v: b.active === false ? '0' : '1', o: [['1', 'ظاهر'], ['0', 'مخفي']] }
+  ], async v => {
+    if (!v.title) return 'اكتب عنوان الإعلان.';
+    const row = { title: v.title, subtitle: v.subtitle || null, image_url: v.image || null, link_url: v.link || null, sort_order: v.sort === null ? 0 : Math.round(v.sort), active: v.active === '1' };
+    const c = client();
+    const r = id ? await api(c.from('banners').update(row).eq('id', id)) : await api(c.from('banners').insert(row));
+    if (r.err) return 'تعذر الحفظ: ' + arErr(r.err);
+    setTimeout(() => toast('تم حفظ الإعلان'), 60);
+  });
+}
+function delBanner(id) {
+  ask('حذف هذا الإعلان؟', async () => {
+    const r = await api(client().from('banners').delete().eq('id', id));
+    if (r.err) return toast(arErr(r.err));
+    await refresh(); toast('تم حذف الإعلان');
+  });
+}
+async function moveBanner(id, dir) {
+  const L = (DB.banners || []).slice();
+  const i = L.findIndex(x => x.id === id); if (i < 0) return;
+  const j = i + dir; if (j < 0 || j >= L.length) return toast('الإعلان في أول/آخر الترتيب بالفعل');
+  const t = L[i]; L[i] = L[j]; L[j] = t;
+  const c = client();
+  const rs = await Promise.all(L.map((b, k) => api(c.from('banners').update({ sort_order: k + 1 }).eq('id', b.id))));
+  const bad = rs.find(r => r.err);
+  if (bad) return toast(arErr(bad.err));
+  await refresh();
 }
 async function renew(id) {
   const s = sellerById(id); if (!s) return;
