@@ -37,6 +37,44 @@ async function vapidHeader(endpoint, keys, subject) {
 }
 
 /* تشفير الحمولة كما في RFC 8291 */
+   يعمل على Cloudflare Workers وعلى Node 18+ (webcrypto). */
+
+const te = new TextEncoder();
+
+const b64u = buf => {
+  const b = new Uint8Array(buf);
+  let s = '';
+  for (let i = 0; i < b.length; i++) s += String.fromCharCode(b[i]);
+  return btoa(s).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+};
+const b64uToBytes = s => {
+  const p = '='.repeat((4 - (s.length % 4)) % 4);
+  const raw = atob((s + p).replace(/-/g, '+').replace(/_/g, '/'));
+  return Uint8Array.from([...raw].map(c => c.charCodeAt(0)));
+};
+
+async function hkdf(salt, ikm, info, len) {
+  const key = await crypto.subtle.importKey('raw', ikm, 'HKDF', false, ['deriveBits']);
+  const bits = await crypto.subtle.deriveBits({ name: 'HKDF', hash: 'SHA-256', salt, info }, key, len * 8);
+  return new Uint8Array(bits);
+}
+
+/* جلب المفتاح الخاص VAPID من صيغة d (base64url) مع x و y */
+async function importVapidPrivate(d, x, y) {
+  return crypto.subtle.importKey('jwk', { kty: 'EC', crv: 'P-256', d, x, y, ext: true }, { name: 'ECDSA', namedCurve: 'P-256' }, false, ['sign']);
+}
+
+async function vapidHeader(endpoint, keys, subject) {
+  const aud = new URL(endpoint).origin;
+  const header = { typ: 'JWT', alg: 'ES256' };
+  const payload = { aud, exp: Math.floor(Date.now() / 1000) + 12 * 3600, sub: subject };
+  const enc = o => b64u(te.encode(JSON.stringify(o)));
+  const unsigned = enc(header) + '.' + enc(payload);
+  const sig = await crypto.subtle.sign({ name: 'ECDSA', hash: 'SHA-256' }, keys.privateKey, te.encode(unsigned));
+  return 'vapid t=' + unsigned + '.' + b64u(sig) + ', k=' + keys.publicKeyB64u;
+}
+
+/* تشفير الحمولة كما في RFC 8291 */
 async function encryptPayload(payloadStr, p256dhB64u, authB64u) {
   const uaPublic = b64uToBytes(p256dhB64u);          // 65 بايت غير مضغوطة
   const authSecret = b64uToBytes(authB64u);          // 16 بايت
@@ -80,10 +118,14 @@ export async function sendPush(sub, payloadObj, keys, subject) {
   return { status: res.status, ok: res.ok, text: res.ok ? '' : (await res.text()).slice(0, 300) };
 }
 
+function b64ToBytes(s) {
+  const raw = atob(String(s));
+  return Uint8Array.from([...raw].map(c => c.charCodeAt(0)));
+}
+
 export async function vapidKeysFromEnv(env) {
-  const d = env.VAPID_PRIVATE_D, x = env.VAPID_PUBLIC_X, y = env.VAPID_PUBLIC_Y;
-  if (!d || !x || !y) return null;
-  const privateKey = await importVapidPrivate(d, x, y);
-  const publicKeyB64u = b64u(new Uint8Array([0x04, ...b64uToBytes(x), ...b64uToBytes(y)]));
-  return { privateKey, publicKeyB64u };
+  const pk = env.VAPID_PRIVATE_PKCS8, pub = env.VAPID_PUBLIC_B64U;
+  if (!pk || !pub) return null;
+  const privateKey = await crypto.subtle.importKey('pkcs8', b64ToBytes(pk), { name: 'ECDSA', namedCurve: 'P-256' }, false, ['sign']);
+  return { privateKey, publicKeyB64u: pub };
 }
