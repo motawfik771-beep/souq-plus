@@ -338,6 +338,7 @@ async function loadAll() {
     } else {
       DB.me = { id: uid, email: sess.user.email, role: row.role || 'buyer', name: row.name || '', phone: row.phone || '' };
     }
+    if (DB.me.role === 'buyer' && DB.sellers.some(s => s.id === uid)) DB.me.role = 'seller';
     if (DB.me.role === 'seller') {
       DB.store = DB.sellers.find(s => s.id === uid) || null;
       if (!DB.store) DB.errs.push('حسابك مسجّل كبائع لكن لا يوجد متجر مرتبط به بعد. أنشئ ملف المتجر من لوحة التحكم.');
@@ -690,7 +691,7 @@ function catsView() {
 }
 function winView() {
   return `<h2>اربح مع سوق بلس</h2><p class="mut">اعرض منتجاتك واختر الباقة المناسبة لحجم تجارتك.</p><div class="grid" style="grid-template-columns:repeat(auto-fill,minmax(210px,1fr))">` +
-    (DB.plans.length ? DB.plans.map(p => `<div class="pc" style="padding:16px;cursor:default"><h3>${esc(p.name)}</h3><div class="price" style="font-size:24px">${money(p.price)}<span class="mut"> / شهر</span></div><p class="mut">${esc(p.description || '')}<br>حتى ${p.max_products} منتج</p><button class="btn" style="width:100%" onclick="regForm()">اشترك الآن</button></div>`).join('') : '<div class="empty">لا توجد باقات معروضة حاليًا.</div>') + `</div>`;
+    (DB.plans.length ? DB.plans.map(p => `<div class="pc" style="padding:16px;cursor:default"><h3>${esc(p.name)}</h3><div class="price" style="font-size:24px">${money(p.price)}<span class="mut"> / شهر</span></div><p class="mut">${esc(p.description || '')}<br>حتى ${p.max_products} منتج</p><button class="btn" style="width:100%" onclick="openStore('${p.id}')">اشترك الآن</button></div>`).join('') : '<div class="empty">لا توجد باقات معروضة حاليًا.</div>') + `</div>`;
 }
 function histView() {
   const l = S.hist.map(i => visibleProducts().find(p => p.id === i)).filter(Boolean);
@@ -840,6 +841,40 @@ function regForm() {
     go('dash', 'home');
     setTimeout(() => toast('تم إنشاء الحساب. سيتم تفعيله بعد دفع الاشتراك.'), 80);
   }, 'إنشاء الحساب');
+}
+/* ---------- open a store on the account already signed in ---------- */
+const acctPhone = () => {
+  const me = DB.me || {};
+  const own = DB.orders.filter(o => me.id && o.buyer_id === me.id).sort((a, c) => String(c.created_at).localeCompare(String(a.created_at)))[0];
+  return waNum(me.phone || (own && own.customer_phone) || '');
+};
+async function makeStore(planId, phone) {
+  const me = DB.me, g0 = Object.keys(GEO)[0];
+  let nm = String(me.name || '').trim();
+  if (!nm || nm === me.email) nm = String(me.email || '').split('@')[0] || 'متجري';
+  const r = await api(client().from('sellers').insert({
+    id: me.id, store_name: nm, whatsapp: waNum(phone), governorate: g0, center: GEO[g0][0],
+    plan_id: planId || null, subscription_end: today(), active: false
+  }));
+  if (r.err) return arErr(r.err);
+  await refresh();
+  S.st = 'sub'; go('dash');
+  setTimeout(() => toast('تم إنشاء متجرك — أكمل دفع الاشتراك لتفعيله'), 80);
+  return true;
+}
+function openStore(planId) {
+  if (!DB.me) return regForm();
+  if (DB.store) { S.st = 'sub'; return go('dash'); }
+  const ph = acctPhone();
+  if (ph) { makeStore(planId, ph); return; }
+  form('رقم واتساب المتجر', [{ k: 'wa', l: 'رقم واتساب للتواصل مع العملاء (مثال 201012345678)', t: 'tel', v: '' }], async v => {
+    if (!waNum(v.wa)) return 'اكتب رقم واتساب صحيح.';
+    close();
+    const ok = await makeStore(planId, v.wa);
+    if (ok === true) return false;
+    open(`<h2>تعذر إنشاء المتجر</h2><p>${esc(ok)}</p><div class="acts"><button class="btn" onclick="close()">تم</button></div>`);
+    return false;
+  }, 'متابعة');
 }
 function buyerReg() {
   form('حساب مشتري جديد', [{ k: 'name', l: 'الاسم', v: '' }, { k: 'email', l: 'البريد الإلكتروني', t: 'email', v: '' }, { k: 'pass', l: 'كلمة المرور (6 أحرف على الأقل)', t: 'password', v: '' }, { k: 'phone', l: 'رقم الموبايل', t: 'tel', v: '' }], async v => {
