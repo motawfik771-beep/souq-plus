@@ -691,7 +691,7 @@ function catsView() {
 }
 function winView() {
   return `<h2>اربح مع سوق بلس</h2><p class="mut">اعرض منتجاتك واختر الباقة المناسبة لحجم تجارتك.</p><div class="grid" style="grid-template-columns:repeat(auto-fill,minmax(210px,1fr))">` +
-    (DB.plans.length ? DB.plans.map(p => `<div class="pc" style="padding:16px;cursor:default"><h3>${esc(p.name)}</h3><div class="price" style="font-size:24px">${money(p.price)}<span class="mut"> / شهر</span></div><p class="mut">${esc(p.description || '')}<br>حتى ${p.max_products} منتج</p><button class="btn" style="width:100%" onclick="openStore('${p.id}')">اشترك الآن</button></div>`).join('') : '<div class="empty">لا توجد باقات معروضة حاليًا.</div>') + `</div>`;
+    (DB.plans.length ? DB.plans.map(p => `<div class="pc" style="padding:16px;cursor:default"><h3>${esc(p.name)}</h3><div class="price" style="font-size:24px">${money(p.price)}<span class="mut"> / شهر</span></div><p class="mut">${esc(p.description || '')}<br>حتى ${p.max_products} منتج</p><button class="btn" style="width:100%" onclick="startStore('${p.id}')">اشترك الآن</button></div>`).join('') : '<div class="empty">لا توجد باقات معروضة حاليًا.</div>') + `</div>`;
 }
 function histView() {
   const l = S.hist.map(i => visibleProducts().find(p => p.id === i)).filter(Boolean);
@@ -862,7 +862,7 @@ async function makeStore(planId, phone) {
   setTimeout(() => toast('تم إنشاء متجرك — أكمل دفع الاشتراك لتفعيله'), 80);
   return true;
 }
-function openStore(planId) {
+function startStore(planId) {
   if (!DB.me) return regForm();
   if (DB.store) { S.st = 'sub'; return go('dash'); }
   const ph = acctPhone();
