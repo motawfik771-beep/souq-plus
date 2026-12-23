@@ -495,7 +495,7 @@ function notifyServerPush(orders) {
   try {
     (orders || []).forEach(o => {
       if (!o || !o.id) return;
-      fetch(PUSH_ENDPOINT, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ order_id: o.id }) }).catch(() => {});
+      fetch(PUSH_ENDPOINT, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ record: { id: o.id, order_no: o.order_no || null, seller_id: o.seller_id, product_name: o.product_name || '', qty: o.qty || 1, customer_name: o.customer_name || '', total: o.total || 0, status: o.status || 'جديد' } }) }).catch(() => {});
     });
   } catch (e) {}
 }
