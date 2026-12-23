@@ -319,7 +319,7 @@ async function _loadAll() {
   const [cats, plans, sellers, products, ratings, banners] = await Promise.all([
     api(c.from('categories').select('id,name,icon').order('name')),
     api(c.from('plans').select('id,name,price,max_products,description').order('price')),
-    api(c.from('sellers').select('id,store_name,whatsapp,governorate,center,plan_id,subscription_end,active,logo_url')),
+    api(c.from('sellers').select('id,store_name,whatsapp,governorate,center,plan_id,subscription_end,active,logo_url,cover_url')),
     api(c.from('products').select('id,seller_id,category_id,name,price,stock,description,icon,image_url,offer_pct,offer_end,views,created_at').order('created_at', { ascending: false })),
     api(c.from('ratings').select('id,product_id,buyer_id,stars,comment,created_at')),
     api(c.from('banners').select('id,title,subtitle,image_url,link_url,sort_order,active,created_at').order('sort_order').order('created_at'))
@@ -572,7 +572,7 @@ function storesBody() {
 }
 function profHead(s) {
   const c = catById(storeCat(s)), all = DB.products.filter(p => p.seller_id === s.id), sv = all.reduce((a, p) => a + (p.views || 0), 0), a = sAvg(s);
-  return `<div class="pf"><div class="cv"></div><div class="pi2"><div class="lg">${logoHtml(s)}</div><div><h2>${esc(s.store_name)}</h2><div class="mut">${c ? esc(c.icon || '') + ' ' + esc(c.name) + ' · ' : ''}📍 ${esc(s.governorate || '')} - ${esc(s.center || '')}</div></div></div><div class="sx"><span>📦 ${all.length} منتج</span><span>⭐ ${a ? a.toFixed(1) : '—'}</span><span>👁 ${sv}</span><span>🛍️ ${sSales(s)} مبيعات</span></div><div class="acts"><a class="btn y" target="_blank" rel="noopener" href="https://wa.me/${esc(String(s.whatsapp || ''))}">💬 واتساب</a><a class="btn o" href="tel:${esc(String(s.whatsapp || ''))}">📞 اتصال</a></div></div>`;
+  return `<div class="pf"><div class="cv"${s.cover_url ? ` style="background-image:url('${esc(s.cover_url)}')"` : ''}></div><div class="pi2"><div class="lg">${logoHtml(s)}</div><div><h2>${esc(s.store_name)}</h2><div class="mut">${c ? esc(c.icon || '') + ' ' + esc(c.name) + ' · ' : ''}📍 ${esc(s.governorate || '')} - ${esc(s.center || '')}</div></div></div><div class="sx"><span>📦 ${all.length} منتج</span><span>⭐ ${a ? a.toFixed(1) : '—'}</span><span>👁 ${sv}</span><span>🛍️ ${sSales(s)} مبيعات</span></div><div class="acts"><a class="btn y" target="_blank" rel="noopener" href="https://wa.me/${esc(String(s.whatsapp || ''))}">💬 واتساب</a><a class="btn o" href="tel:${esc(String(s.whatsapp || ''))}">📞 اتصال</a></div></div>`;
 }
 function profile(s) {
   const all = DB.products.filter(p => p.seller_id === s.id);
@@ -1010,12 +1010,12 @@ async function setSt(id, v) {
 }
 
 /* ---------- product forms (seller + admin) ---------- */
-async function storeImage(dataUrl, sellerId) {
+async function storeImage(dataUrl, sellerId, kind) {
   try {
     const c = client();
     const blob = await (await fetch(dataUrl)).blob();
     const ext = (String(blob.type || '').split('/')[1] || 'jpg').replace('jpeg', 'jpg');
-    const path = String(sellerId || 'x').slice(0, 8) + '/' + Date.now() + '.' + ext;
+    const path = String(sellerId || 'x').slice(0, 8) + '/' + (kind || 'img') + '-' + Date.now() + '.' + ext;
     const up = await c.storage.from('product-images').upload(path, blob, { contentType: blob.type || 'image/jpeg', upsert: true, cacheControl: '31536000' });
     if (up.error) return null;
     return c.storage.from('product-images').getPublicUrl(up.data.path).data.publicUrl;
@@ -1074,13 +1074,23 @@ function storeForm() {
     { k: 'store', l: 'اسم المتجر', v: s.store_name || (DB.me && DB.me.name) || '' },
     { k: 'wa', l: 'رقم واتساب بالصيغة الدولية', t: 'tel', v: s.whatsapp || '' },
     { k: 'gov', l: 'المحافظة', t: 'select', v: s.governorate || g0, o: Object.keys(GEO).map(x => [x, x]) },
-    { k: 'center', l: 'المركز', t: 'select', v: s.center || GEO[g0][0], o: GEO[s.governorate || g0].map(x => [x, x]) }
+    { k: 'center', l: 'المركز', t: 'select', v: s.center || GEO[g0][0], o: GEO[s.governorate || g0].map(x => [x, x]) },
+    { k: 'logo', l: 'شعار المتجر — صورة مربعة (اختياري)', t: 'file', w: 320 },
+    { k: 'logourl', l: 'أو رابط الشعار', v: s.logo_url && String(s.logo_url).slice(0, 4) === 'http' ? s.logo_url : '' },
+    { k: 'cover', l: 'بانر المتجر — صورة عريضة (اختياري)', t: 'file', w: 800 },
+    { k: 'coverurl', l: 'أو رابط البانر', v: s.cover_url && String(s.cover_url).slice(0, 4) === 'http' ? s.cover_url : '' }
   ], async v => {
     if (!v.store || !v.wa) return 'اسم المتجر ورقم الواتساب مطلوبان.';
     const c = client();
+    const sid = (DB.store && DB.store.id) || (DB.me && DB.me.id);
+    const media = {};
+    if (v.logo) media.logo_url = (await storeImage(v.logo, sid, 'logo')) || v.logo;
+    else if (v.logourl) media.logo_url = v.logourl;
+    if (v.cover) media.cover_url = (await storeImage(v.cover, sid, 'cover')) || v.cover;
+    else if (v.coverurl) media.cover_url = v.coverurl;
     const r = DB.store
-      ? await api(c.from('sellers').update({ store_name: v.store, whatsapp: v.wa, governorate: v.gov, center: v.center }).eq('id', DB.me.id))
-      : await api(c.from('sellers').insert({ id: DB.me.id, store_name: v.store, whatsapp: v.wa, governorate: v.gov, center: v.center, plan_id: (DB.plans[0] || {}).id || null, subscription_end: today(), active: false }));
+      ? await api(c.from('sellers').update(Object.assign({ store_name: v.store, whatsapp: v.wa, governorate: v.gov, center: v.center }, media)).eq('id', DB.me.id))
+      : await api(c.from('sellers').insert(Object.assign({ id: DB.me.id, store_name: v.store, whatsapp: v.wa, governorate: v.gov, center: v.center, plan_id: (DB.plans[0] || {}).id || null, subscription_end: today(), active: false }, media)));
     if (r.err) return 'تعذر الحفظ: ' + arErr(r.err);
     setTimeout(() => toast('تم حفظ بيانات المتجر'), 60);
   });
