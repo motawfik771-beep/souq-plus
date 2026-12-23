@@ -490,11 +490,12 @@ async function pushBoot() {
 
 
 /* ---------- server push trigger + service worker messages ---------- */
+const PUSH_ENDPOINT = 'https://silent-feather-bb3e.motawfik771.workers.dev/';
 function notifyServerPush(orders) {
   try {
     (orders || []).forEach(o => {
       if (!o || !o.id) return;
-      fetch('/api/push', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ order_id: o.id }) }).catch(() => {});
+      fetch(PUSH_ENDPOINT, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ order_id: o.id }) }).catch(() => {});
     });
   } catch (e) {}
 }
