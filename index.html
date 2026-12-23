@@ -270,16 +270,19 @@ function startOrderPoll() {
       const r = await api(client().from('orders').select('*').eq('seller_id', DB.store.id).order('created_at', { ascending: false }));
       if (r.err || !r.data) return;
       const before = newOrders().length;
+      const known = new Set(DB.orders.filter(o => o.seller_id === DB.store.id).map(o => o.id));
       DB.orders = DB.orders.filter(o => o.seller_id !== DB.store.id).concat(r.data);
       const after = newOrders().length;
-      if (after !== before) { render(); if (after > before) toast('🛎️ وصلك طلب جديد'); }
+      const fresh = r.data.filter(o => !known.has(o.id));
+      if (fresh.length) fresh.forEach(alertNewOrder);
+      if (after !== before) { render(); if (after > before && !fresh.length) toast('وصلك طلب جديد'); }
     } catch (e) {}
   }, 60000);
 }
 
 
 /* ---------- order notifications: chime + realtime + badge + push ---------- */
-const VAPID_PUB = 'BHgIPnUwZoqJ4q4yCJlk9iu6AvL7wgjRF-p0PxP1Al5wHpJem5sgWawPDzCV2por3uvScBvnM7N4sf8vxFvFWYY';
+const VAPID_PUB = 'BPYBhYHjYqSP2p_4GpVHsyrOwv-Wz_-vO_-_xV-tDWhd0Xw-kWQ1LYZgubISK8VDmytHIyZ_xfp6kXeVPTTtTXU';
 const SEEN_KEY = 'souq_seen_orders';
 let _seenSet = null;
 const seenSet = () => {
@@ -293,6 +296,22 @@ const markOrdersSeen = () => {
   saveSeen();
 };
 const unreadOrders = () => (DB.store ? DB.orders.filter(o => o.seller_id === DB.store.id && o.status !== '\u0645\u0644\u063a\u064a' && !seenSet().has(o.id)) : []);
+
+
+const ALERTED_KEY = 'souq_alerted_orders';
+let _alerted = null;
+const alertedSet = () => { if (!_alerted) { try { _alerted = new Set(JSON.parse(localStorage.getItem(ALERTED_KEY) || '[]')); } catch (e) { _alerted = new Set(); } } return _alerted; };
+function alertNewOrder(o) {
+  if (!o || !o.id) return false;
+  if (DB.me && o.buyer_id && o.buyer_id === DB.me.id) return false;
+  if (alertedSet().has(o.id)) return false;
+  alertedSet().add(o.id);
+  try { localStorage.setItem(ALERTED_KEY, JSON.stringify([...alertedSet()].slice(-300))); } catch (e) {}
+  const rang = chime();
+  window.__alertMark = (window.__alertMark || 0) + 1;
+  window.__lastOrderAlert = { id: o.id, rang: rang, at: Date.now(), audio: window.__audioState || null };
+  return rang;
+}
 
 let _ac = null, _audioOK = false;
 function unlockAudio() {
@@ -348,9 +367,8 @@ function onNewOrder(o) {
   if (DB.orders.some(x => x.id === o.id)) return;
   DB.orders = [o].concat(DB.orders);
   if (seenSet().has(o.id)) { render(); return; }
-  const rang = chime();
+  const rang = alertNewOrder(o);
   toast(rang ? ('\u0637\u0644\u0628 \u062c\u062f\u064a\u062f \u{1F6CE}\uFE0F ' + orderNo(o)) : ('\u0637\u0644\u0628 \u062c\u062f\u064a\u062f \u{1F6CE}\uFE0F ' + orderNo(o) + ' \u2014 \u0627\u0644\u0635\u0648\u062a \u0645\u0642\u0641\u0648\u0644\u060c \u062f\u0648\u0633 \u0639\u0644\u0649 \u0627\u0644\u0634\u0627\u0634\u0629 \u0645\u0631\u0629'));
-  window.__lastOrderAlert = { id: o.id, rang: rang, at: Date.now() };
   render();
   try {
     if (document.hidden && window.Notification && Notification.permission === 'granted') {
@@ -598,7 +616,7 @@ function render() {
     const nw = unreadOrders();
     if (nw.length) {
       const o0 = nw[0], w0 = waOrder(o0);
-      h += `<div class="ins g" id="orderAlert" style="align-items:flex-start;box-shadow:0 0 0 2px #FF8A1F inset"><div style="flex:1"><b>🛎️ ${nw.length === 1 ? 'وصلك طلب جديد' : 'وصلك ' + nw.length + ' طلبات جديدة'}</b><p class="mut">${esc(orderNo(o0))} — ${esc(o0.product_name)} ×${esc(o0.qty)} — ${esc(o0.customer_name)}</p></div><div style="display:flex;flex-direction:column;gap:6px"><button class="btn s" onclick="openOrders()">عرض الطلبات</button>${w0 ? `<a class="btn s o" target="_blank" rel="noopener" href="${w0}">💬 واتساب العميل</a>` : ''}</div></div>`;
+      h += `<div class="ins g" id="orderAlert" style="align-items:flex-start;box-shadow:0 0 0 2px #FF8A1F inset"><div style="flex:1"><b>🛎️ ${nw.length === 1 ? 'وصلك طلب جديد' : 'وصلك ' + nw.length + ' طلبات جديدة'}</b><p class="mut">${esc(orderNo(o0))} — ${esc(o0.product_name)} ×${esc(o0.qty)} — ${esc(o0.customer_name)}</p></div><div style="display:flex;flex-direction:column;gap:6px"><button class="btn s" onclick="openOrders()">عرض الطلبات</button><span id="chimeMark" class="mut" style="font-size:12px;text-align:center">🔔 رن ${window.__alertMark || 0} · صوت ${window.__audioState || '-'}</span>${w0 ? `<a class="btn s o" target="_blank" rel="noopener" href="${w0}">💬 واتساب العميل</a>` : ''}</div></div>`;
     }
   }
   try {
