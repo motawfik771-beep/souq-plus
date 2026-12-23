@@ -131,6 +131,7 @@ body{padding-bottom:calc(84px + env(safe-area-inset-bottom,0px))}#toast{bottom:c
 <div id="dr" onclick="if(event.target==this)drawer(0)"><nav><b style="font-family:Cairo;font-size:18px">القائمة</b>
 <button onclick="drawer(0);go('win')">💼 اربح مع سوق بلس</button><button onclick="drawer(0);go('hist')">🕘 سجل التصفح</button><button onclick="theme()">🌓 الوضع الليلي / النهاري</button><button onclick="toast('اللغة العربية فقط حاليًا')">🌐 اللغة</button><button onclick="drawer(0);accGo()">👤 حسابي</button><button onclick="drawer(0);navGo('cart')">🛒 السلة</button><button id="dDash" style="display:none" onclick="drawer(0);go('dash',DB.me.role==='admin'?'sellers':'home')">📊 لوحتي</button><button id="dOut" style="display:none" onclick="drawer(0);logout()">🚪 خروج</button></nav></div>
 <div id="modal"><div class="box" id="box"></div></div>
+<audio id="chimeAudio" preload="auto" playsinline src="/chime.wav"></audio>
 <div id="toast"></div>
 <nav id="bn2"><button data-t="home" onclick="navGo('home')" aria-label="الرئيسية"><span class="ic"><svg viewBox="0 0 24 24"><path d="M3 11l9-8 9 8"/><path d="M5 10v10h5v-6h4v6h5V10"/></svg></span><span class="lb">الرئيسية</span></button><button data-t="cats" onclick="navGo('cats')" aria-label="الأقسام"><span class="ic"><svg viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7" rx="2"/><rect x="14" y="3" width="7" height="7" rx="2"/><rect x="3" y="14" width="7" height="7" rx="2"/><rect x="14" y="14" width="7" height="7" rx="2"/></svg></span><span class="lb">الأقسام</span></button><button data-t="add" class="plus" onclick="navGo('add')" aria-label="إضافة"><span class="ic"><svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg></span><span class="lb">إضافة</span></button><button data-t="cart" onclick="navGo('cart')" aria-label="السلة"><span class="ic"><svg viewBox="0 0 24 24"><circle cx="9" cy="20" r="1.5"/><circle cx="18" cy="20" r="1.5"/><path d="M2 3h3l2.6 12.4a1 1 0 0 0 1 .8h9.2a1 1 0 0 0 1-.8L21 7H6"/></svg></span><span class="lb">السلة</span><span class="cb" id="cb" style="display:none"></span></button><button data-t="more" onclick="navGo('more')" aria-label="المزيد"><span class="ic"><svg viewBox="0 0 24 24"><path d="M4 7h16M4 12h16M4 17h16"/></svg></span><span class="lb">المزيد</span></button></nav>
 <script>
@@ -308,46 +309,87 @@ function alertNewOrder(o) {
   alertedSet().add(o.id);
   try { localStorage.setItem(ALERTED_KEY, JSON.stringify([...alertedSet()].slice(-300))); } catch (e) {}
   const rang = chime();
+  try { if (navigator.vibrate) navigator.vibrate([180, 90, 180]); } catch (e) {}
   window.__alertMark = (window.__alertMark || 0) + 1;
   window.__lastOrderAlert = { id: o.id, rang: rang, at: Date.now(), audio: window.__audioState || null };
   return rang;
 }
 
-let _ac = null, _audioOK = false;
+let _ac = null, _audioOK = false, _audioUnlocked = false;
+try { _audioUnlocked = sessionStorage.getItem('souq_audio_ok') === '1'; } catch (e) {}
+function setAudioState(ok) {
+  _audioUnlocked = ok;
+  try { sessionStorage.setItem('souq_audio_ok', ok ? '1' : '0'); } catch (e) {}
+  window.__audioOk = ok;
+}
 function unlockAudio() {
   try {
     const AC = window.AudioContext || window.webkitAudioContext;
-    if (!AC) return false;
-    _ac = _ac || new AC();
-    if (_ac.state === 'suspended') _ac.resume();
-    const o = _ac.createOscillator(), g = _ac.createGain();
-    g.gain.value = 0.0001; o.connect(g); g.connect(_ac.destination); o.start(); o.stop(_ac.currentTime + 0.02);
-    _audioOK = true;
-    window.__audioState = _ac.state;
+    if (AC) {
+      _ac = _ac || new AC();
+      if (_ac.state === 'suspended') _ac.resume();
+      const o = _ac.createOscillator(), g = _ac.createGain();
+      g.gain.value = 0.0001; o.connect(g); g.connect(_ac.destination); o.start(); o.stop(_ac.currentTime + 0.02);
+      _audioOK = true;
+      window.__audioState = _ac.state;
+    }
   } catch (e) { _audioOK = false; window.__audioState = 'error'; }
+  try {
+    const a = $('chimeAudio');
+    if (a) {
+      a.muted = true;
+      const p = a.play();
+      if (p && p.then) p.then(() => { try { a.pause(); a.currentTime = 0; a.muted = false; } catch (e) {} setAudioState(true); }).catch(() => { a.muted = false; });
+    }
+  } catch (e) {}
   return _audioOK;
 }
+function primeAudio() { unlockAudio(); if (_ac && _ac.state === 'running') setAudioState(true); }
 function chime() {
+  let viaFile = false;
   try {
-    if (!_ac || !_audioOK) unlockAudio();
-    if (!_ac) return false;
-    if (_ac.state === 'suspended') _ac.resume();
-    const t0 = _ac.currentTime + 0.02;
-    [880, 1174.66, 1567.98].forEach((f, i) => {
-      const t = t0 + i * 0.13, o = _ac.createOscillator(), g = _ac.createGain();
-      o.type = 'sine'; o.frequency.setValueAtTime(f, t);
-      g.gain.setValueAtTime(0.0001, t);
-      g.gain.exponentialRampToValueAtTime(0.25, t + 0.015);
-      g.gain.exponentialRampToValueAtTime(0.0008, t + 1.1);
-      o.connect(g); g.connect(_ac.destination); o.start(t); o.stop(t + 1.2);
-    });
-    window.__chimeCount = (window.__chimeCount || 0) + 1;
-    window.__audioState = _ac.state;
-    return true;
-  } catch (e) { return false; }
+    const a = $('chimeAudio');
+    if (a) {
+      a.currentTime = 0; a.muted = false;
+      const p = a.play();
+      if (p && p.then) {
+        p.then(() => { window.__chimePlayedOk = (window.__chimePlayedOk || 0) + 1; window.__chimeErr = null; setAudioState(true); })
+         .catch(err => { window.__chimeErr = (err && err.name) || 'blocked'; setAudioState(false); });
+      }
+      viaFile = true;
+    }
+  } catch (e) { window.__chimeErr = 'exception'; }
+  try {
+    if (!_ac) unlockAudio();
+    if (_ac) {
+      if (_ac.state === 'suspended') _ac.resume();
+      const t0 = _ac.currentTime + 0.02;
+      [880, 1174.66, 1567.98].forEach((f, i) => {
+        const t = t0 + i * 0.13, o = _ac.createOscillator(), g = _ac.createGain();
+        o.type = 'sine'; o.frequency.setValueAtTime(f, t);
+        g.gain.setValueAtTime(0.0001, t);
+        g.gain.exponentialRampToValueAtTime(0.25, t + 0.015);
+        g.gain.exponentialRampToValueAtTime(0.0008, t + 1.1);
+        o.connect(g); g.connect(_ac.destination); o.start(t); o.stop(t + 1.2);
+      });
+      window.__audioState = _ac.state;
+    }
+  } catch (e) {}
+  window.__chimeCount = (window.__chimeCount || 0) + 1;
+  return viaFile || _audioOK;
 }
-document.addEventListener('pointerdown', () => unlockAudio(), { once: true });
-document.addEventListener('keydown', () => unlockAudio(), { once: true });
+function testChime() {
+  primeAudio();
+  const ok = chime();
+  toast(ok ? ('جرس الطلبات — الصوت ' + (_audioUnlocked ? 'مفعّل ✅' : 'لسه مقفول، دوس تاني')) : 'المتصفح رافض يشغل الصوت — دوس على الشاشة مرة وجرّب تاني');
+  render();
+}
+(function () {
+  const evs = ['pointerdown', 'touchstart', 'click', 'keydown'];
+  const once = () => { primeAudio(); evs.forEach(e => document.removeEventListener(e, once)); };
+  evs.forEach(e => document.addEventListener(e, once, { passive: true }));
+  document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible' && _ac && _ac.state === 'suspended') { try { _ac.resume(); } catch (e) {} } });
+})();
 
 let _rt = null;
 function stopRealtime() { try { if (_rt) { client().removeChannel(_rt); _rt = null; } } catch (e) { _rt = null; } }
@@ -363,9 +405,9 @@ function startRealtime() {
 }
 function onNewOrder(o) {
   if (!o || !o.id) return;
-  if (DB.me && o.buyer_id && o.buyer_id === DB.me.id) return;
   if (DB.orders.some(x => x.id === o.id)) return;
   DB.orders = [o].concat(DB.orders);
+  if (DB.me && o.buyer_id && o.buyer_id === DB.me.id) { seenSet().add(o.id); saveSeen(); render(); return; }
   if (seenSet().has(o.id)) { render(); return; }
   const rang = alertNewOrder(o);
   toast(rang ? ('\u0637\u0644\u0628 \u062c\u062f\u064a\u062f \u{1F6CE}\uFE0F ' + orderNo(o)) : ('\u0637\u0644\u0628 \u062c\u062f\u064a\u062f \u{1F6CE}\uFE0F ' + orderNo(o) + ' \u2014 \u0627\u0644\u0635\u0648\u062a \u0645\u0642\u0641\u0648\u0644\u060c \u062f\u0648\u0633 \u0639\u0644\u0649 \u0627\u0644\u0634\u0627\u0634\u0629 \u0645\u0631\u0629'));
