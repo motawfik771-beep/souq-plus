@@ -1077,7 +1077,7 @@ function storeForm() {
     { k: 'center', l: 'المركز', t: 'select', v: s.center || GEO[g0][0], o: GEO[s.governorate || g0].map(x => [x, x]) },
     { k: 'logo', l: 'شعار المتجر — صورة مربعة (اختياري)', t: 'file', w: 320 },
     { k: 'logourl', l: 'أو رابط الشعار', v: s.logo_url && String(s.logo_url).slice(0, 4) === 'http' ? s.logo_url : '' },
-    { k: 'cover', l: 'بانر المتجر — صورة عريضة (اختياري)', t: 'file', w: 800 },
+    { k: 'cover', l: 'بانر المتجر — صورة عريضة (اختياري)', t: 'file', w: 1400 },
     { k: 'coverurl', l: 'أو رابط البانر', v: s.cover_url && String(s.cover_url).slice(0, 4) === 'http' ? s.cover_url : '' }
   ], async v => {
     if (!v.store || !v.wa) return 'اسم المتجر ورقم الواتساب مطلوبان.';
