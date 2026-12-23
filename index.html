@@ -173,7 +173,7 @@ function close() { $('modal').classList.remove('on'); }
 const DB = { cats: [], plans: [], sellers: [], products: [], orders: [], ratings: [], banners: [], banErr: null, banMissing: false, me: null, store: null, buyer: null, errs: [] };
 const S = {
   v: 'home', cat: 'all', q: '', tab: '', st: 'home', mode: 'products', store: null, mt: '',
-  pd: 30, ps: 'rev', pm: 'rev', f: { products: {}, stores: {} }, cart: [], hist: []
+  pd: 30, ps: 'rev', pm: 'rev', f: { products: {}, stores: {} }, cart: [], hist: [], done: []
 };
 try { S.cart = JSON.parse(localStorage.getItem('souq_cart') || '[]') || []; } catch (e) { S.cart = []; }
 try { S.hist = JSON.parse(localStorage.getItem('souq_hist') || '[]') || []; } catch (e) { S.hist = []; }
@@ -238,6 +238,44 @@ const ago = t => {
   return 'منذ ' + Math.floor(h / 24) + ' يوم';
 };
 const ST_LABELS = ['جديد', 'قيد التجهيز', 'تم التسليم', 'طلب إرجاع', 'مرتجع', 'بانتظار الدفع', 'ملغي'];
+
+/* ---------- order number / whatsapp helpers ---------- */
+const orderNo = o => !o ? '—' : (o.order_no ? '#' + o.order_no : '#' + String(o.id || '').replace(/-/g, '').slice(0, 6).toUpperCase());
+const waNum = ph => {
+  let d = String(ph || '').replace(/[^0-9]/g, '');
+  if (!d) return '';
+  if (d.indexOf('00') === 0) d = d.slice(2);
+  else if (d.charAt(0) === '0') d = '20' + d.slice(1);
+  return d;
+};
+const waOrder = o => {
+  const n = waNum(o && o.customer_phone);
+  if (!n) return '';
+  const t = 'مرحبًا ' + (o.customer_name || '') + '، بخصوص طلبك ' + orderNo(o) + ' (' + (o.product_name || '') + ' ×' + (o.qty || 1) + ') بإجمالي ' + money(o.total) + '. الدفع عند الاستلام.';
+  return 'https://wa.me/' + n + '?text=' + encodeURIComponent(t);
+};
+const newOrders = () => (DB.store ? DB.orders.filter(o => o.seller_id === DB.store.id && o.status === 'جديد') : []);
+const orderErr = m => {
+  const s = String(m || '');
+  if (s.indexOf('OUT_OF_STOCK') >= 0 || s.indexOf('نفد') >= 0) return 'نفد المخزون قبل إتمام الطلب. جرّب كمية أقل أو منتجًا آخر.';
+  return arErr(m);
+};
+let orderPollT = null;
+function startOrderPoll() {
+  if (orderPollT) { clearInterval(orderPollT); orderPollT = null; }
+  if (!DB.me || DB.me.role !== 'seller' || !DB.store) return;
+  orderPollT = setInterval(async () => {
+    if (!DB.me || DB.me.role !== 'seller' || !DB.store) return;
+    try {
+      const r = await api(client().from('orders').select('*').eq('seller_id', DB.store.id).order('created_at', { ascending: false }));
+      if (r.err || !r.data) return;
+      const before = newOrders().length;
+      DB.orders = DB.orders.filter(o => o.seller_id !== DB.store.id).concat(r.data);
+      const after = newOrders().length;
+      if (after !== before) { render(); if (after > before) toast('🛎️ وصلك طلب جديد'); }
+    } catch (e) {}
+  }, 60000);
+}
 
 /* ---------- api wrapper ---------- */
 async function api(p) {
@@ -313,10 +351,11 @@ async function loadAll() {
         DB.buyer = { id: uid, addresses: (b.data[0] && b.data[0].addresses) || [] };
       }
     }
-    const o = await api(c.from('orders').select('id,product_id,product_name,seller_id,buyer_id,qty,total,customer_name,customer_phone,address,status,created_at').order('created_at', { ascending: false }));
+    const o = await api(c.from('orders').select('*').order('created_at', { ascending: false }));
     DB.orders = o.data;
     if (o.err) DB.errs.push('تعذر قراءة الطلبات: ' + arErr(o.err));
   }
+  startOrderPoll();
   render();
 }
 const refresh = async () => { await loadAll(); };
@@ -354,15 +393,23 @@ function render() {
     else if (DB.me.role === 'buyer') acc.innerHTML = `<button class="btn s" onclick="S.mt='';go('me')">👤 حسابي</button>`;
     else acc.innerHTML = '';
     const dD = $('dDash'), dO = $('dOut');
-    if (dD) { const showDash = !!(DB.me && DB.me.role !== 'buyer'); dD.style.display = showDash ? '' : 'none'; if (showDash) dD.textContent = S.v === 'dash' ? '🏠 الرئيسية' : '📊 لوحتي'; }
+    if (dD) { const showDash = !!(DB.me && DB.me.role !== 'buyer'); dD.style.display = showDash ? '' : 'none'; if (showDash) { const nN = DB.me && DB.me.role === 'seller' ? newOrders().length : 0; dD.textContent = S.v === 'dash' ? '🏠 الرئيسية' : ('📊 لوحتي' + (nN ? ' (' + nN + ')' : '')); } }
     if (dO) dO.style.display = DB.me ? '' : 'none';
   }
   const app = $('app');
   if (!app) return;
   let h = '';
   if (DB.errs.length) h += `<div class="warn">${DB.errs.map(esc).join('<br>')}</div>`;
+  if (DB.me && DB.me.role === 'seller' && DB.store) {
+    const nw = newOrders();
+    if (nw.length) {
+      const o0 = nw[0], w0 = waOrder(o0);
+      h += `<div class="ins g" style="align-items:flex-start"><div style="flex:1"><b>🛎️ ${nw.length === 1 ? 'وصلك طلب جديد' : 'وصلك ' + nw.length + ' طلبات جديدة'}</b><p class="mut">${esc(orderNo(o0))} — ${esc(o0.product_name)} ×${esc(o0.qty)} — ${esc(o0.customer_name)}</p></div><div style="display:flex;flex-direction:column;gap:6px"><button class="btn s" onclick="go('dash');S.st='orders';render()">عرض الطلبات</button>${w0 ? `<a class="btn s o" target="_blank" rel="noopener" href="${w0}">💬 واتساب العميل</a>` : ''}</div></div>`;
+    }
+  }
   try {
-    if (S.v === 'dash') h += DB.me ? dash() : loginPrompt();
+    if (S.v === 'done') h += orderDoneView();
+    else if (S.v === 'dash') h += DB.me ? dash() : loginPrompt();
     else if (S.v === 'me') h += meView();
     else if (S.v === 'cats') h += catsView();
     else if (S.v === 'cart') h += cartView();
@@ -589,33 +636,50 @@ function cartView() {
 }
 function checkout() {
   const c = S.cart.filter(i => prodById(i.pid)); if (!c.length) return;
+  if (!DB.me) { toast('سجّل الدخول لإتمام الطلب'); return loginForm(); }
   const b = DB.buyer;
   form('إتمام طلب السلة', [{ k: 'name', l: 'الاسم', v: b && b.name || '' }, { k: 'phone', l: 'رقم الموبايل', t: 'tel', v: b && b.phone || '' }, { k: 'addr', l: 'العنوان بالتفصيل', t: 'area', v: (b && b.addresses && b.addresses[0]) || '' }], async v => {
     if (!v.name || !v.phone || !v.addr) return 'من فضلك املأ كل الحقول.';
+    const bad = c.find(i => { const pp = prodById(i.pid); return pp.stock != null && i.q > pp.stock; });
+    if (bad) { const pp = prodById(bad.pid); return 'المتوفر من ' + pp.name + ': ' + pp.stock + ' فقط.'; }
     const rows = c.map(i => {
       const p = prodById(i.pid);
-      return { product_id: p.id, product_name: p.name, seller_id: p.seller_id, buyer_id: DB.buyer ? DB.buyer.id : null, qty: i.q, total: i.q * effPrice(p), customer_name: v.name, customer_phone: v.phone, address: v.addr, status: 'جديد' };
+      return { product_id: p.id, product_name: p.name, seller_id: p.seller_id, buyer_id: DB.me ? DB.me.id : null, qty: i.q, total: i.q * effPrice(p), customer_name: v.name, customer_phone: v.phone, address: v.addr, status: 'جديد' };
     });
-    const r = await api(client().from('orders').insert(rows));
-    if (r.err) return 'تعذر إرسال الطلب: ' + arErr(r.err);
-    S.cart.length = 0; saveCart();
-    setTimeout(() => { updNav(); toast('تم إرسال طلبك. الدفع عند الاستلام.'); }, 60);
+    const r = await api(client().from('orders').insert(rows).select('*'));
+    if (r.err) return 'تعذر إرسال الطلب: ' + orderErr(r.err);
+    S.cart.length = 0; saveCart(); updNav();
+    S.done = r.data || [];
+    S.v = 'done';
   }, 'تأكيد الطلب (الدفع عند الاستلام)');
+}
+function orderDoneView() {
+  const L = S.done || [];
+  if (!L.length) return `<div class="empty">لا يوجد طلب لعرضه.<br><br><button class="btn" onclick="go('home')">تصفح المنتجات</button></div>`;
+  const tot = L.reduce((a, o) => a + Number(o.total || 0), 0);
+  const s = sellerById(L[0].seller_id) || {};
+  const w = waNum(s.whatsapp);
+  return `<div class="card" style="text-align:center"><div style="font-size:42px">✅</div><h2>تم إرسال طلبك</h2><p class="mut">الدفع عند الاستلام. البائع سيتواصل معك لتأكيد العنوان.</p><div style="font:800 26px Cairo;color:var(--g);margin:10px 0" dir="ltr">${L.map(o => esc(orderNo(o))).join(' · ')}</div><p class="mut">رقم الطلب — احتفظ به وأرسله للبائع لو احتجت</p></div>` +
+    `<div class="card"><h3>تفاصيل الطلب</h3>${L.map(o => `<div class="row" style="margin:6px 0"><span>${esc(o.product_name)} ×${esc(o.qty)}</span><b>${money(o.total)}</b></div>`).join('')}<div class="row" style="border-top:1px solid var(--line);padding-top:8px;margin-top:8px"><b>الإجمالي</b><b>${money(tot)}</b></div><p class="mut">📍 ${esc(L[0].address || '')}<br>📞 ${esc(L[0].customer_phone || '')}</p></div>` +
+    `<div class="acts"><button class="btn" onclick="go('home')">تصفح المنتجات</button>${w ? `<a class="btn o" target="_blank" rel="noopener" href="https://wa.me/${esc(w)}">💬 واتساب البائع</a>` : ''}</div>`;
 }
 function buy(id) {
   const p = prodById(id); if (!p) return;
+  if (!DB.me) { toast('سجّل الدخول لإتمام الطلب'); return loginForm(); }
   if (p.stock === 0) return toast('نفد المخزون');
   const b = DB.buyer;
   form('إتمام الطلب: ' + p.name, [{ k: 'qty', l: 'الكمية', t: 'number', v: 1 }, { k: 'name', l: 'الاسم', v: b && b.name || '' }, { k: 'phone', l: 'رقم الموبايل', t: 'tel', v: b && b.phone || '' }, { k: 'addr', l: 'العنوان بالتفصيل', t: 'area', v: (b && b.addresses && b.addresses[0]) || '' }], async v => {
     if (!v.name || !v.phone || !v.addr || v.qty < 1) return 'من فضلك املأ كل الحقول.';
+    if (p.stock != null && v.qty > p.stock) return 'المتوفر من ' + p.name + ': ' + p.stock + ' فقط.';
     const r = await api(client().from('orders').insert({
       product_id: p.id, product_name: p.name, seller_id: p.seller_id,
-      buyer_id: DB.buyer ? DB.buyer.id : null,
+      buyer_id: DB.me ? DB.me.id : null,
       qty: v.qty, total: v.qty * effPrice(p),
       customer_name: v.name, customer_phone: v.phone, address: v.addr, status: 'جديد'
-    }));
-    if (r.err) return 'تعذر إرسال الطلب: ' + arErr(r.err);
-    setTimeout(() => toast('تم إرسال طلبك. الدفع عند الاستلام.'), 60);
+    }).select('*'));
+    if (r.err) return 'تعذر إرسال الطلب: ' + orderErr(r.err);
+    S.done = r.data || [];
+    S.v = 'done';
   }, 'تأكيد الطلب (الدفع عند الاستلام)');
 }
 
@@ -893,7 +957,7 @@ const dash = () => (DB.me.role === 'admin' ? adminView() : sellerView());
 
 function orderRows(list, adm) {
   if (!list.length) return [];
-  return list.map(o => `<tr><td>${esc(String(o.created_at).slice(0, 10))}</td><td>${esc(o.product_name)} ×${o.qty}</td><td>${money(o.total)}</td><td>${esc(o.customer_name)}<br><span class="mut">${esc(o.customer_phone)} — ${esc(o.address)}</span></td>${adm ? `<td>${esc((sellerById(o.seller_id) || {}).store_name || '-')}</td>` : ''}<td><select onchange="setSt('${o.id}',this.value)" style="padding:4px">${ST_LABELS.map(s => `<option ${s === o.status ? 'selected' : ''}>${s}</option>`).join('')}</select></td></tr>`);
+  return list.map(o => { const w = waOrder(o); return `<tr><td><b dir="ltr">${esc(orderNo(o))}</b><br><span class="mut">${esc(String(o.created_at).slice(0, 10))}</span></td><td>${esc(o.product_name)} ×${o.qty}</td><td>${money(o.total)}</td><td>${esc(o.customer_name)}<br><span class="mut">${esc(o.customer_phone)} — ${esc(o.address)}</span>${w ? `<br><a class="btn s o" style="margin-top:4px" target="_blank" rel="noopener" href="${w}">💬 واتساب</a>` : ''}</td>${adm ? `<td>${esc((sellerById(o.seller_id) || {}).store_name || '-')}</td>` : ''}<td><select onchange="setSt('${o.id}',this.value)" style="padding:4px">${ST_LABELS.map(s => `<option ${s === o.status ? 'selected' : ''}>${s}</option>`).join('')}</select></td></tr>`; });
 }
 async function setSt(id, v) {
   const r = await api(client().from('orders').update({ status: v }).eq('id', id));
