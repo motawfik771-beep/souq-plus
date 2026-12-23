@@ -128,7 +128,7 @@ body{padding-bottom:calc(84px + env(safe-area-inset-bottom,0px))}#toast{bottom:c
 <main id="app"><div class="empty">جارٍ تحميل البيانات…</div></main>
 <footer><a onclick="info('privacy')">سياسة الخصوصية</a><a onclick="info('terms')">شروط الاستخدام</a><a onclick="info('about')">من نحن</a><a onclick="info('contact')">تواصل معنا</a><span>جميع الحقوق محفوظة 2026</span></footer>
 <div id="dr" onclick="if(event.target==this)drawer(0)"><nav><b style="font-family:Cairo;font-size:18px">القائمة</b>
-<button onclick="drawer(0);go('win')">💼 اربح مع سوق بلس</button><button onclick="drawer(0);go('hist')">🕘 سجل التصفح</button><button onclick="theme()">🌓 الوضع الليلي / النهاري</button><button onclick="toast('اللغة العربية فقط حاليًا')">🌐 اللغة</button><button onclick="drawer(0);accGo()">👤 حسابي</button><button onclick="drawer(0);navGo('cart')">🛒 السلة</button></nav></div>
+<button onclick="drawer(0);go('win')">💼 اربح مع سوق بلس</button><button onclick="drawer(0);go('hist')">🕘 سجل التصفح</button><button onclick="theme()">🌓 الوضع الليلي / النهاري</button><button onclick="toast('اللغة العربية فقط حاليًا')">🌐 اللغة</button><button onclick="drawer(0);accGo()">👤 حسابي</button><button onclick="drawer(0);navGo('cart')">🛒 السلة</button><button id="dDash" style="display:none" onclick="drawer(0);go('dash',DB.me.role==='admin'?'sellers':'home')">📊 لوحتي</button><button id="dOut" style="display:none" onclick="drawer(0);logout()">🚪 خروج</button></nav></div>
 <div id="modal"><div class="box" id="box"></div></div>
 <div id="toast"></div>
 <nav id="bn2"><button data-t="home" onclick="navGo('home')" aria-label="الرئيسية"><span class="ic"><svg viewBox="0 0 24 24"><path d="M3 11l9-8 9 8"/><path d="M5 10v10h5v-6h4v6h5V10"/></svg></span><span class="lb">الرئيسية</span></button><button data-t="cats" onclick="navGo('cats')" aria-label="الأقسام"><span class="ic"><svg viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7" rx="2"/><rect x="14" y="3" width="7" height="7" rx="2"/><rect x="3" y="14" width="7" height="7" rx="2"/><rect x="14" y="14" width="7" height="7" rx="2"/></svg></span><span class="lb">الأقسام</span></button><button data-t="add" class="plus" onclick="navGo('add')" aria-label="إضافة"><span class="ic"><svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg></span><span class="lb">إضافة</span></button><button data-t="cart" onclick="navGo('cart')" aria-label="السلة"><span class="ic"><svg viewBox="0 0 24 24"><circle cx="9" cy="20" r="1.5"/><circle cx="18" cy="20" r="1.5"/><path d="M2 3h3l2.6 12.4a1 1 0 0 0 1 .8h9.2a1 1 0 0 0 1-.8L21 7H6"/></svg></span><span class="lb">السلة</span><span class="cb" id="cb" style="display:none"></span></button><button data-t="more" onclick="navGo('more')" aria-label="المزيد"><span class="ic"><svg viewBox="0 0 24 24"><path d="M4 7h16M4 12h16M4 17h16"/></svg></span><span class="lb">المزيد</span></button></nav>
@@ -309,8 +309,11 @@ function render() {
   const acc = $('acc');
   if (acc) {
     if (!DB.me) acc.innerHTML = `<button class="btn s" onclick="loginForm()">دخول / بائع</button>`;
-    else if (DB.me.role === 'buyer') acc.innerHTML = `<button class="btn s" onclick="S.mt='';go('me')">👤 حسابي</button> <button class="btn s" onclick="logout()">خروج</button>`;
-    else acc.innerHTML = `<button class="btn s" onclick="go('dash',${DB.me.role === 'admin' ? "'sellers'" : "'home'"})">${S.v === 'dash' ? 'الرئيسية' : 'لوحتي'}</button> <button class="btn s" onclick="logout()">خروج</button>`;
+    else if (DB.me.role === 'buyer') acc.innerHTML = `<button class="btn s" onclick="S.mt='';go('me')">👤 حسابي</button>`;
+    else acc.innerHTML = '';
+    const dD = $('dDash'), dO = $('dOut');
+    if (dD) { const showDash = !!(DB.me && DB.me.role !== 'buyer'); dD.style.display = showDash ? '' : 'none'; if (showDash) dD.textContent = S.v === 'dash' ? '🏠 الرئيسية' : '📊 لوحتي'; }
+    if (dO) dO.style.display = DB.me ? '' : 'none';
   }
   const app = $('app');
   if (!app) return;
