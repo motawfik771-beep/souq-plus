@@ -277,6 +277,188 @@ function startOrderPoll() {
   }, 60000);
 }
 
+
+/* ---------- order notifications: chime + realtime + badge + push ---------- */
+const VAPID_PUB = 'BHgIPnUwZoqJ4q4yCJlk9iu6AvL7wgjRF-p0PxP1Al5wHpJem5sgWawPDzCV2por3uvScBvnM7N4sf8vxFvFWYY';
+const SEEN_KEY = 'souq_seen_orders';
+let _seenSet = null;
+const seenSet = () => {
+  if (!_seenSet) { try { _seenSet = new Set(JSON.parse(localStorage.getItem(SEEN_KEY) || '[]') || []); } catch (e) { _seenSet = new Set(); } }
+  return _seenSet;
+};
+const saveSeen = () => { try { localStorage.setItem(SEEN_KEY, JSON.stringify([...seenSet()].slice(-300))); } catch (e) {} };
+const markOrdersSeen = () => {
+  if (!DB.store) return;
+  DB.orders.filter(o => o.seller_id === DB.store.id).forEach(o => seenSet().add(o.id));
+  saveSeen();
+};
+const unreadOrders = () => (DB.store ? DB.orders.filter(o => o.seller_id === DB.store.id && o.status !== '\u0645\u0644\u063a\u064a' && !seenSet().has(o.id)) : []);
+
+let _ac = null, _audioOK = false;
+function unlockAudio() {
+  try {
+    const AC = window.AudioContext || window.webkitAudioContext;
+    if (!AC) return false;
+    _ac = _ac || new AC();
+    if (_ac.state === 'suspended') _ac.resume();
+    const o = _ac.createOscillator(), g = _ac.createGain();
+    g.gain.value = 0.0001; o.connect(g); g.connect(_ac.destination); o.start(); o.stop(_ac.currentTime + 0.02);
+    _audioOK = true;
+    window.__audioState = _ac.state;
+  } catch (e) { _audioOK = false; window.__audioState = 'error'; }
+  return _audioOK;
+}
+function chime() {
+  try {
+    if (!_ac || !_audioOK) unlockAudio();
+    if (!_ac) return false;
+    if (_ac.state === 'suspended') _ac.resume();
+    const t0 = _ac.currentTime + 0.02;
+    [880, 1174.66, 1567.98].forEach((f, i) => {
+      const t = t0 + i * 0.13, o = _ac.createOscillator(), g = _ac.createGain();
+      o.type = 'sine'; o.frequency.setValueAtTime(f, t);
+      g.gain.setValueAtTime(0.0001, t);
+      g.gain.exponentialRampToValueAtTime(0.25, t + 0.015);
+      g.gain.exponentialRampToValueAtTime(0.0008, t + 1.1);
+      o.connect(g); g.connect(_ac.destination); o.start(t); o.stop(t + 1.2);
+    });
+    window.__chimeCount = (window.__chimeCount || 0) + 1;
+    window.__audioState = _ac.state;
+    return true;
+  } catch (e) { return false; }
+}
+document.addEventListener('pointerdown', () => unlockAudio(), { once: true });
+document.addEventListener('keydown', () => unlockAudio(), { once: true });
+
+let _rt = null;
+function stopRealtime() { try { if (_rt) { client().removeChannel(_rt); _rt = null; } } catch (e) { _rt = null; } }
+function startRealtime() {
+  stopRealtime();
+  if (!DB.me || DB.me.role !== 'seller' || !DB.store) return;
+  try {
+    _rt = client().channel('orders-' + DB.store.id)
+      .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'orders', filter: 'seller_id=eq.' + DB.store.id },
+        p => onNewOrder(p && p.new))
+      .subscribe(st => { window.__rtState = st; });
+  } catch (e) { window.__rtState = 'error'; }
+}
+function onNewOrder(o) {
+  if (!o || !o.id) return;
+  if (DB.me && o.buyer_id && o.buyer_id === DB.me.id) return;
+  if (DB.orders.some(x => x.id === o.id)) return;
+  DB.orders = [o].concat(DB.orders);
+  if (seenSet().has(o.id)) { render(); return; }
+  const rang = chime();
+  toast(rang ? ('\u0637\u0644\u0628 \u062c\u062f\u064a\u062f \u{1F6CE}\uFE0F ' + orderNo(o)) : ('\u0637\u0644\u0628 \u062c\u062f\u064a\u062f \u{1F6CE}\uFE0F ' + orderNo(o) + ' \u2014 \u0627\u0644\u0635\u0648\u062a \u0645\u0642\u0641\u0648\u0644\u060c \u062f\u0648\u0633 \u0639\u0644\u0649 \u0627\u0644\u0634\u0627\u0634\u0629 \u0645\u0631\u0629'));
+  window.__lastOrderAlert = { id: o.id, rang: rang, at: Date.now() };
+  render();
+  try {
+    if (document.hidden && window.Notification && Notification.permission === 'granted') {
+      new Notification('\u0637\u0644\u0628 \u062c\u062f\u064a\u062f ' + orderNo(o), { body: (o.product_name || '') + ' \u00d7' + (o.qty || 1) + ' \u2014 ' + (o.customer_name || ''), tag: 'order-' + o.id });
+    }
+  } catch (e) {}
+}
+
+/* ---------- web push (app closed) ---------- */
+const isIOS = /iPad|iPhone|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+const isStandalone = () => (window.matchMedia && matchMedia('(display-mode: standalone)').matches) || navigator.standalone === true;
+const b64ToBytes = s => { const p = '='.repeat((4 - s.length % 4) % 4); const b = atob((s + p).replace(/-/g, '+').replace(/_/g, '/')); return Uint8Array.from([...b].map(c => c.charCodeAt(0))); };
+function pushSupported() { return 'serviceWorker' in navigator && 'PushManager' in window && 'Notification' in window; }
+function pushBlockReason() {
+  if (!pushSupported()) return '\u0627\u0644\u0645\u062a\u0635\u0641\u062d \u062f\u0647 \u0645\u0634 \u0628\u064a\u062f\u0639\u0645 \u0627\u0644\u0625\u0634\u0639\u0627\u0631\u0627\u062a. \u0627\u0641\u062a\u062d \u0627\u0644\u0645\u0648\u0642\u0639 \u0645\u0646 \u0643\u0631\u0648\u0645 \u0623\u0648 \u0633\u0641\u0627\u0631\u064a.';
+  if (isIOS && !isStandalone()) return 'IOS_INSTALL';
+  return '';
+}
+async function registerSW() {
+  if (!('serviceWorker' in navigator)) return null;
+  try { return await navigator.serviceWorker.register('/sw.js'); } catch (e) { return null; }
+}
+async function currentPushSub() {
+  try { const r = await navigator.serviceWorker.ready; return await r.pushManager.getSubscription(); } catch (e) { return null; }
+}
+async function enablePush() {
+  const why = pushBlockReason();
+  if (why === 'IOS_INSTALL') return pushIosHelp();
+  if (why) return toast(why);
+  unlockAudio();
+  try {
+    const perm = await Notification.requestPermission();
+    if (perm !== 'granted') return toast('\u0627\u0644\u0625\u0634\u0639\u0627\u0631\u0627\u062a \u0645\u062a\u0642\u0641\u0644\u0629. \u062a\u0642\u062f\u0631 \u062a\u0641\u062a\u062d\u0647\u0627 \u0645\u0646 \u0625\u0639\u062f\u0627\u062f\u0627\u062a \u0627\u0644\u0645\u062a\u0635\u0641\u062d.');
+    await registerSW();
+    const reg = await navigator.serviceWorker.ready;
+    let sub = await reg.pushManager.getSubscription();
+    if (!sub) {
+      sub = await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: b64ToBytes(VAPID_PUB) });
+    }
+    const j = sub.toJSON();
+    const c = client();
+    const r = await api(c.from('push_subs').upsert({
+      seller_id: DB.me.id,
+      endpoint: sub.endpoint,
+      p256dh: (j.keys && j.keys.p256dh) || '',
+      auth: (j.keys && j.keys.auth) || '',
+      ua: navigator.userAgent.slice(0, 200)
+    }, { onConflict: 'endpoint' }));
+    window.__pushSub = { endpoint: sub.endpoint, keys: j.keys };
+    window.__pushOn = true;
+    if (r.err) { toast('\u062a\u0645 \u0627\u0644\u062a\u0641\u0639\u064a\u0644 \u0639\u0644\u0649 \u0627\u0644\u062c\u0647\u0627\u0632\u060c \u0644\u0643\u0646 \u0645\u0632\u0627\u0645\u0646\u0629 \u0627\u0644\u062e\u0627\u062f\u0645 \u0641\u0634\u0644\u062a'); }
+    else toast('\u062a\u0645 \u062a\u0641\u0639\u064a\u0644 \u0627\u0644\u0625\u0634\u0639\u0627\u0631\u0627\u062a \u2705');
+    render();
+  } catch (e) {
+    toast('\u062a\u0639\u0630\u0631 \u062a\u0641\u0639\u064a\u0644 \u0627\u0644\u0625\u0634\u0639\u0627\u0631\u0627\u062a: ' + (e && e.message ? e.message : '\u062e\u0637\u0623'));
+  }
+}
+function pushIosHelp() {
+  open(`<h2>\u062a\u0634\u063a\u064a\u0644 \u0627\u0644\u0625\u0634\u0639\u0627\u0631\u0627\u062a \u0639\u0644\u0649 \u0627\u0644\u0622\u064a\u0641\u0648\u0646</h2><p class="mut">\u0627\u0644\u0622\u064a\u0641\u0648\u0646 \u0645\u0634 \u0628\u064a\u0633\u0645\u062d \u0628\u0627\u0644\u0625\u0634\u0639\u0627\u0631\u0627\u062a \u0645\u0646 \u0627\u0644\u0645\u062a\u0635\u0641\u062d \u0645\u0628\u0627\u0634\u0631\u0629. \u0627\u0639\u0645\u0644 \u0627\u0644\u062e\u0637\u0648\u0627\u062a \u062f\u064a \u0645\u0631\u0629 \u0648\u0627\u062d\u062f\u0629:</p><ol style="line-height:2"><li>\u062f\u0648\u0633 \u0639\u0644\u0649 \u0632\u0631\u0627\u0631 \u0627\u0644\u0645\u0634\u0627\u0631\u0643\u0629 \u0641\u064a \u0633\u0641\u0627\u0631\u064a.</li><li>\u0627\u062e\u062a\u0627\u0631 \u00ab\u0625\u0636\u0627\u0641\u0629 \u0625\u0644\u0649 \u0627\u0644\u0634\u0627\u0634\u0629 \u0627\u0644\u0631\u0626\u064a\u0633\u064a\u0629\u00bb.</li><li>\u0627\u0641\u062a\u062d \u00ab\u0633\u0648\u0642 \u0628\u0644\u0633\u00bb \u0645\u0646 \u0627\u0644\u0623\u064a\u0642\u0648\u0646\u0629 \u0627\u0644\u062c\u062f\u064a\u062f\u0629\u060c \u0648\u0627\u062f\u062e\u0644 \u0644\u0648\u062d\u0629 \u0627\u0644\u0628\u0627\u0626\u0639\u060c \u0648\u062f\u0648\u0633 \u00ab\u0641\u0639\u0651\u0644 \u0627\u0644\u0625\u0634\u0639\u0627\u0631\u0627\u062a\u00bb.</li></ol><div class="acts"><button class="btn" onclick="close()">\u062a\u0645\u0627\u0645</button></div>`);
+}
+function pushCard() {
+  if (!DB.store) return '';
+  const why = pushBlockReason();
+  if (why === 'IOS_INSTALL') return `<div class="card"><h3>\u{1F514} \u0625\u0634\u0639\u0627\u0631\u0627\u062a \u0627\u0644\u0637\u0644\u0628\u0627\u062a</h3><p class="mut">\u0639\u0634\u0627\u0646 \u0627\u0644\u0625\u0634\u0639\u0627\u0631 \u064a\u0648\u0635\u0644\u0643 \u0648\u0627\u0644\u0645\u0648\u0642\u0639 \u0645\u0642\u0641\u0648\u0644 \u0639\u0644\u0649 \u0627\u0644\u0622\u064a\u0641\u0648\u0646: \u0636\u064a\u0641 \u0627\u0644\u0645\u0648\u0642\u0639 \u0644\u0644\u0634\u0627\u0634\u0629 \u0627\u0644\u0631\u0626\u064a\u0633\u064a\u0629 \u0627\u0644\u0623\u0648\u0644.</p><button class="btn o" onclick="pushIosHelp()">\u0625\u0632\u0627\u064a \u0623\u0636\u064a\u0641\u0647\u061f</button></div>`;
+  if (why) return `<div class="card"><h3>\u{1F514} \u0625\u0634\u0639\u0627\u0631\u0627\u062a \u0627\u0644\u0637\u0644\u0628\u0627\u062a</h3><p class="mut">${esc(why)}</p></div>`;
+  if (window.Notification && Notification.permission === 'granted' && window.__pushOn) return `<div class="card"><h3>\u{1F514} \u0625\u0634\u0639\u0627\u0631\u0627\u062a \u0627\u0644\u0637\u0644\u0628\u0627\u062a</h3><p class="mut">\u0627\u0644\u0625\u0634\u0639\u0627\u0631\u0627\u062a \u0645\u0641\u0639\u0651\u0644\u0629 \u0639\u0644\u0649 \u0627\u0644\u062c\u0647\u0627\u0632 \u062f\u0647 \u2705</p></div>`;
+  return `<div class="card"><h3>\u{1F514} \u0625\u0634\u0639\u0627\u0631\u0627\u062a \u0627\u0644\u0637\u0644\u0628\u0627\u062a</h3><p class="mut">\u0641\u0639\u0651\u0644 \u0627\u0644\u0625\u0634\u0639\u0627\u0631\u0627\u062a \u0645\u0631\u0629 \u0648\u0627\u062d\u062f\u0629\u060c \u0648\u064a\u0648\u0635\u0644\u0643 \u062a\u0646\u0628\u064a\u0647 \u0628\u0627\u0644\u0635\u0648\u062a \u062d\u062a\u0649 \u0644\u0648 \u0627\u0644\u0645\u0648\u0642\u0639 \u0645\u0642\u0641\u0648\u0644.</p><button class="btn" onclick="enablePush()">\u0641\u0639\u0651\u0644 \u0627\u0644\u0625\u0634\u0639\u0627\u0631\u0627\u062a</button></div>`;
+}
+async function pushBoot() {
+  if (!DB.me || DB.me.role !== 'seller') return;
+  await registerSW();
+  const s = await currentPushSub();
+  window.__pushOn = !!s;
+  if (s) window.__pushSub = { endpoint: s.endpoint };
+  try { render(); } catch (e) {}
+}
+
+
+/* ---------- server push trigger + service worker messages ---------- */
+function notifyServerPush(orders) {
+  try {
+    (orders || []).forEach(o => {
+      if (!o || !o.id) return;
+      fetch('/api/push', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ order_id: o.id }) }).catch(() => {});
+    });
+  } catch (e) {}
+}
+if ('serviceWorker' in navigator) {
+  navigator.serviceWorker.addEventListener('message', ev => {
+    try {
+      if (ev.data && ev.data.type === 'open-orders') {
+        if (DB.me && DB.me.role === 'seller') openOrders();
+        else go('dash');
+      }
+    } catch (e) {}
+  });
+}
+function openOrdersFromUrl() {
+  try {
+    const u = new URL(location.href);
+    if (u.searchParams.get('orders') === '1') {
+      u.searchParams.delete('orders');
+      history.replaceState(null, '', u.toString());
+      setTimeout(() => { if (DB.me && DB.me.role === 'seller') openOrders(); }, 900);
+    }
+  } catch (e) {}
+}
+
 /* ---------- api wrapper ---------- */
 async function api(p) {
   try {
@@ -365,7 +547,10 @@ async function _loadAll() {
     if (o.err) DB.errs.push('تعذر قراءة الطلبات: ' + arErr(o.err));
   }
   startOrderPoll();
+  startRealtime();
+  pushBoot();
   render();
+  openOrdersFromUrl();
 }
 const refresh = async () => { await loadAll(); };
 
@@ -410,10 +595,10 @@ function render() {
   let h = '';
   if (DB.errs.length) h += `<div class="warn">${DB.errs.map(esc).join('<br>')}</div>`;
   if (DB.me && DB.me.role === 'seller' && DB.store) {
-    const nw = newOrders();
+    const nw = unreadOrders();
     if (nw.length) {
       const o0 = nw[0], w0 = waOrder(o0);
-      h += `<div class="ins g" style="align-items:flex-start"><div style="flex:1"><b>🛎️ ${nw.length === 1 ? 'وصلك طلب جديد' : 'وصلك ' + nw.length + ' طلبات جديدة'}</b><p class="mut">${esc(orderNo(o0))} — ${esc(o0.product_name)} ×${esc(o0.qty)} — ${esc(o0.customer_name)}</p></div><div style="display:flex;flex-direction:column;gap:6px"><button class="btn s" onclick="go('dash');S.st='orders';render()">عرض الطلبات</button>${w0 ? `<a class="btn s o" target="_blank" rel="noopener" href="${w0}">💬 واتساب العميل</a>` : ''}</div></div>`;
+      h += `<div class="ins g" id="orderAlert" style="align-items:flex-start;box-shadow:0 0 0 2px #FF8A1F inset"><div style="flex:1"><b>🛎️ ${nw.length === 1 ? 'وصلك طلب جديد' : 'وصلك ' + nw.length + ' طلبات جديدة'}</b><p class="mut">${esc(orderNo(o0))} — ${esc(o0.product_name)} ×${esc(o0.qty)} — ${esc(o0.customer_name)}</p></div><div style="display:flex;flex-direction:column;gap:6px"><button class="btn s" onclick="openOrders()">عرض الطلبات</button>${w0 ? `<a class="btn s o" target="_blank" rel="noopener" href="${w0}">💬 واتساب العميل</a>` : ''}</div></div>`;
     }
   }
   try {
@@ -660,6 +845,7 @@ function checkout() {
     S.cart.length = 0; saveCart(); updNav();
     S.done = r.data || [];
     S.v = 'done';
+    notifyServerPush(S.done);
   }, 'تأكيد الطلب (الدفع عند الاستلام)');
 }
 function orderDoneView() {
@@ -689,6 +875,7 @@ function buy(id) {
     if (r.err) return 'تعذر إرسال الطلب: ' + orderErr(r.err);
     S.done = r.data || [];
     S.v = 'done';
+    notifyServerPush(S.done);
   }, 'تأكيد الطلب (الدفع عند الاستلام)');
 }
 
@@ -1099,6 +1286,14 @@ const SC = [['products', '📦', 'إدارة المنتجات'], ['orders', '�
 const STT = Object.fromEntries(SC.map(x => [x[0], x[2]]));
 const ST = {};
 
+
+function openOrders() {
+  markOrdersSeen();
+  S.st = 'orders'; go('dash', 'orders');
+  render();
+}
+const badgeHtml = () => { const n = unreadOrders().length; return n ? `<span style="display:inline-block;min-width:20px;padding:0 6px;border-radius:10px;background:#D93A2B;color:#fff;font-size:12px;font-weight:700;margin-inline-start:6px">${n}</span>` : ''; };
+
 function sellerView() {
   const s = DB.store;
   if (!s) return `<h2>لوحة البائع</h2><div class="warn">حسابك مسجّل كبائع لكن لا يوجد متجر مرتبط به بعد.</div><button class="btn" onclick="storeForm()">إنشاء ملف المتجر</button>`;
@@ -1115,7 +1310,7 @@ function homeDash(s) {
   const V = P.reduce((a, p) => a + (p.views || 0), 0), A = sAvg(s);
   const C = [
     ['products', '📦', 'المنتجات', P.length + ' منتج'],
-    ['orders', '🧾', 'الطلبات الجديدة', O.filter(o => o.status === 'جديد').length + ' طلب'],
+    ['orders', '🧾', 'الطلبات الجديدة', O.filter(o => o.status === 'جديد').length + ' طلب' + (unreadOrders().length ? ' 🔴' + unreadOrders().length : '')],
     ['products', '🏷️', 'عروض نشطة', P.filter(offerOn).length + ' عرض'],
     ['perf', '⭐', 'التقييمات', rv.length + ' تقييم'],
     ['orders', '🛍️', 'إجمالي المبيعات', fmt(ok.reduce((a, o) => a + Number(o.total || 0), 0)) + ' ج.م'],
@@ -1125,7 +1320,7 @@ function homeDash(s) {
   const fm = Math.max(1, V);
   return `<h3 style="margin:6px 0 10px">الإحصائيات</h3><div class="sg">${C.map(c => `<button class="sc" onclick="S.st='${c[0]}';render()"><i>${c[1]}</i><small>${c[2]}</small><b>${c[3]}</b></button>`).join('')}</div>
 <div class="card"><h3>قمع المبيعات</h3>${F4.map(x => `<div class="br"><span>${x[0]}</span><i><u style="width:${Math.max(2, x[1] / fm * 100)}%"></u></i><span>${fmt(x[1])}</span></div>`).join('')}</div>
-<h3 style="margin:6px 0 10px">الإدارات</h3><div class="pg">${SC.map(c => `<button class="pl" onclick="S.st='${c[0]}';render()">${c[1]} ${c[2]}</button>`).join('')}</div>`;
+<h3 style="margin:6px 0 10px">الإدارات</h3><div class="pg">${SC.map(c => `<button class="pl" onclick="${c[0] === 'orders' ? 'openOrders()' : "S.st='" + c[0] + "';render()"}">${c[1]} ${c[2]}${c[0] === 'orders' ? badgeHtml() : ''}</button>`).join('')}</div>` + pushCard();
 }
 ST.products = s => {
   const P = DB.products.filter(p => p.seller_id === s.id), pl = planById(s.plan_id);
