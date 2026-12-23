@@ -164,7 +164,9 @@ function toast(m) {
   t.textContent = m; t.style.display = 'block';
   clearTimeout(_tt); _tt = setTimeout(() => { t.style.display = 'none'; }, 2800);
 }
-function open(h) { $('box').innerHTML = h; $('modal').classList.add('on'); }
+function open(h) { $('box').innerHTML = h; $('modal').classList.add('on');
+  try { if (!hRestoring) { const s = hSnap(); hSig = hSigOf(s); history.pushState(Object.assign({}, s, { m: 1 }), ''); } } catch (e) {}
+}
 function close() { $('modal').classList.remove('on'); }
 
 /* ---------- state ---------- */
@@ -177,6 +179,39 @@ try { S.cart = JSON.parse(localStorage.getItem('souq_cart') || '[]') || []; } ca
 try { S.hist = JSON.parse(localStorage.getItem('souq_hist') || '[]') || []; } catch (e) { S.hist = []; }
 const saveCart = () => { try { localStorage.setItem('souq_cart', JSON.stringify(S.cart)); } catch (e) {} };
 const saveHist = () => { try { localStorage.setItem('souq_hist', JSON.stringify(S.hist)); } catch (e) {} };
+
+/* ---------- back button / history-aware navigation ---------- */
+let hSig = '', hRestoring = false;
+const hSnap = () => ({ v: S.v, mode: S.mode, store: S.store, q: S.q, cat: S.cat, f: JSON.parse(JSON.stringify(S.f || {})), pd: S.pd, ps: S.ps, pm: S.pm, mt: S.mt, tab: S.tab });
+const hSigOf = s => JSON.stringify({ v: s.v, mode: s.mode, store: s.store, cat: s.cat, f: s.f, pd: s.pd, ps: s.ps, pm: s.pm, mt: s.mt, tab: s.tab, q: s.q ? 1 : 0 });
+function hPush() {
+  if (hRestoring) return;
+  const s = hSnap(), sig = hSigOf(s);
+  try {
+    if (!history.state) { hSig = sig; history.replaceState(s, ''); return; }
+    if (sig === hSig) { history.replaceState(Object.assign({}, s, { y: Math.round(window.scrollY || 0) }), ''); return; }
+    history.replaceState(Object.assign({}, history.state, { y: Math.round(window.scrollY || 0) }), '');
+    hSig = sig;
+    history.pushState(s, '');
+  } catch (e) {}
+}
+function hApply(s) {
+  hRestoring = true;
+  S.v = s.v || 'home'; S.mode = s.mode || 'products'; S.store = s.store || null;
+  S.q = s.q || ''; const q = $('q'); if (q) q.value = S.q;
+  S.cat = s.cat || 'all'; if (s.f) S.f = s.f;
+  S.pd = s.pd || 30; S.ps = s.ps || 'rev'; S.pm = s.pm || 'rev'; S.mt = s.mt || ''; S.tab = s.tab || '';
+  render();
+  try { scrollTo(0, s.y || 0); } catch (e) {}
+  hRestoring = false;
+}
+window.addEventListener('popstate', e => {
+  const s = e.state;
+  if (!s) return;
+  hSig = hSigOf(s);
+  close();
+  hApply(s);
+});
 
 /* ---------- lookups ---------- */
 const sellerById = id => DB.sellers.find(s => s.id === id);
@@ -334,7 +369,7 @@ function render() {
   }
   app.innerHTML = h;
   const add = $('addstore'); if (add) add.style.display = DB.me ? 'none' : '';
-  updNav(); tick();
+  updNav(); tick(); hPush();
 }
 function loginPrompt() {
   return `<div class="empty">سجّل الدخول لعرض لوحة التحكم.<br><br><button class="btn" onclick="loginForm()">دخول</button></div>`;
