@@ -24,6 +24,11 @@ async function sbGet(env, path) {
 }
 
 export async function onRequestPost({ request, env }) {
+  try { return await handle(request, env); }
+  catch (e) { return json({ ok: false, error: 'exception', message: String((e && e.message) || e) }, 500); }
+}
+
+async function handle(request, env) {
   if (env.PUSH_SECRET && request.headers.get('x-push-secret') !== env.PUSH_SECRET) return json({ ok: false, error: 'forbidden' }, 403);
 
   const keys = await vapidKeysFromEnv(env);
@@ -62,4 +67,21 @@ export async function onRequestPost({ request, env }) {
   return json({ ok: true, sent: results.filter(r => r.ok).length, results });
 }
 
-export async function onRequestGet() { return json({ ok: true, info: 'POST {order_id} here' }); }
+export async function onRequestGet({ env }) {
+  const info = { ok: true, info: 'POST {order_id} here' };
+  try {
+    info.env = {
+      private: !!env.VAPID_PRIVATE_PKCS8,
+      privateLen: (env.VAPID_PRIVATE_PKCS8 || '').length,
+      public: !!env.VAPID_PUBLIC_B64U,
+      publicLen: (env.VAPID_PUBLIC_B64U || '').length
+    };
+    const keys = await vapidKeysFromEnv(env);
+    info.keys = keys ? 'ok' : 'null';
+    if (keys) {
+      const sig = await crypto.subtle.sign({ name: 'ECDSA', hash: 'SHA-256' }, keys.privateKey, new TextEncoder().encode('diag'));
+      info.sign = sig.byteLength;
+    }
+  } catch (e) { info.error = String((e && e.message) || e); }
+  return json(info);
+}
