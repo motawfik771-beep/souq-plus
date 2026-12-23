@@ -150,6 +150,7 @@ function client() {
 
 const $ = id => document.getElementById(id);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const logoHtml = s => { const u = s && s.logo_url ? String(s.logo_url).trim() : ''; return u ? '<img src="' + esc(u) + '" alt="">' : esc(((s && s.store_name) || '?')[0]); };
 const money = n => Number(n || 0).toLocaleString('ar-EG') + ' ج.م';
 const fmt = n => Number(Math.round(n || 0)).toLocaleString('ar-EG');
 const today = () => new Date().toISOString().slice(0, 10);
@@ -236,7 +237,7 @@ async function loadAll() {
   const [cats, plans, sellers, products, ratings, banners] = await Promise.all([
     api(c.from('categories').select('id,name,icon').order('name')),
     api(c.from('plans').select('id,name,price,max_products,description').order('price')),
-    api(c.from('sellers').select('id,store_name,whatsapp,governorate,center,plan_id,subscription_end,active')),
+    api(c.from('sellers').select('id,store_name,whatsapp,governorate,center,plan_id,subscription_end,active,logo_url')),
     api(c.from('products').select('id,seller_id,category_id,name,price,stock,description,icon,image_url,offer_pct,offer_end,views,created_at').order('created_at', { ascending: false })),
     api(c.from('ratings').select('id,product_id,buyer_id,stars,comment,created_at')),
     api(c.from('banners').select('id,title,subtitle,image_url,link_url,sort_order,active,created_at').order('sort_order').order('created_at'))
@@ -449,7 +450,7 @@ const pmedia = p => mediaOf(p).length ? mwHtml(p) : `<div class="pm" onclick="pr
 function post(p) {
   const s = sellerOf(p), c = catById(p.category_id), a = avgOf(p), n = ratingsFor(p.id).length;
   const wa = String(s.whatsapp || '');
-  return `<article class="post"><div class="ph" onclick="openStore('${p.seller_id}')" style="cursor:pointer"><i class="av">${esc((s.store_name || '?')[0])}</i><div><b>${esc(s.store_name || 'متجر')}</b><div class="mut">📍 ${esc(s.governorate || '')} - ${esc(s.center || '')} · ${esc(c ? c.name : '')}</div></div></div><div class="pt"><b>${esc(p.name)}</b> — ${priceHtml(p)}<p>${esc(p.description || '')}</p></div>${pmedia(p)}<div class="ps"><button class="rb" onclick="rateModal('${p.id}')" aria-label="قيّم المنتج">⭐ ${a ? a.toFixed(1) : '—'} <small>(${n})</small></button><span>👁 ${p.views || 0}</span><span>🛍️ ${salesOf(p)} مبيعات</span></div><div class="pa"><button onclick="buy('${p.id}')">🛍️ اشتري</button><button onclick="addCart('${p.id}')">🛒 للسلة</button><a target="_blank" rel="noopener" href="https://wa.me/${esc(wa)}?text=${encodeURIComponent('أريد الاستفسار عن: ' + p.name)}">💬 واتساب</a><a href="tel:${esc(wa)}">📞 اتصال</a></div></article>`;
+  return `<article class="post"><div class="ph" onclick="openStore('${p.seller_id}')" style="cursor:pointer"><i class="av">${logoHtml(s)}</i><div><b>${esc(s.store_name || 'متجر')}</b><div class="mut">📍 ${esc(s.governorate || '')} - ${esc(s.center || '')} · ${esc(c ? c.name : '')}</div></div></div><div class="pt"><b>${esc(p.name)}</b> — ${priceHtml(p)}<p>${esc(p.description || '')}</p></div>${pmedia(p)}<div class="ps"><button class="rb" onclick="rateModal('${p.id}')" aria-label="قيّم المنتج">⭐ ${a ? a.toFixed(1) : '—'} <small>(${n})</small></button><span>👁 ${p.views || 0}</span><span>🛍️ ${salesOf(p)} مبيعات</span></div><div class="pa"><button onclick="buy('${p.id}')">🛍️ اشتري</button><button onclick="addCart('${p.id}')">🛒 للسلة</button><a target="_blank" rel="noopener" href="https://wa.me/${esc(wa)}?text=${encodeURIComponent('أريد الاستفسار عن: ' + p.name)}">💬 واتساب</a><a href="tel:${esc(wa)}">📞 اتصال</a></div></article>`;
 }
 function offersStrip() {
   const L = visibleProducts().filter(offerOn).sort((a, b) => b.offer_pct - a.offer_pct);
@@ -474,7 +475,7 @@ function storesBody() {
 }
 function profHead(s) {
   const c = catById(storeCat(s)), all = DB.products.filter(p => p.seller_id === s.id), sv = all.reduce((a, p) => a + (p.views || 0), 0), a = sAvg(s);
-  return `<div class="pf"><div class="cv"></div><div class="pi2"><div class="lg">${esc((s.store_name || '?')[0])}</div><div><h2>${esc(s.store_name)}</h2><div class="mut">${c ? esc(c.icon || '') + ' ' + esc(c.name) + ' · ' : ''}📍 ${esc(s.governorate || '')} - ${esc(s.center || '')}</div></div></div><div class="sx"><span>📦 ${all.length} منتج</span><span>⭐ ${a ? a.toFixed(1) : '—'}</span><span>👁 ${sv}</span><span>🛍️ ${sSales(s)} مبيعات</span></div><div class="acts"><a class="btn y" target="_blank" rel="noopener" href="https://wa.me/${esc(String(s.whatsapp || ''))}">💬 واتساب</a><a class="btn o" href="tel:${esc(String(s.whatsapp || ''))}">📞 اتصال</a></div></div>`;
+  return `<div class="pf"><div class="cv"></div><div class="pi2"><div class="lg">${logoHtml(s)}</div><div><h2>${esc(s.store_name)}</h2><div class="mut">${c ? esc(c.icon || '') + ' ' + esc(c.name) + ' · ' : ''}📍 ${esc(s.governorate || '')} - ${esc(s.center || '')}</div></div></div><div class="sx"><span>📦 ${all.length} منتج</span><span>⭐ ${a ? a.toFixed(1) : '—'}</span><span>👁 ${sv}</span><span>🛍️ ${sSales(s)} مبيعات</span></div><div class="acts"><a class="btn y" target="_blank" rel="noopener" href="https://wa.me/${esc(String(s.whatsapp || ''))}">💬 واتساب</a><a class="btn o" href="tel:${esc(String(s.whatsapp || ''))}">📞 اتصال</a></div></div>`;
 }
 function profile(s) {
   const all = DB.products.filter(p => p.seller_id === s.id);
