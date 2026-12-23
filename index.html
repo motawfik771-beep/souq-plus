@@ -338,6 +338,7 @@ async function loadAll() {
     } else {
       DB.me = { id: uid, email: sess.user.email, role: row.role || 'buyer', name: row.name || '', phone: row.phone || '' };
     }
+    DB.me.metaPhone = (sess.user.user_metadata && sess.user.user_metadata.phone) || '';
     if (DB.me.role === 'buyer' && DB.sellers.some(s => s.id === uid)) DB.me.role = 'seller';
     if (DB.me.role === 'seller') {
       DB.store = DB.sellers.find(s => s.id === uid) || null;
@@ -846,7 +847,7 @@ function regForm() {
 const acctPhone = () => {
   const me = DB.me || {};
   const own = DB.orders.filter(o => me.id && o.buyer_id === me.id).sort((a, c) => String(c.created_at).localeCompare(String(a.created_at)))[0];
-  return waNum(me.phone || (own && own.customer_phone) || '');
+  return waNum(me.phone || me.metaPhone || (own && own.customer_phone) || '');
 };
 async function makeStore(planId, phone) {
   const me = DB.me, g0 = Object.keys(GEO)[0];
@@ -890,7 +891,7 @@ function buyerReg() {
       return false;
     }
     await api(c.from('buyers').insert({ id: user.id, addresses: [] }));
-    if (v.phone) await api(c.from('profiles').update({ phone: v.phone }).eq('id', user.id));
+    if (v.phone) { await api(c.from('profiles').update({ phone: v.phone }).eq('id', user.id)); try { await c.auth.updateUser({ data: { phone: v.phone } }); } catch (e) {} }
     await refresh();
     go('home');
     setTimeout(() => toast('أهلًا ' + v.name), 80);
