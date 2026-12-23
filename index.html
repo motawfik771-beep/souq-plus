@@ -452,11 +452,13 @@ async function enablePush() {
     }
     const j = sub.toJSON();
     const c = client();
+    /* المفاتيح بتوصل base64url من المتصفح؛ الخادم يفكّها base64 عادي */
+    const b64std = s => { s = String(s).replace(/-/g, '+').replace(/_/g, '/'); while (s.length % 4) s += '='; return s; };
     const r = await api(c.from('push_subs').upsert({
       seller_id: DB.me.id,
       endpoint: sub.endpoint,
-      p256dh: (j.keys && j.keys.p256dh) || '',
-      auth: (j.keys && j.keys.auth) || '',
+      p256dh: b64std((j.keys && j.keys.p256dh) || ''),
+      auth: b64std((j.keys && j.keys.auth) || ''),
       ua: navigator.userAgent.slice(0, 200)
     }, { onConflict: 'endpoint' }));
     window.__pushSub = { endpoint: sub.endpoint, keys: j.keys };
