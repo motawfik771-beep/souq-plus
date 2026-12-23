@@ -304,7 +304,14 @@ const arErr = m => {
 };
 
 /* ---------- loading ---------- */
+let _loadBusy = false, _loadQueued = false;
 async function loadAll() {
+  if (_loadBusy) { _loadQueued = true; return; }
+  _loadBusy = true;
+  try { await _loadAll(); }
+  finally { _loadBusy = false; if (_loadQueued) { _loadQueued = false; setTimeout(loadAll, 0); } }
+}
+async function _loadAll() {
   DB.errs = [];
   let c;
   try { c = client(); } catch (e) { DB.errs.push(arErr('lib')); render(); return; }
@@ -1372,7 +1379,14 @@ addEventListener('hashchange', route);
 document.addEventListener('click', e => { if (e.target && e.target.id === 'modal') close(); });
 try {
   const c = client();
-  c.auth.onAuthStateChange(() => { setTimeout(() => { loadAll(); }, 0); });
+  let authUid;
+  c.auth.onAuthStateChange((ev, sess) => {
+    const uid = sess && sess.user ? sess.user.id : null;
+    if (authUid === undefined) { authUid = uid; return; }
+    if (uid === authUid) return;
+    authUid = uid;
+    setTimeout(() => { loadAll(); }, 0);
+  });
 } catch (e) {}
 loadAll().then(() => { route(); });
 
