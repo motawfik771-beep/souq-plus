@@ -8,14 +8,15 @@ import { sendPush, vapidKeysFromEnv } from './_webpush.js';
 */
 
 const SB_URL = 'https://sgcelziqetuocrsuoggu.supabase.co';
+const SB_ANON = 'sb_publishable_dnrVKciCiAc8iwuO9SiitA_e6ldCyaA';
 
 const json = (o, s = 200) => new Response(JSON.stringify(o), { status: s, headers: { 'Content-Type': 'application/json' } });
 
 async function sbGet(env, path) {
   const r = await fetch(SB_URL + '/rest/v1/' + path, {
     headers: {
-      apikey: env.SB_SERVICE_KEY,
-      Authorization: 'Bearer ' + env.SB_SERVICE_KEY
+      apikey: SB_ANON,
+      Authorization: 'Bearer ' + SB_ANON
     }
   });
   if (!r.ok) throw new Error('supabase ' + r.status + ' ' + (await r.text()).slice(0, 200));
@@ -27,7 +28,6 @@ export async function onRequestPost({ request, env }) {
 
   const keys = await vapidKeysFromEnv(env);
   if (!keys) return json({ ok: false, error: 'vapid_keys_missing' }, 503);
-  if (!env.SB_SERVICE_KEY) return json({ ok: false, error: 'service_key_missing' }, 503);
 
   let body = {};
   try { body = await request.json(); } catch (e) { return json({ ok: false, error: 'bad_json' }, 400); }
