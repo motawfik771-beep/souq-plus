@@ -1010,6 +1010,17 @@ async function setSt(id, v) {
 }
 
 /* ---------- product forms (seller + admin) ---------- */
+async function storeImage(dataUrl, sellerId) {
+  try {
+    const c = client();
+    const blob = await (await fetch(dataUrl)).blob();
+    const ext = (String(blob.type || '').split('/')[1] || 'jpg').replace('jpeg', 'jpg');
+    const path = String(sellerId || 'x').slice(0, 8) + '/' + Date.now() + '.' + ext;
+    const up = await c.storage.from('product-images').upload(path, blob, { contentType: blob.type || 'image/jpeg', upsert: true, cacheControl: '31536000' });
+    if (up.error) return null;
+    return c.storage.from('product-images').getPublicUrl(up.data.path).data.publicUrl;
+  } catch (e) { return null; }
+}
 function prodForm(id) {
   const p = id ? prodById(id) : null;
   const sid = p ? p.seller_id : (DB.store && DB.store.id);
@@ -1040,7 +1051,7 @@ function prodForm(id) {
       offer_pct: v.pct === null || v.pct === '' ? null : Math.round(v.pct),
       offer_end: v.oend ? new Date(v.oend + 'T23:59:59').toISOString() : null
     };
-    if (v.img) row.image_url = v.img;
+    if (v.img) { const up = await storeImage(v.img, sid); row.image_url = up || v.img; }
     else if (v.url) row.image_url = v.url;
     const c = client();
     const r = id ? await api(c.from('products').update(row).eq('id', id)) : await api(c.from('products').insert(row));
