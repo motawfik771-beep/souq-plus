@@ -648,8 +648,10 @@ function navGo(t) {
 function addAction() {
   const r = DB.me && DB.me.role;
   if (r === 'seller') {
-    const s = DB.store, pl = planById(s && s.plan_id);
-    if (s && DB.products.filter(p => p.seller_id === s.id).length >= (pl ? pl.max_products : 0)) return toast('وصلت للحد الأقصى في باقتك');
+    const s = DB.store, pl = planById(s && s.plan_id), n = s ? DB.products.filter(p => p.seller_id === s.id).length : 0, mx = pl ? pl.max_products : 0;
+    if (s && n >= mx) {
+      return open(`<h2>وصلت للحد الأقصى</h2><p class="mut">باقة ${esc(pl.name)} تسمح بـ ${mx} منتج، ومتجرك فيه ${n} منتج. للترقية تواصل مع إدارة سوق بلس.</p><div class="acts"><button class="btn" onclick="close();go('dash','home')">لوحة التحكم</button><button class="btn o" onclick="close()">إغلاق</button></div>`);
+    }
     if (!s) return toast('أنشئ ملف متجرك أولًا من لوحة التحكم');
     return prodForm(null);
   }
