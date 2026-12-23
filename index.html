@@ -209,6 +209,7 @@ window.addEventListener('popstate', e => {
   const s = e.state;
   if (!s) return;
   hSig = hSigOf(s);
+  try { drawer(0); } catch (err) {}
   close();
   hApply(s);
 });
@@ -328,7 +329,11 @@ function go(v, t) {
   render();
   try { scrollTo(0, 0); } catch (e) {}
 }
-function drawer(o) { $('dr').classList.toggle('on', !!o); }
+function drawer(o) {
+  const d = $('dr'), was = d.classList.contains('on');
+  d.classList.toggle('on', !!o);
+  if (!!o && !was && !hRestoring) { try { const s = hSnap(); hSig = hSigOf(s); history.pushState(Object.assign({}, s, { d: 1 }), ''); } catch (e) {} }
+}
 function theme() {
   const r = document.documentElement;
   const dark = r.dataset.theme ? r.dataset.theme === 'dark' : matchMedia('(prefers-color-scheme:dark)').matches;
