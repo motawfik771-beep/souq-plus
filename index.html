@@ -1074,7 +1074,7 @@ ST.prof = s => {
   return `<div class="card"><h3>رابط متجرك</h3><input readonly value="${esc(link)}" onclick="this.select()" style="width:100%;padding:9px;border:1.5px solid var(--line);border-radius:8px;background:var(--bg);color:var(--ink)"><div class="acts"><button class="btn" onclick="copyLink('${esc(link)}')">نسخ الرابط</button><button class="btn o" onclick="openStore('${s.id}')">👁 كما يراه المشتري</button></div></div><div class="row"><button class="btn" onclick="storeForm()">✏️ تعديل بيانات المتجر</button></div>` + profHead(s);
 };
 /* ---------- subscription payment (InstaPay) ---------- */
-const PAY = { instapay: 'motawfik771', whatsapp: '' };
+const PAY = { instapay: 'matawfik88@instapay', link: 'https://ipn.eg/S/matawfik88/instapay/4me3Hj', whatsapp: '' };
 const payNum = () => String(PAY.whatsapp || '').replace(/[^0-9]/g, '');
 const payMsg = (plan, s) => {
   const nm = (s && s.store_name) || 'متجري';
@@ -1095,28 +1095,32 @@ function copyInsta() {
 const subPay = s => {
   const pl = planById(s.plan_id), href = payHref(pl, s);
   const steps = [
-    'افتح إنستاباي في تطبيق بنكك.',
-    'حوّل مبلغ الباقة على العنوان اللي فوق.',
-    'ابعت صورة التحويل مع اسم متجرك' + (href ? ' على واتساب' : '') + '.',
-    'هنفعّل باقتك على طول.'
+    'اضغط زرار إنستاباي اللي جنب الباقة اللي عايزها.',
+    'التطبيق بيفتح على حساب الإدارة، اكتب المبلغ المكتوب على الزرار بالظبط.',
+    'أكّد التحويل بالرقم السري بتاعك.',
+    'ابعتلنا صورة التحويل مع اسم متجرك، وهنفعّل باقتك على طول.'
   ];
+  const amt = pl ? money(pl.price) : '';
   return '<div class="card"><h3>إزاي تجدد أو تغيّر الباقة</h3>' +
-    '<p class="mut">حوّل مبلغ الباقة على حساب إنستاباي ده، وبعدها ابعتلنا صورة التحويل.</p>' +
-    '<div class="row" style="margin:8px 0"><b dir="ltr" style="font-size:20px;letter-spacing:1px">' + esc(PAY.instapay) + '</b><button class="btn s o" onclick="copyInsta()">📋 انسخ العنوان</button></div>' +
-    '<ol class="mut" style="margin:8px 18px 0;padding:0;line-height:1.9">' + steps.map(x => '<li>' + esc(x) + '</li>').join('') + '</ol>' +
+    '<p class="mut">حوّل مبلغ الباقة على حساب إنستاباي ده، أو افتح اللينك على طول:</p>' +
+    '<div class="row" style="margin:8px 0"><b dir="ltr" style="font-size:17px">' + esc(PAY.instapay) + '</b><button class="btn s o" onclick="copyInsta()">📋 انسخ العنوان</button></div>' +
+    (PAY.link ? '<div class="acts" style="margin-top:4px"><a class="btn y" target="_blank" rel="noopener" href="' + PAY.link + '">💸 افتح إنستاباي' + (amt ? ' وحوّل ' + amt : '') + '</a></div>' : '') +
+    '<ol class="mut" style="margin:10px 18px 0;padding:0;line-height:1.9">' + steps.map(x => '<li>' + esc(x) + '</li>').join('') + '</ol>' +
     (href ? '<div class="acts"><a class="btn y" target="_blank" rel="noopener" href="' + href + '">💬 ابعت طلب ' + (pl ? 'تجديد «' + esc(pl.name) + '»' : 'التجديد') + ' على واتساب</a></div>'
-          : '<p class="mut">للتجديد أو تغيير الباقة تواصل مع إدارة سوق بلس.</p>') +
+          : (PAY.link ? '' : '<p class="mut">للتجديد أو تغيير الباقة تواصل مع إدارة سوق بلس.</p>')) +
     '</div>';
 };
 
 ST.sub = s => {
   const pl = planById(s.plan_id), d = Math.max(0, Math.ceil((new Date(String(s.subscription_end || today())) - Date.now()) / 864e5));
   const planRows = DB.plans.map(p => {
-    const mine = !!(pl && p.id === pl.id), href = payHref(p, s);
-    return '<div class="row" style="margin:6px 0"><span><b>' + esc(p.name) + '</b> — ' + money(p.price) + ' · ' + p.max_products + ' منتج' + (mine ? ' <span class="tag">باقتك الحالية</span>' : '') + '</span>' +
-      (href ? '<a class="btn s y" target="_blank" rel="noopener" href="' + href + '">💬 ' + (mine ? 'جدّد' : 'اطلب') + '</a>' : '') + '</div>';
+    const mine = !!(pl && p.id === pl.id);
+    const btn = PAY.link
+      ? '<a class="btn s y" target="_blank" rel="noopener" href="' + PAY.link + '">إنستاباي · ' + money(p.price) + '</a>'
+      : (payHref(p, s) ? '<a class="btn s y" target="_blank" rel="noopener" href="' + payHref(p, s) + '">💬 اطلب</a>' : '');
+    return '<div class="row" style="margin:8px 0"><span><b>' + esc(p.name) + '</b> — ' + money(p.price) + ' · ' + p.max_products + ' منتج' + (mine ? ' <span class="tag">باقتك الحالية</span>' : '') + '</span>' + btn + '</div>';
   }).join('');
-  return '<div class="card"><h3>باقة ' + esc(pl ? pl.name : '-') + ' — ' + money(pl ? pl.price : 0) + ' شهريًا</h3><div class="br"><span>المتبقي</span><i><u style="width:' + Math.min(100, d / 30 * 100) + '%"></u></i><span>' + d + ' يوم</span></div><p class="mut">ينتهي في ' + esc(String(s.subscription_end || '—').slice(0, 10)) + ' · حتى ' + (pl ? pl.max_products : 0) + ' منتج</p></div>' + subPay(s) + '<div class="card"><h3>الباقات المتاحة</h3>' + planRows + '</div>';
+  return '<div class="card"><h3>باقة ' + esc(pl ? pl.name : '-') + ' — ' + money(pl ? pl.price : 0) + ' شهريًا</h3><div class="br"><span>المتبقي</span><i><u style="width:' + Math.min(100, d / 30 * 100) + '%"></u></i><span>' + d + ' يوم</span></div><p class="mut">ينتهي في ' + esc(String(s.subscription_end || '—').slice(0, 10)) + ' · حتى ' + (pl ? pl.max_products : 0) + ' منتج</p></div>' + subPay(s) + '<div class="card"><h3>الباقات المتاحة</h3>' + planRows + (PAY.link ? '<p class="mut" style="margin-top:10px">المبلغ مش بيتحط لوحده جوه إنستاباي: اكتب الرقم اللي على الزرار بالظبط.</p>' : '') + '</div>';
 };
 
 ST.perf = s => {
