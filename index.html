@@ -165,7 +165,7 @@ body{padding-bottom:calc(84px + env(safe-area-inset-bottom,0px));overflow-x:hidd
 .pheart{position:absolute;top:56px;right:14px;width:36px;height:36px;border-radius:50%;background:rgba(9,20,28,.44);border:1px solid rgba(255,255,255,.24);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);color:#fff;font-size:16px;line-height:1;display:flex;align-items:center;justify-content:center;cursor:pointer;padding:0}
 .pheart.on{background:#fff;color:#e11d48;border-color:#fff}
 .pov{position:absolute;left:18px;right:18px;bottom:16px;color:#fff;z-index:2}
-.pov h3{font-family:Cairo;font-size:16px;font-weight:600;line-height:1.5;text-shadow:0 1px 2px rgba(0,0,0,.55);display:-webkit-box;-webkit-line-clamp:1;-webkit-box-orient:vertical;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+.pov h3{font-family:Cairo;font-size:16px;font-weight:700;line-height:1.5;text-shadow:0 1px 2px rgba(0,0,0,.55);display:-webkit-box;-webkit-line-clamp:1;-webkit-box-orient:vertical;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
 .pdesc{margin-top:3px;font-size:12.5px;color:rgba(255,255,255,.82);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .ppr{margin-top:1px;display:flex;align-items:baseline;gap:6px;flex-wrap:nowrap}
 .ppr b{font-family:Cairo;font-size:24px;font-weight:900;line-height:1.25;letter-spacing:-.3px;text-shadow:0 1px 2px rgba(0,0,0,.5)}
@@ -236,8 +236,8 @@ body.rmode main{padding:0}
 .pm2b.out{background:rgba(15,24,32,.8);color:#fff}
 .pmsp{flex:1 1 auto}
 .pgo2{flex:none;font-family:Cairo;font-weight:800;font-size:12.5px;text-shadow:0 1px 8px rgba(0,0,0,.95)}
-.pov h3{text-shadow:0 1px 1px rgba(0,0,0,.95),0 2px 6px rgba(0,0,0,.92),0 0 16px rgba(0,0,0,.8),0 0 30px rgba(0,0,0,.55)}
-.ppr b{text-shadow:0 1px 2px rgba(0,0,0,.95),0 3px 10px rgba(0,0,0,.92),0 0 20px rgba(0,0,0,.8),0 0 34px rgba(0,0,0,.55)}
+.pov h3{text-shadow:0 1px 1px rgba(0,0,0,.96),0 1px 3px rgba(0,0,0,.9),0 2px 11px rgba(0,0,0,.55)}
+.ppr b{text-shadow:0 1px 2px rgba(0,0,0,.96),0 2px 8px rgba(0,0,0,.9),0 0 18px rgba(0,0,0,.5)}
 .pdots{background:rgba(9,20,28,.45);border:1px solid rgba(255,255,255,.16);border-radius:999px;padding:3px 9px;left:50%;right:auto;transform:translateX(-50%);width:max-content;top:56px;bottom:auto;backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px)}
 .big.dgal{display:flex;justify-content:flex-start;align-items:stretch;overflow-x:auto;scroll-snap-type:x mandatory;gap:6px}
 .big.dgal img{flex:none;width:100%;scroll-snap-align:center}
@@ -247,11 +247,11 @@ body.rmode main{padding:0}
 .mthn{position:absolute;bottom:4px;right:4px;font-family:Cairo;font-size:10px;font-weight:700;background:rgba(9,20,28,.62);color:#fff;border-radius:999px;padding:1px 6px}
 .mthx{position:absolute;top:4px;left:4px;width:22px;height:22px;border-radius:50%;border:0;background:rgba(9,20,28,.66);color:#fff;font-size:12px;line-height:1;cursor:pointer;padding:0}
 /* ===== قراية النص على الصور + ترتيب معلومات الكارت ===== */
-.pblur{position:absolute;left:0;right:0;bottom:0;height:190px;overflow:hidden;pointer-events:none;z-index:1;
- -webkit-mask-image:linear-gradient(to top,#000 0%,#000 46%,rgba(0,0,0,.55) 74%,rgba(0,0,0,0) 100%);
- mask-image:linear-gradient(to top,#000 0%,#000 46%,rgba(0,0,0,.55) 74%,rgba(0,0,0,0) 100%)}
-.pblur img{position:absolute;left:-15%;top:-55%;width:130%;height:190%;object-fit:cover;
- filter:blur(24px) saturate(1.4) brightness(.42);transform:scale(1.1)}
+.pblur{position:absolute;inset:0;overflow:hidden;pointer-events:none;z-index:1;
+ -webkit-mask-image:linear-gradient(to top,rgba(0,0,0,.94) 0%,rgba(0,0,0,.86) 18%,rgba(0,0,0,.45) 34%,rgba(0,0,0,.14) 44%,rgba(0,0,0,0) 54%);
+ mask-image:linear-gradient(to top,rgba(0,0,0,.94) 0%,rgba(0,0,0,.86) 18%,rgba(0,0,0,.45) 34%,rgba(0,0,0,.14) 44%,rgba(0,0,0,0) 54%)}
+.pblur img{position:absolute;inset:-5%;width:110%;height:110%;object-fit:cover;
+ filter:blur(16px) saturate(1.35) brightness(.46)}
 .pblur0{background:linear-gradient(180deg,rgba(15,28,38,0),rgba(15,28,38,.92))}
 .pcur{font-size:12.5px;font-weight:700;opacity:.97;text-shadow:0 1px 2px rgba(0,0,0,.95),0 0 10px rgba(0,0,0,.8)}
 .ppr s{font-size:12px;opacity:.75;font-weight:400;text-shadow:0 1px 3px rgba(0,0,0,.9)}
