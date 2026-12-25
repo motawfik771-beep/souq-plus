@@ -119,22 +119,29 @@ body{padding-bottom:calc(84px + env(safe-area-inset-bottom,0px))}#toast{bottom:c
 .pg{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:10px;margin-bottom:14px}.pl{border:1.5px solid var(--g);border-radius:99px;padding:10px 12px;background:transparent;color:var(--g);cursor:pointer;font:inherit;font-weight:700}
 .ofs{background:var(--gl);border-radius:14px;padding:10px 12px;margin-bottom:14px}.ofr{display:flex;gap:10px;overflow-x:auto;padding:6px 0}.of{flex:none;width:152px;background:var(--card);border:2px solid var(--g);border-radius:12px;padding:8px;cursor:pointer;position:relative;font-size:14px}.ob{position:absolute;top:10px;right:10px;background:var(--r);color:#fff;font-weight:800;font-size:12px;padding:1px 8px;border-radius:99px;z-index:1}.oi{height:92px;display:flex;align-items:center;justify-content:center;font-size:44px;background:var(--gl);border-radius:8px;margin-bottom:4px;overflow:hidden}.oi img{width:100%;height:100%;object-fit:cover}.cd{color:var(--g);font-weight:800;font-size:13px}.tag.off{background:var(--r);color:#fff}
 
-/* --- شريط الإعلانات: كاروسيل أفقي (سحب + تشغيل تلقائي) --- */
-.bn{position:relative;padding:0;background:none;height:190px;min-height:0;margin-bottom:14px;border-radius:16px;overflow:hidden;touch-action:pan-y;-webkit-user-select:none;user-select:none}
+/* --- شريط الإعلانات: مقاس واحد طولي 876:1340 --- */
+.bn{position:relative;padding:0;background:var(--gl);aspect-ratio:876/1340;height:auto;margin:0 auto 14px;border-radius:16px;overflow:hidden;touch-action:pan-y;-webkit-user-select:none;user-select:none}
 .bnv{position:absolute;inset:0;overflow:hidden}
 .bnt{display:flex;direction:ltr;height:100%;will-change:transform;transition:transform .45s cubic-bezier(.22,.61,.36,1)}
 .bnt.drag{transition:none}
-.sl{position:relative;inset:auto;flex:0 0 100%;width:100%;height:100%;padding:26px 22px;opacity:1;transform:none;pointer-events:auto;direction:rtl;color:#fff;display:flex;flex-direction:column;justify-content:center;align-items:flex-start}
+.sl{position:relative;inset:auto;flex:0 0 100%;width:100%;height:100%;padding:0;opacity:1;transform:none;pointer-events:auto;direction:rtl;color:#fff;display:flex;align-items:center;justify-content:center;overflow:hidden}
+.sl.tx{padding:26px 22px;flex-direction:column;justify-content:center;align-items:flex-start}
+.sbg{position:absolute;inset:0;background-position:center;background-size:cover;filter:blur(16px);opacity:.6}
+.sim{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;display:block;z-index:1}
+.scap{position:absolute;z-index:2;left:0;right:0;bottom:0;padding:14px 16px 16px;background:linear-gradient(180deg,rgba(0,0,0,0),rgba(0,0,0,.62))}
+.scap h2{font-size:22px;margin:0 0 4px;line-height:1.25}
+.scap p{margin:0 0 10px;opacity:.94;font-size:14px}
+.scap .btn{padding:7px 14px;font-size:14px}
 .sl h2{font-size:26px;margin:0 0 6px;line-height:1.25}
 .sl p{margin:0 0 14px;opacity:.92;font-size:15px}
-.bn .dots{position:absolute;bottom:10px;left:0;right:0;justify-content:center;pointer-events:none}
+.bn .dots{position:absolute;bottom:10px;left:0;right:0;justify-content:center;pointer-events:none;z-index:3}
 .bn .dots i{pointer-events:auto;width:8px;height:8px;border-radius:9px;background:#ffffff80;cursor:pointer;transition:width .25s,background .25s}
 .bn .dots i.on{background:#fff;width:20px}
 .bn.one .dots{display:none}
-@media(min-width:900px){.bn{height:clamp(220px,20vw,300px)}.sl{padding:34px 36px}.sl h2{font-size:34px}.sl p{font-size:17px}}
+@media(min-width:900px){.sl.tx{padding:34px 36px}.sl h2{font-size:34px}.sl p{font-size:17px}.scap h2{font-size:26px}.scap p{font-size:16px}}
 @media(prefers-reduced-motion:reduce){.bnt{transition:none}}
 .ipv{margin-top:8px;border:1px solid var(--line);border-radius:10px;overflow:hidden;background:var(--bg)}
-.ipv img{display:block;width:100%;aspect-ratio:3/1;object-fit:cover}
+.ipv img{display:block;width:auto;max-width:100%;max-height:340px;margin:0 auto;object-fit:contain;background:#0d3b3b}
 .ipv span{display:block;padding:6px 10px;font-size:13px;color:var(--mut)}
 </style>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
@@ -756,15 +763,34 @@ function banGo(i) {
   location.href = t.v;
 }
 function slideHtml(a, i) {
-  const bg = a.image_url
-    ? `linear-gradient(90deg,rgba(0,0,0,.62),rgba(0,0,0,.22)),url('${bgUrl(a.image_url)}') center/cover no-repeat`
-    : (BAN_PL[a.c] || BAN_PL.g);
   const t = banTarget(a);
   let cta = '';
   if (a.btn) cta = `<button class="btn" onclick="event.stopPropagation();${a.go}">${esc(a.btn)}</button>`;
   else if (t) cta = `<span class="btn">اعرض</span>`;
-  return `<div class="sl" data-i="${i}"${t ? ' role="link" tabindex="0"' : ''} style="background:${bg}${t ? ';cursor:pointer' : ''}"><h2>${esc(a.title || '')}</h2>${a.subtitle ? `<p>${esc(a.subtitle)}</p>` : ''}${cta}</div>`;
+  const attrs = `data-i="${i}"${t ? ' role="link" tabindex="0"' : ''}`;
+  const cur = t ? 'cursor:pointer' : '';
+  if (a.image_url) {
+    const u = bgUrl(a.image_url);
+    const cap = (a.title || a.subtitle || cta) ? `<div class="scap"><h2>${esc(a.title || '')}</h2>${a.subtitle ? `<p>${esc(a.subtitle)}</p>` : ''}${cta}</div>` : '';
+    return `<div class="sl im" ${attrs} style="${cur}"><div class="sbg" style="background-image:url('${u}')"></div><img class="sim" src="${esc(a.image_url)}" alt="${esc(a.title || '')}" onload="bnFit()" onerror="bnFit()">${cap}</div>`;
+  }
+  return `<div class="sl tx" ${attrs} style="background:${BAN_PL[a.c] || BAN_PL.g};${cur}"><h2>${esc(a.title || '')}</h2>${a.subtitle ? `<p>${esc(a.subtitle)}</p>` : ''}${cta}</div>`;
 }
+/* الشريط مقاس واحد طولي 876:1340 — وعلى الشاشات الكبيرة بنحد ارتفاعه وبنوسّطه */
+function bnFit() {
+  const e = bnEl(); if (!e) return;
+  const host = (e.parentElement && e.parentElement.clientWidth) || window.innerWidth || 360;
+  const ratio = 1340 / 876;
+  const wide = (window.innerWidth || 390) >= 900;
+  const maxH = Math.round((window.innerHeight || 700) * (wide ? 0.78 : 0.92));
+  let w = host, h = Math.round(w * ratio);
+  if (h > maxH) { h = maxH; w = Math.round(h / ratio); }
+  e.style.height = h + 'px';
+  e.style.width = (w >= host - 2) ? '' : w + 'px';
+  e.style.marginLeft = 'auto';
+  e.style.marginRight = 'auto';
+}
+window.addEventListener('resize', () => { clearTimeout(window._bnT); window._bnT = setTimeout(bnFit, 150); });
 let bi = 0, bnHold = 0, bnHover = false;
 const bnEl = () => $('bn');
 function bnSet(i, anim) {
@@ -1648,7 +1674,7 @@ function bannersAdmin() {
     (L.length ? rows : '<div class="empty">لا توجد إعلانات بعد. اضغط «+ إعلان جديد» لإضافة أول إعلان.</div>') +
     `<p class="mut" style="margin-top:8px">لو الجدول فاضي أو كل الإعلانات مخفية، الصفحة الرئيسية تعرض الإعلانات الافتراضية القديمة.</p>`;
 }
-/* صورة الإعلان: قصّ مركزي ٣:١ ثم تصغير لعرض أقصى 1600 */
+/* صورة الإعلان: قصّ مركزي على مقاس 876:1340 ثم تصغير */
 function bannerImg(file) {
   return new Promise(res => {
     try {
@@ -1657,15 +1683,15 @@ function bannerImg(file) {
         const i = new Image();
         i.onload = () => {
           try {
-            const ratio = 3;
+            const TW = 876, TH = 1340, ratio = TW / TH;
             let sw = i.width, sh = Math.round(i.width / ratio);
             if (sh > i.height) { sh = i.height; sw = Math.round(sh * ratio); }
             const sx = Math.round((i.width - sw) / 2), sy = Math.round((i.height - sh) / 2);
-            const w = Math.max(1, Math.min(1600, sw));
+            const w = Math.max(1, Math.min(TW, sw)), h = Math.max(1, Math.round(w / ratio));
             const c = document.createElement('canvas');
-            c.width = w; c.height = Math.max(1, Math.round(w / ratio));
-            c.getContext('2d').drawImage(i, sx, sy, sw, sh, 0, 0, c.width, c.height);
-            res(c.toDataURL('image/jpeg', .82));
+            c.width = w; c.height = h;
+            c.getContext('2d').drawImage(i, sx, sy, sw, sh, 0, 0, w, h);
+            res(c.toDataURL('image/jpeg', .86));
           } catch (e) { res(null); }
         };
         i.onerror = () => res(null);
@@ -1686,7 +1712,7 @@ function bannerForm(id) {
   form(id ? 'تعديل إعلان' : 'إعلان جديد', [
     { k: 'title', l: 'العنوان', v: b.title || '' },
     { k: 'subtitle', l: 'السطر الثاني (اختياري)', v: b.subtitle || '' },
-    { k: 'img', l: 'صورة الإعلان — ارفعها من معرض الصور', t: 'bimg', v: b.image_url || '', hint: 'مقاس البنر عريض ٣:١ — هنقصّ الصورة تلقائيًا لتناسب الشريط' },
+    { k: 'img', l: 'صورة الإعلان — ارفعها من معرض الصور', t: 'bimg', v: b.image_url || '', hint: 'هنقصّها على مقاس الإعلانات الطولي ٨٧٦×١٣٤٠ — شوف القصّ تحت قبل ما تحفظ' },
     { k: 'image', l: 'أو رابط صورة جاهز (اختياري)', t: 'url', v: b.image_url || '' },
     { k: 'pick', l: 'يفتح عند الضغط', t: 'select', v: banPickOf(b.link_url), o: banPickOpts() },
     { k: 'link', l: 'أو رابط حر (اختياري)', t: 'url', v: b.link_url || '' },
