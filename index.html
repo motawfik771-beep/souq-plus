@@ -755,6 +755,8 @@ const arErr = m => {
   if (s.includes('password should be') || s.includes('weak_password')) return 'كلمة المرور ضعيفة. استخدم 6 أحرف على الأقل.';
   if (s.includes('rate limit') || s.includes('too many')) return 'محاولات كثيرة في وقت قصير. انتظر قليلًا ثم حاول مرة أخرى.';
   if (s.includes('failed to fetch') || s.includes('networkerror')) return 'تعذر الوصول للشبكة. تحقق من الاتصال ثم حاول مرة أخرى.';
+  if (s.includes('is invalid') || s.includes('invalid format') || s.includes('unable to validate email'))
+    return 'الإيميل ده مش صحيح — راجع كتابته وجرّب تاني.';
   if (s.includes('user not found') || s.includes('no user found') || s.includes('email not found'))
     return 'الإيميل ده مش مسجّل عندنا. اتأكد من الإيميل أو اعمل حساب جديد.';
   if (s.includes('expired') || s.includes('invalid token') || s.includes('token is invalid'))
