@@ -80,10 +80,10 @@ header .btn,.btn.y,.bn .btn{background:#C77D00;color:#fff}
 .dots i{cursor:pointer}
 .pn{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:14px}.pn button{border:2px solid var(--line);background:var(--card);border-radius:14px;padding:10px 14px;cursor:pointer;font-family:Cairo;font-weight:800;font-size:15px;display:flex;flex-direction:row;align-items:center;justify-content:center;gap:8px;min-height:56px}.pn button.on{border-color:var(--g);background:var(--g);color:#fff}.pn i{font-style:normal;font-size:19px}
 @media(prefers-reduced-motion:reduce){.sl{transition:none}}
-.fb{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:12px}.fb select{padding:9px 10px;border:1.5px solid var(--line);border-radius:10px;background:var(--card);color:var(--ink);min-width:0}.fb select:disabled{opacity:.55}
-@media(max-width:560px){.fb{grid-template-columns:1fr 1fr}.fb select:last-child{grid-column:1/-1}}
-.cats{display:none}.fb.p4{grid-template-columns:repeat(4,1fr)}
-@media(max-width:560px){.fb.p4{grid-template-columns:1fr 1fr}.fb.p4 select:last-child{grid-column:auto}}
+.fb{display:flex;flex-wrap:nowrap;align-items:center;gap:8px;margin-bottom:12px;overflow-x:auto;overflow-y:hidden;-webkit-overflow-scrolling:touch;scrollbar-width:none;-ms-overflow-style:none;padding-bottom:2px}.fb::-webkit-scrollbar{display:none;height:0}
+.fb select{padding:9px 10px;border:1.5px solid var(--line);border-radius:10px;background:var(--card);color:var(--ink);min-width:0;flex:0 0 auto;white-space:nowrap}.fb select:disabled{opacity:.55}
+@media(min-width:900px){.fb select{flex:1 1 0}}
+.cats{display:none}
 .feed{max-width:560px;margin:0 auto;display:flex;flex-direction:column;gap:14px}.post{background:var(--card);border:1px solid var(--line);border-radius:12px;overflow:hidden}.ph{display:flex;gap:10px;align-items:center;padding:12px}.av{font-style:normal;width:40px;height:40px;border-radius:50%;background:var(--g);color:#fff;display:flex;align-items:center;justify-content:center;font-weight:800;font-family:Cairo;flex:none}.pt{padding:0 12px 10px}.pt p{margin:4px 0 0;white-space:pre-wrap}
 .pm{height:300px;background:var(--gl);display:flex;align-items:center;justify-content:center;font-size:110px;cursor:pointer}.pm img{width:100%;height:100%;object-fit:cover}
 .ps{display:flex;gap:16px;padding:8px 12px;color:var(--mut);font-size:14px;border-bottom:1px solid var(--line)}
