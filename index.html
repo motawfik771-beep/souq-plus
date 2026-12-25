@@ -183,6 +183,35 @@ body{padding-bottom:calc(84px + env(safe-area-inset-bottom,0px));overflow-x:hidd
 .pact{display:grid;grid-template-columns:repeat(4,1fr);background:#0F1C26}
 .pact button,.pact a{background:none;border:0;padding:12px 4px;text-align:center;cursor:pointer;font-weight:700;color:#8fd6ff;text-decoration:none;font-size:13px;font-family:Tajawal,sans-serif}
 .pact>*+*{border-right:1px solid rgba(255,255,255,.08)}
+body.rmode header{display:none}
+body.rmode footer{display:none}
+body.rmode main{padding:0}
+.rwrap{position:fixed;top:0;left:0;right:0;bottom:calc(74px + env(safe-area-inset-bottom,0px));z-index:11;display:flex;flex-direction:column;background:#05090d}
+.rhead{display:flex;align-items:center;justify-content:space-between;padding:8px 12px;color:#eaf2f8;background:#05090d}
+.rhead b{font-family:Cairo;font-size:16px}
+.rhead .mut{color:#9fb3c8}
+.rfeed{flex:1 1 auto;min-height:0;height:auto;overflow-y:auto;scroll-snap-type:y mandatory;background:#05090d}
+/* ===== ريلز ===== */
+.rslide{position:relative;height:100%;scroll-snap-align:start;scroll-snap-stop:always;background:#000;overflow:hidden}
+.rv{width:100%;height:100%;object-fit:contain;background:#000;display:block}
+.rsc{position:absolute;inset:0;pointer-events:none;background:linear-gradient(180deg,rgba(0,0,0,.42),rgba(0,0,0,0) 26%,rgba(0,0,0,0) 46%,rgba(0,0,0,.86))}
+.rtop{position:absolute;top:10px;left:10px;right:10px;display:flex;align-items:center;justify-content:space-between;z-index:2}
+.rx,.rson{width:36px;height:36px;border-radius:50%;background:rgba(255,255,255,.16);border:1px solid rgba(255,255,255,.28);color:#fff;font-size:15px;display:flex;align-items:center;justify-content:center;cursor:pointer;padding:0;backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px)}
+.rtag{background:rgba(255,255,255,.16);border:1px solid rgba(255,255,255,.28);border-radius:999px;padding:4px 11px;color:#fff;font-family:Cairo;font-weight:700;font-size:12px;backdrop-filter:blur(8px)}
+.rinfo{position:absolute;left:0;right:0;bottom:0;padding:12px 14px 16px;color:#fff;z-index:2}
+.rstore{display:flex;align-items:center;gap:8px;margin-bottom:6px}
+.rstore b{font-family:Cairo;font-size:14px}
+.rstore .pav{width:26px;height:26px;border-radius:50%;background:#fff;color:#0E1A24;display:flex;align-items:center;justify-content:center;font-family:Cairo;font-weight:800;font-size:12px;flex:none;font-style:normal;overflow:hidden}
+.rinfo h3{font-family:Cairo;font-size:17px;font-weight:800;margin:0 0 4px;text-shadow:0 2px 10px rgba(0,0,0,.55)}
+.rprice{font-family:Cairo;font-size:20px;font-weight:900;margin-bottom:10px}
+.rprice s{font-size:13px;opacity:.7;font-weight:400}
+.racts{display:flex;gap:8px}
+.racts .btn{flex:1;height:44px;display:flex;align-items:center;justify-content:center}
+.preel{position:absolute;top:56px;left:14px;z-index:3;background:rgba(9,20,28,.55);border:1px solid rgba(255,255,255,.3);color:#fff;border-radius:999px;padding:6px 11px;font-family:Cairo;font-weight:700;font-size:12px;cursor:pointer;backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px)}
+.rvid{margin:8px 0 4px;border-radius:12px;overflow:hidden;background:#000}
+.rvid video{width:100%;max-height:320px;display:block;background:#000}
+.vprev{margin-top:8px;position:relative;border-radius:10px;overflow:hidden;border:1px solid var(--line);background:#000}
+.vprev video{width:100%;max-height:280px;display:block}
 /* ===== معرض صور المنتج (أكثر من صورة) ===== */
 .pgal{position:absolute;inset:0}
 .pgal .pimg{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;opacity:0;transition:opacity .3s ease}
@@ -217,7 +246,7 @@ body{padding-bottom:calc(84px + env(safe-area-inset-bottom,0px));overflow-x:hidd
 <div id="modal"><div class="box" id="box"></div></div>
 <audio id="chimeAudio" preload="auto" playsinline src="/chime.wav"></audio>
 <div id="toast"></div>
-<nav id="bn2"><button data-t="home" onclick="navGo('home')" aria-label="الرئيسية"><span class="ic"><svg viewBox="0 0 24 24"><path d="M3 11l9-8 9 8"/><path d="M5 10v10h5v-6h4v6h5V10"/></svg></span><span class="lb">الرئيسية</span></button><button data-t="cats" onclick="navGo('cats')" aria-label="الأقسام"><span class="ic"><svg viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7" rx="2"/><rect x="14" y="3" width="7" height="7" rx="2"/><rect x="3" y="14" width="7" height="7" rx="2"/><rect x="14" y="14" width="7" height="7" rx="2"/></svg></span><span class="lb">الأقسام</span></button><button data-t="add" class="plus" onclick="navGo('add')" aria-label="إضافة"><span class="ic"><svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg></span><span class="lb">إضافة</span></button><button data-t="cart" onclick="navGo('cart')" aria-label="السلة"><span class="ic"><svg viewBox="0 0 24 24"><circle cx="9" cy="20" r="1.5"/><circle cx="18" cy="20" r="1.5"/><path d="M2 3h3l2.6 12.4a1 1 0 0 0 1 .8h9.2a1 1 0 0 0 1-.8L21 7H6"/></svg></span><span class="lb">السلة</span><span class="cb" id="cb" style="display:none"></span></button><button data-t="more" onclick="navGo('more')" aria-label="المزيد"><span class="ic"><svg viewBox="0 0 24 24"><path d="M4 7h16M4 12h16M4 17h16"/></svg></span><span class="lb">المزيد</span></button></nav>
+<nav id="bn2"><button data-t="home" onclick="navGo('home')" aria-label="الرئيسية"><span class="ic"><svg viewBox="0 0 24 24"><path d="M3 11l9-8 9 8"/><path d="M5 10v10h5v-6h4v6h5V10"/></svg></span><span class="lb">الرئيسية</span></button><button data-t="cats" onclick="navGo('cats')" aria-label="الأقسام"><span class="ic"><svg viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7" rx="2"/><rect x="14" y="3" width="7" height="7" rx="2"/><rect x="3" y="14" width="7" height="7" rx="2"/><rect x="14" y="14" width="7" height="7" rx="2"/></svg></span><span class="lb">الأقسام</span></button><button data-t="add" class="plus" onclick="navGo('add')" aria-label="إضافة"><span class="ic"><svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg></span><span class="lb">إضافة</span></button><button data-t="cart" onclick="navGo('cart')" aria-label="السلة"><span class="ic"><svg viewBox="0 0 24 24"><circle cx="9" cy="20" r="1.5"/><circle cx="18" cy="20" r="1.5"/><path d="M2 3h3l2.6 12.4a1 1 0 0 0 1 .8h9.2a1 1 0 0 0 1-.8L21 7H6"/></svg></span><span class="lb">السلة</span><span class="cb" id="cb" style="display:none"></span></button><button data-t="more" onclick="navGo('more')" aria-label="المزيد"><span class="ic"><svg viewBox="0 0 24 24"><path d="M4 7h16M4 12h16M4 17h16"/></svg></span><span class="lb">المزيد</span></button><button data-t="reels" onclick="navGo('reels')" aria-label="ريلز"><span class="ic"><svg viewBox="0 0 24 24"><rect x="2" y="4" width="20" height="16" rx="3"/><path d="M10 9l5 3-5 3z" fill="currentColor" stroke="none"/></svg></span><span class="lb">ريلز</span></button></nav>
 <script>
 /* ============================================================
    سوق بلس — نسخة Supabase (auth + data)
@@ -764,11 +793,14 @@ function render() {
     else if (S.v === 'win') h += winView();
     else if (S.v === 'hist') h += histView();
     else if (S.v === 'fav') h += favView();
+    else if (S.v === 'reels') h += reelsView();
     else h += home();
   } catch (e) {
     h += `<div class="warn">حدث خطأ أثناء عرض الصفحة: ${esc(e.message || e)}</div>`;
   }
   app.innerHTML = h;
+  document.body.classList.toggle('rmode', S.v === 'reels');
+  if (S.v === 'reels') reelsInit(); else if (window._rObs) { try { window._rObs.disconnect(); } catch (e) {} window._rObs = null; }
   bnInit();
   const add = $('addstore'); if (add) add.style.display = DB.me ? 'none' : '';
   updNav(); tick(); hPush();
@@ -988,13 +1020,15 @@ function priceHtml(p) {
 }
 function mediaOf(p) {
   const L = [];
-  if (p.image_url) L.push(p.image_url);
+  if (p.image_url) L.push({ t: 'i', src: p.image_url });
   (Array.isArray(p.media) ? p.media : []).forEach(x => {
-    const s = typeof x === 'string' ? x : (x && (x.src || x.url)) || '';
-    if (s && L.indexOf(s) < 0) L.push(s);
+    const o = typeof x === 'string' ? { t: 'i', src: x } : ((x && (x.src || x.url)) ? { t: (x.t === 'v' ? 'v' : 'i'), src: x.src || x.url } : null);
+    if (o && o.src && !L.some(y => y.src === o.src)) L.push(o);
   });
-  return L.map(src => ({ t: 'i', src: src }));
+  return L;
 }
+function reelOf(p) { const m = mediaOf(p); for (let i = 0; i < m.length; i++) { if (m[i].t === 'v') return m[i].src; } return ''; }
+function imgsOf(p) { return mediaOf(p).filter(x => x.t === 'i'); }
 function galIdx(h) { let i = 0; [].slice.call(h.querySelectorAll('.pgal .pimg')).forEach((x, k) => { if (x.classList.contains('on')) i = k; }); return i; }
 function galGo(h, i) {
   if (!h) return;
@@ -1025,18 +1059,72 @@ function galHtml(m) {
     + `<div class="pdots" onclick="event.stopPropagation()">${m.map((x, i) => `<i class="pdot${i === 0 ? ' on' : ''}" onclick="galDot(this,${i})"></i>`).join('')}<span class="pcount">1/${m.length}</span></div>`;
 }
 function mwHtml(p) {
-  const m = mediaOf(p);
+  const m = imgsOf(p);
   return `<div class="mw">${m.map(x => `<div class="mi"><img src="${esc(x.src)}" alt="" onclick="prod('${p.id}')"></div>`).join('')}</div>`;
 }
 const pmedia = p => mediaOf(p).length ? mwHtml(p) : `<div class="pm" onclick="prod('${p.id}')">${esc(p.icon || '📦')}</div>`;
 
 function post(p) {
   const s = sellerOf(p), c = catById(p.category_id), a = avgOf(p), n = ratingsFor(p.id).length;
-  const wa = String(s.whatsapp || ''), o = offerOn(p), m = mediaOf(p);
-  const hero = m.length ? (m.length > 1 ? galHtml(m) : `<img class="pimg" src="${esc(m[0].src)}" alt="">`) : `<div class="pico">${esc(p.icon || '📦')}</div>`;
+  const wa = String(s.whatsapp || ''), o = offerOn(p), m = mediaOf(p), imgs = m.filter(x => x.t === 'i'), reel = reelOf(p);
+  const hero = imgs.length ? (imgs.length > 1 ? galHtml(imgs) : `<img class="pimg" src="${esc(imgs[0].src)}" alt="">`) : `<div class="pico">${esc(p.icon || '📦')}</div>`;
   const loc = [s.governorate, s.center].filter(Boolean).join(' - ') + (c ? ' · ' + c.name : '');
   const stock = p.stock === 0 ? '<span class="psb out">نفد</span>' : (p.stock > 0 && p.stock <= 3 ? `<span class="psb low">متبقي ${p.stock}</span>` : (p.stock == null ? '' : '<span class="psb ok">متوفر</span>'));
-  return `<article class="post g${m.length > 1 ? ' gal' : ''}"><div class="phero" onclick="heroOpen('${p.id}')">${hero}<div class="psc"></div><div class="pchip" onclick="event.stopPropagation();openStore('${p.seller_id}')"><i class="pav">${logoHtml(s)}</i><b>${esc(s.store_name || 'متجر')}</b><span class="pvf">✓</span>${loc ? `<span class="ploc">📍 ${esc(loc)}</span>` : ''}</div><button class="pheart${isFav(p.id) ? ' on' : ''}" onclick="event.stopPropagation();favT(this,'${p.id}')" aria-label="حفظ في المفضلة">${isFav(p.id) ? '♥' : '♡'}</button><div class="pov"><h3>${esc(p.name)}</h3>${p.description ? `<div class="pdesc">${esc(p.description)}</div>` : ''}<div class="ppr"><b>${money(effPrice(p))}</b>${o ? `<s>${money(p.price)}</s><span class="poff">-${p.offer_pct}%</span>` : ''}</div></div></div><div class="pfoot"><button class="prb" onclick="rateModal('${p.id}')" aria-label="قيّم المنتج">⭐ ${a ? a.toFixed(1) : '—'} <small>(${n})</small></button><span class="pmeta">👁 ${p.views || 0}</span><span class="pmeta">🛍️ ${salesOf(p)} مبيعات</span>${stock}<span class="pgo" onclick="prod('${p.id}')">التفاصيل ‹</span></div><div class="pact"><button onclick="buy('${p.id}')">🛍️ اشتري</button><button onclick="addCart('${p.id}')">🛒 للسلة</button><a target="_blank" rel="noopener" href="https://wa.me/${esc(wa)}?text=${encodeURIComponent('أريد الاستفسار عن: ' + p.name)}">💬 واتساب</a><a href="tel:${esc(wa)}">📞 اتصال</a></div></article>`;
+  return `<article class="post g${imgs.length > 1 ? ' gal' : ''}"><div class="phero" onclick="heroOpen('${p.id}')">${hero}<div class="psc"></div>${reel ? `<button class="preel" onclick="event.stopPropagation();openReel('${p.id}')" aria-label="شوف ريل المنتج">🎬 ريلز</button>` : ''}<div class="pchip" onclick="event.stopPropagation();openStore('${p.seller_id}')"><i class="pav">${logoHtml(s)}</i><b>${esc(s.store_name || 'متجر')}</b><span class="pvf">✓</span>${loc ? `<span class="ploc">📍 ${esc(loc)}</span>` : ''}</div><button class="pheart${isFav(p.id) ? ' on' : ''}" onclick="event.stopPropagation();favT(this,'${p.id}')" aria-label="حفظ في المفضلة">${isFav(p.id) ? '♥' : '♡'}</button><div class="pov"><h3>${esc(p.name)}</h3>${p.description ? `<div class="pdesc">${esc(p.description)}</div>` : ''}<div class="ppr"><b>${money(effPrice(p))}</b>${o ? `<s>${money(p.price)}</s><span class="poff">-${p.offer_pct}%</span>` : ''}</div></div></div><div class="pfoot"><button class="prb" onclick="rateModal('${p.id}')" aria-label="قيّم المنتج">⭐ ${a ? a.toFixed(1) : '—'} <small>(${n})</small></button><span class="pmeta">👁 ${p.views || 0}</span><span class="pmeta">🛍️ ${salesOf(p)} مبيعات</span>${stock}<span class="pgo" onclick="prod('${p.id}')">التفاصيل ‹</span></div><div class="pact"><button onclick="buy('${p.id}')">🛍️ اشتري</button><button onclick="addCart('${p.id}')">🛒 للسلة</button><a target="_blank" rel="noopener" href="https://wa.me/${esc(wa)}?text=${encodeURIComponent('أريد الاستفسار عن: ' + p.name)}">💬 واتساب</a><a href="tel:${esc(wa)}">📞 اتصال</a></div></article>`;
+}
+/* ---------- ريلز ---------- */
+function reelsList() { return visibleProducts().filter(p => !!reelOf(p)); }
+function rslide(p) {
+  const s = sellerOf(p), r = reelOf(p), im = imgsOf(p), cover = im.length ? im[0].src : '';
+  return `<section class="rslide" data-pid="${p.id}">`
+    + `<video class="rv" data-src="${esc(r)}" poster="${esc(cover)}" playsinline muted loop preload="none"></video>`
+    + `<div class="rsc"></div>`
+    + `<div class="rtop"><button class="rx" onclick="navGo('home')" aria-label="إغلاق">✕</button><span class="rtag">🎬 ريلز</span><button class="rson" onclick="reelSound(this)" aria-label="الصوت">🔇</button></div>`
+    + `<div class="rinfo"><div class="rstore"><i class="pav">${logoHtml(s)}</i><b>${esc(s.store_name || 'متجر')}</b><span class="pvf">✓</span></div>`
+    + `<h3>${esc(p.name)}</h3><div class="rprice">${money(effPrice(p))}${offerOn(p) ? ` <s>${money(p.price)}</s>` : ''}</div>`
+    + `<div class="racts"><button class="btn" onclick="buy('${p.id}')">🛍️ اشتري</button><button class="btn o" onclick="prod('${p.id}')">التفاصيل</button></div></div></section>`;
+}
+function reelsView() {
+  const L = reelsList();
+  if (!L.length) return `<div class="empty">مفيش ريلز لسه.<br>أي منتج تحطّ له فيديو هيظهر هنا.</div>`;
+  return `<div class="rwrap"><div class="rhead"><b>🎬 ريلز</b><span class="mut">${L.length} فيديو</span></div><div class="rfeed" id="rfeed">${L.map(rslide).join('')}</div></div>`;
+}
+function reelsInit() {
+  const feed = $('rfeed'); if (!feed) return;
+  const vids = [].slice.call(feed.querySelectorAll('video'));
+  if (window._rObs) { try { window._rObs.disconnect(); } catch (e) {} }
+  if (!('IntersectionObserver' in window)) { vids.forEach(v => { v.src = v.dataset.src || ''; v.muted = true; const q = v.play(); if (q && q.catch) q.catch(() => {}); }); return; }
+  const io = new IntersectionObserver(es => {
+    es.forEach(e => {
+      const v = e.target;
+      if (e.intersectionRatio > 0.6) {
+        if (!v.getAttribute('src')) v.src = v.dataset.src || '';
+        v.muted = true; const q = v.play(); if (q && q.catch) q.catch(() => {});
+      } else { try { v.pause(); } catch (e2) {} }
+    });
+  }, { root: feed, threshold: [0, 0.6] });
+  vids.forEach(v => io.observe(v));
+  window._rObs = io;
+}
+function openReel(id) {
+  go('reels');
+  setTimeout(() => { const el = document.querySelector('.rslide[data-pid="' + id + '"]'); if (el) { try { el.scrollIntoView({ block: 'start' }); } catch (e) {} } }, 80);
+}
+function reelSound(btn) {
+  const v = btn.closest('.rslide').querySelector('video'); if (!v) return;
+  v.muted = !v.muted; btn.textContent = v.muted ? '🔇' : '🔊';
+  if (!v.muted) { const q = v.play(); if (q && q.catch) q.catch(() => {}); }
+}
+async function storeVideo(file, sellerId) {
+  try {
+    const c = client();
+    const nm = String(file.name || 'reel.mp4');
+    const ext = (nm.split('.').pop() || 'mp4').toLowerCase().replace(/[^a-z0-9]/g, '') || 'mp4';
+    const path = String(sellerId || 'x').slice(0, 8) + '/reel-' + Date.now() + '.' + ext;
+    const up = await c.storage.from('product-images').upload(path, file, { contentType: file.type || 'video/mp4', upsert: true, cacheControl: '31536000' });
+    if (up.error) return { url: null, err: up.error.message || 'فشل الرفع' };
+    return { url: c.storage.from('product-images').getPublicUrl(up.data.path).data.publicUrl, err: null };
+  } catch (e) { return { url: null, err: (e && e.message) || 'فشل الرفع' }; }
 }
 function offersStrip() {
   const L = visibleProducts().filter(offerOn).sort((a, b) => b.offer_pct - a.offer_pct);
@@ -1077,9 +1165,9 @@ function bumpViews(p) {
 function prod(id) {
   const p = prodById(id); if (!p) return;
   S.hist = [id, ...S.hist.filter(x => x !== id)].slice(0, 20); saveHist();
-  const s = sellerOf(p), c = catById(p.category_id), a = avgOf(p), R = ratingsFor(p.id), my = myRating(id), wa = String(s.whatsapp || ''), pm = mediaOf(p);
+  const s = sellerOf(p), c = catById(p.category_id), a = avgOf(p), R = ratingsFor(p.id), my = myRating(id), wa = String(s.whatsapp || ''), pm = imgsOf(p), rv = reelOf(p);
   const comments = R.filter(r => r.comment).slice().sort((x, y) => new Date(y.created_at) - new Date(x.created_at)).slice(0, 4);
-  open(`<div class="big${pm.length > 1 ? ' dgal' : ''}">${pm.length ? pm.map(x => `<img src="${esc(x.src)}" alt="">`).join('') : esc(p.icon || '📦')}</div><h2>${esc(p.name)}</h2><div class="price" style="font-size:20px">${money(effPrice(p))}</div><p>${esc(p.description || '')}</p><p class="mut">البائع: ${esc(s.store_name || '')} — ${esc(c ? c.name : '')}</p>
+  open(`<div class="big${pm.length > 1 ? ' dgal' : ''}">${pm.length ? pm.map(x => `<img src="${esc(x.src)}" alt="">`).join('') : esc(p.icon || '📦')}</div>` + (rv ? `<div class="rvid"><video src="${esc(rv)}" poster="${esc(pm.length ? pm[0].src : '')}" controls playsinline preload="none"></video></div>` : '') + `<h2>${esc(p.name)}</h2><div class="price" style="font-size:20px">${money(effPrice(p))}</div><p>${esc(p.description || '')}</p><p class="mut">البائع: ${esc(s.store_name || '')} — ${esc(c ? c.name : '')}</p>
 <div class="acts" style="flex-direction:column"><button class="btn" onclick="buy('${p.id}')">🛍️ اشتري الآن من سوق بلس</button>
 <a class="btn y" target="_blank" rel="noopener" href="https://wa.me/${esc(wa)}?text=${encodeURIComponent('مرحبًا، أريد الاستفسار عن: ' + p.name)}">💬 تواصل مع البائع واتساب</a>
 <a class="btn o" href="tel:${esc(wa)}">📞 اتصل بالبائع: ${esc(wa)}</a></div>
@@ -1199,7 +1287,7 @@ function favView() {
   return `<h2 style="margin-bottom:10px">المفضلة</h2>` + (l.length ? `<div class="grid">${l.map(p => `<div class="pc" onclick="prod('${p.id}')"><div class="pi">${p.image_url ? `<img src="${esc(p.image_url)}" alt="">` : esc(p.icon || '📦')}</div><div class="t"><b>${esc(p.name)}</b><span class="price">${money(effPrice(p))}</span><div class="mut">${esc(sellerOf(p).store_name || '')}</div></div></div>`).join('')}</div>` : '<div class="empty">مفيش منتجات في المفضلة لحد الآن.</div>');
 }
 function updNav() {
-  const a = S.v === 'cats' ? 'cats' : S.v === 'cart' ? 'cart' : S.v === 'home' ? 'home' : '';
+  const a = S.v === 'cats' ? 'cats' : S.v === 'cart' ? 'cart' : S.v === 'home' ? 'home' : S.v === 'reels' ? 'reels' : '';
   document.querySelectorAll('#bn2 button').forEach(b => b.classList.toggle('on', b.dataset.t === a));
   const n = S.cart.reduce((x, i) => x + i.q, 0), e = $('cb');
   if (e) { e.textContent = n; e.style.display = n ? '' : 'none'; }
@@ -1240,12 +1328,27 @@ function form(title, fields, cb, btn = 'حفظ') {
     if (f.t === 'area') return lab + `<textarea id="f_${f.k}" rows="3">${esc(f.v)}</textarea>`;
     if (f.t === 'file') return lab + `<input id="f_${f.k}" type="file" accept="image/*">`;
     if (f.t === 'multi') return lab + `<input id="f_${f.k}" type="file" accept="image/*" multiple>` + `<div class="mut" style="font-size:13px;margin-top:2px">${esc(f.hint || 'اختار صور من معرض الموبايل — أول صورة هي الغلاف اللي تظهر في الكارت')}</div>` + `<div class="mth-grid" id="pv_${f.k}"></div>`;
+    if (f.t === 'vid') return lab + `<input id="f_${f.k}" type="file" accept="video/*">` + `<div class="mut" style="font-size:13px;margin-top:2px">${esc(f.hint || 'اختار فيديو قصير من معرض الموبايل — من ٥ لـ ٢٠ ثانية')}</div>` + `<div class="mut" id="vvt_${f.k}" style="font-size:12.5px"></div>` + `<div class="vprev" id="pv_${f.k}" style="${f.v ? '' : 'display:none'}"><video id="vv_${f.k}" controls playsinline preload="metadata" src="${f.v ? esc(f.v) : ''}"></video><button type="button" class="mthx" onclick="vidClear('${f.k}')" aria-label="حذف الفيديو">✕</button></div>`;
     if (f.t === 'bimg') return lab + `<input id="f_${f.k}" type="file" accept="image/*">` + (f.hint ? `<div class="mut" style="font-size:13px;margin-top:2px">${esc(f.hint)}</div>` : '') + `<div class="ipv" id="pv_${f.k}" style="${f.v ? '' : 'display:none'}">${f.v ? `<img src="${esc(f.v)}" alt="">` : ''}<span id="pvt_${f.k}"></span></div>`;
     return lab + `<input id="f_${f.k}" type="${f.t || 'text'}" value="${esc(f.v)}" ${f.t === 'number' ? 'step="any"' : ''}${f.t === 'url' ? ' dir="ltr" style="text-align:left"' : ''}>`;
   }).join('') + `<div id="ferr" class="warn" style="display:none"></div><div class="acts"><button class="btn" id="fbtn" onclick="submitForm()">${esc(btn)}</button><button class="btn o" onclick="close()">إلغاء</button></div>`);
   const gs = $('f_gov');
   if (gs) gs.onchange = () => { const c = $('f_center'); if (c) c.innerHTML = (GEO[gs.value] || []).map(x => `<option>${x}</option>`).join(''); };
   (fields || []).forEach(f => {
+    if (f.t === 'vid') {
+      const el = $('f_' + f.k); if (!el) return;
+      el._url = f.v || ''; el._del = false; el._file = null;
+      el.onchange = () => {
+        const file = el.files && el.files[0]; if (!file) return;
+        if (file.size > 60 * 1024 * 1024) { toast('الفيديو كبير — اختار فيديو أقصر'); el.value = ''; return; }
+        el._file = file; el._del = false;
+        const box = $('pv_' + f.k), v = $('vv_' + f.k), t = $('vvt_' + f.k);
+        if (box) box.style.display = '';
+        if (v) { try { v.src = URL.createObjectURL(file); } catch (e) {} }
+        if (t) t.textContent = 'فيديو جديد (' + (Math.round(file.size / 104857.6) / 10) + ' ميجا) — هيترفع لما تحفظ';
+      };
+      return;
+    }
     if (f.t === 'multi') {
       const el = $('f_' + f.k); if (!el) return;
       el._list = (f.v || []).slice();
@@ -1280,6 +1383,13 @@ function multiPaint(k) {
   box.innerHTML = L.length ? L.map((s, i) => `<figure class="mth"><img src="${esc(s)}" alt=""><span class="mthn">${i === 0 ? 'الغلاف' : (i + 1)}</span><button type="button" class="mthx" onclick="multiDel('${k}',${i})" aria-label="حذف الصورة">✕</button></figure>`).join('') : `<div class="mut" style="font-size:13px">مفيش صور لسه — اضغط فوق واختار من المعرض</div>`;
 }
 function multiDel(k, i) { const el = $('f_' + k); if (!el || !el._list) return; el._list.splice(i, 1); multiPaint(k); }
+function vidClear(k) {
+  const el = $('f_' + k), box = $('pv_' + k), v = $('vv_' + k), t = $('vvt_' + k);
+  if (el) { el._file = null; el._url = ''; el._del = true; el.value = ''; }
+  if (v) { try { v.pause(); } catch (e) {} v.removeAttribute('src'); }
+  if (box) box.style.display = 'none';
+  if (t) t.textContent = 'اتشال — هيتمسح من المنتج لما تحفظ';
+}
 function showErr(m) { const e = $('ferr'); if (!e) { toast(m); return; } e.textContent = m; e.style.display = 'block'; }
 function img(file, w = 500) {
   return new Promise(res => {
@@ -1305,6 +1415,7 @@ async function submitForm() {
       const el = $('f_' + f.k); if (!el) continue;
       if (f.t === 'file') v[f.k] = el.files && el.files[0] ? await img(el.files[0], f.w || 500) : null;
       else if (f.t === 'multi') v[f.k] = (el._list || []).slice();
+      else if (f.t === 'vid') v[f.k] = { file: el._file || null, url: el._url || '', del: !!el._del };
       else if (f.t === 'bimg') v[f.k] = el._data || null;
       else if (f.t === 'number') v[f.k] = el.value === '' ? null : Number(el.value);
       else v[f.k] = el.value.trim();
@@ -1568,7 +1679,8 @@ function prodForm(id) {
     { k: 'cid', l: 'القسم', t: 'select', v: f.category_id, o: DB.cats.map(c => [c.id, c.name]) },
     { k: 'stock', l: 'الكمية المتاحة بالمخزون (اتركها فارغة لو غير محدودة)', t: 'number', v: f.stock == null ? '' : f.stock },
     { k: 'icon', l: 'رمز تعبيري بديل للصورة', v: f.icon || '' },
-    { k: 'imgs', l: 'صور المنتج (من معرض الموبايل)', t: 'multi', v: mediaOf(f).map(x => x.src), max: 6 },
+    { k: 'imgs', l: 'صور المنتج (من معرض الموبايل)', t: 'multi', v: imgsOf(f).map(x => x.src), max: 6 },
+    { k: 'vid', l: 'ريل المنتج — فيديو قصير (اختياري)', t: 'vid', v: reelOf(f) },
     { k: 'url', l: 'أو الصق رابط صورة (اختياري)', v: '' },
     { k: 'desc', l: 'الوصف', t: 'area', v: f.description || '' },
     { k: 'pct', l: 'خصم العرض % (اتركه فارغًا بدون عرض)', t: 'number', v: f.offer_pct == null ? '' : f.offer_pct },
@@ -1591,8 +1703,16 @@ function prodForm(id) {
       if (String(it).slice(0, 5) === 'data:') { const up = await storeImage(it, sid, 'prod'); imgs.push(up || it); }
       else if (it) imgs.push(it);
     }
+    let reel = reelOf(f) || '';
+    if (v.vid && v.vid.del) reel = '';
+    if (v.vid && v.vid.file) {
+      const b2 = $('fbtn'); if (b2) b2.textContent = 'جاري رفع الفيديو...';
+      const vu = await storeVideo(v.vid.file, sid);
+      if (!vu.url) return 'تعذر رفع الفيديو (' + vu.err + '). جرّب فيديو أقصر أو أعد المحاولة.';
+      reel = vu.url;
+    }
     row.image_url = imgs[0] || null;
-    row.media = imgs.slice(1);
+    row.media = imgs.slice(1).concat(reel ? [{ t: 'v', src: reel }] : []);
     const c = client();
     const r = id ? await api(c.from('products').update(row).eq('id', id)) : await api(c.from('products').insert(row));
     if (r.err) return 'تعذر الحفظ: ' + arErr(r.err);
