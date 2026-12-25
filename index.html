@@ -191,7 +191,8 @@ body.rmode footer{display:none}
 body.rmode main{padding:0}
 .rwrap{position:fixed;top:0;left:0;right:0;bottom:calc(74px + env(safe-area-inset-bottom,0px));z-index:11;display:flex;flex-direction:column;background:#05090d}
 .rhead{display:flex;align-items:center;justify-content:space-between;padding:8px 12px;color:#eaf2f8;background:#05090d}
-.rhead .rburger{background:none;border:1px solid rgba(255,255,255,.22);color:#eaf2f8;border-radius:10px;width:36px;height:32px;font-size:17px;line-height:1;cursor:pointer;display:flex;align-items:center;justify-content:center;padding:0}
+.rfloat{display:none;position:absolute;top:calc(94px + env(safe-area-inset-top,0px));right:12px;z-index:3;width:38px;height:38px;border-radius:50%;background:rgba(255,255,255,.16);border:1px solid rgba(255,255,255,.28);color:#fff;font-size:17px;line-height:1;align-items:center;justify-content:center;padding:0;cursor:pointer;backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px)}
+body.rmode .rfloat{display:flex}
 .rhead b{font-family:Cairo;font-size:16px}
 .rhead .mut{color:#9fb3c8}
 .rfeed{flex:1 1 auto;min-height:0;height:auto;overflow-y:auto;scroll-snap-type:y mandatory;background:#05090d}
@@ -1280,7 +1281,7 @@ function rslide(p) {
 function reelsView() {
   const L = reelsList();
   if (!L.length) return `<div class="rempty"><div class="reico">🎬</div><b>مفيش ريلز لسه</b><p class="mut">أي منتج تحطّ له فيديو قصير من لوحة البائع هيظهر هنا، والناس تتفرج وتشتري من غير ما تسيب الريل.</p><button class="btn" onclick="navGo('home')">اتفرج على المنتجات</button></div>`;
-  return `<div class="rwrap"><div class="rhead"><b>🎬 ريلز</b><span class="mut">${L.length} فيديو</span><button class="rburger" onclick="drawer(1)" aria-label="القائمة">☰</button></div><div class="rfeed" id="rfeed">${L.map(rslide).join('')}</div></div>`;
+  return `<div class="rwrap"><div class="rhead"><b>🎬 ريلز</b><span class="mut">${L.length} فيديو</span></div><div class="rfeed" id="rfeed">${L.map(rslide).join('')}</div><button class="rfloat" onclick="drawer(1)" aria-label="القائمة">☰</button></div>`;
 }
 function reelsInit() {
   const feed = $('rfeed'); if (!feed) return;
