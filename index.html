@@ -620,6 +620,13 @@ async function _loadAll() {
     const o = await api(c.from('orders').select('*').order('created_at', { ascending: false }));
     DB.orders = o.data;
     if (o.err) DB.errs.push('تعذر قراءة الطلبات: ' + arErr(o.err));
+    DB.acc = []; DB.accErr = null; DB.accMissing = false;
+    if (DB.me.role === 'admin') {
+      const ra = await api(c.rpc('admin_list_accounts'));
+      DB.acc = ra.err ? [] : (ra.data || []);
+      DB.accErr = ra.err ? arErr(ra.err) : null;
+      DB.accMissing = !!(ra.err && /could not find the function|schema cache|pgrst202|does not exist/i.test(String(ra.err)));
+    }
   }
   startOrderPoll();
   startRealtime();
@@ -1111,6 +1118,7 @@ function form(title, fields, cb, btn = 'حفظ') {
   window._cb = cb; window._fields = fields;
   open(`<h2>${esc(title)}</h2>` + fields.map(f => {
     const lab = `<label for="f_${f.k}">${esc(f.l)}</label>`;
+    if (f.t === 'note') return `<div style="font-size:13px;line-height:1.9;background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:10px 12px;margin:0 0 10px">${f.v}</div>`;
     if (f.t === 'select') return lab + `<select id="f_${f.k}">${f.o.map(o => `<option value="${esc(o[0])}" ${o[0] == f.v ? 'selected' : ''}>${esc(o[1])}</option>`).join('')}</select>`;
     if (f.t === 'area') return lab + `<textarea id="f_${f.k}" rows="3">${esc(f.v)}</textarea>`;
     if (f.t === 'file') return lab + `<input id="f_${f.k}" type="file" accept="image/*">`;
@@ -1617,16 +1625,155 @@ function copyLink(l) {
 
 /* ---------- admin ---------- */
 function adminView() {
-  let h = `<div class="row" style="margin:0 0 4px"><h2>لوحة الإدارة</h2><button class="btn s y" onclick="S.tab='banners';render()">📢 الإعلانات</button></div>` + tabs([['sellers', 'البائعون'], ['plans', 'الباقات'], ['cats', 'الأقسام'], ['products', 'كل المنتجات'], ['banners', 'الإعلانات'], ['orders', 'الطلبات'], ['set', 'الإعدادات']]);
+  let h = `<div class="row" style="margin:0 0 4px"><h2>لوحة الإدارة</h2><button class="btn s y" onclick="S.tab='banners';render()">📢 الإعلانات</button></div>` + tabs([['sellers', 'البائعون'], ['acc', 'الحسابات'], ['plans', 'الباقات'], ['cats', 'الأقسام'], ['products', 'كل المنتجات'], ['banners', 'الإعلانات'], ['orders', 'الطلبات'], ['set', 'الإعدادات']]);
   const t = S.tab || 'sellers';
   if (t === 'sellers') h += `<div class="row"><span class="mut">${DB.sellers.length} بائع</span></div>` + tbl(['المتجر', 'الباقة', 'ينتهي', 'الحالة', ''], DB.sellers.map(s => `<tr><td>${esc(s.store_name)}<br><span class="mut">${esc(s.whatsapp || '')} — ${esc(s.governorate || '')} / ${esc(s.center || '')}</span></td><td>${esc((planById(s.plan_id) || {}).name || '-')}</td><td>${esc(String(s.subscription_end || '—').slice(0, 10))}</td><td><span class="tag ${isLive(s) ? '' : 'bad'}">${isLive(s) ? 'فعّال' : (s.active ? 'منتهي' : 'موقوف')}</span></td><td><button class="btn s y" onclick="renew('${s.id}')">تفعيل/تجديد +30 يوم</button><button class="btn s" onclick="sellerForm('${s.id}')">تعديل</button><button class="btn s o" onclick="toggleSeller('${s.id}')">${s.active ? 'إيقاف' : 'تشغيل'}</button></td></tr>`));
   if (t === 'plans') h += `<div class="row"><span class="mut">تتحكم هنا في سعر كل باقة وعدد المنتجات المسموح</span><button class="btn" onclick="planForm()">+ باقة جديدة</button></div>` + tbl(['الباقة', 'السعر الشهري', 'الحد الأقصى للمنتجات', 'الوصف', 'البائعون', ''], DB.plans.map(p => `<tr><td>${esc(p.name)}</td><td>${money(p.price)}</td><td>${p.max_products}</td><td>${esc(p.description || '')}</td><td>${DB.sellers.filter(s => s.plan_id === p.id).length}</td><td><button class="btn s" onclick="planForm('${p.id}')">تعديل</button><button class="btn s d" onclick="delPlan('${p.id}')">حذف</button></td></tr>`));
   if (t === 'cats') h += `<div class="row"><span class="mut">أقسام التطبيق</span><button class="btn" onclick="catForm()">+ قسم جديد</button></div>` + tbl(['الرمز', 'القسم', 'المنتجات', ''], DB.cats.map(c => `<tr><td style="font-size:24px">${esc(c.icon || '')}</td><td>${esc(c.name)}</td><td>${DB.products.filter(p => p.category_id === c.id).length}</td><td><button class="btn s" onclick="catForm('${c.id}')">تعديل</button><button class="btn s d" onclick="delCat('${c.id}')">حذف</button></td></tr>`));
   if (t === 'products') h += tbl(['المنتج', 'البائع', 'القسم', 'السعر', ''], DB.products.map(p => `<tr><td>${esc(p.icon || '')} ${esc(p.name)}</td><td>${esc((sellerById(p.seller_id) || {}).store_name || '-')}</td><td>${esc((catById(p.category_id) || {}).name || '-')}</td><td>${money(effPrice(p))}</td><td><button class="btn s" onclick="prodForm('${p.id}')">تعديل</button><button class="btn s d" onclick="delProdAsk('${p.id}')">حذف</button></td></tr>`));
+  if (t === 'acc') h += accountsAdmin();
   if (t === 'banners') h += bannersAdmin();
   if (t === 'orders') h += tbl(['التاريخ', 'المنتج', 'الإجمالي', 'العميل', 'البائع', 'الحالة'], orderRows(DB.orders, true));
   if (t === 'set') h += `<div class="tbl" style="padding:14px"><p>حساب الأدمن الحالي: <b>${esc(DB.me.email || '')}</b></p><p class="mut">الاسم في الملف الشخصي: ${esc(DB.me.name || '—')}</p><p class="mut">عدد البائعين: ${DB.sellers.length} · عدد المنتجات: ${DB.products.length} · عدد الطلبات: ${DB.orders.length}</p><p class="mut">إعدادات إضافية (الدعم، العمولة) غير موجودة في جداول قاعدة البيانات الحالية، فلم تُضمَّن في هذه النسخة. الإعلانات تُدار من تبويب «الإعلانات».</p><button class="btn" onclick="go('home')">عرض المتجر</button> <button class="btn d" onclick="logout()">تسجيل الخروج</button></div>`;
   return h;
+}
+/* ---------- admin: accounts (حذف أي حساب) ---------- */
+const ACCOUNT_SQL = `-- حذف أي حساب من لوحة الإدارة: بيمسح الحساب من auth مش البروفايل بس
+create or replace function public.is_admin()
+returns boolean language sql security definer set search_path = public
+as $$ select exists (select 1 from public.profiles p where p.id = auth.uid() and p.role = 'admin') $$;
+
+create or replace function public.admin_list_accounts()
+returns table (id uuid, email text, role text, name text, phone text, joined timestamptz, store text, products int, orders int, ratings int)
+language plpgsql security definer set search_path = public, auth
+as $$
+begin
+  if not public.is_admin() then
+    raise exception 'not admin' using errcode = '42501';
+  end if;
+  return query
+    select u.id, u.email::text, coalesce(p.role::text, ''), p.name, p.phone, u.created_at,
+           (select s.store_name from public.sellers s where s.id = u.id),
+           (select count(*)::int from public.products pr where pr.seller_id = u.id),
+           (select count(*)::int from public.orders o where o.seller_id = u.id or o.buyer_id = u.id),
+           (select count(*)::int from public.ratings r where r.buyer_id = u.id)
+    from auth.users u
+    left join public.profiles p on p.id = u.id
+    order by u.created_at desc nulls last;
+end;
+$$;
+
+create or replace function public.admin_delete_account(target uuid, confirm_email text default null)
+returns jsonb
+language plpgsql security definer set search_path = public, auth
+as $$
+declare
+  me uuid := auth.uid();
+  my_role text; t_role text; t_email text; admins int;
+  n_store int; n_prod int; n_ord int; n_rat int;
+begin
+  if me is null then raise exception 'not signed in' using errcode = '42501'; end if;
+  select p.role into my_role from public.profiles p where p.id = me;
+  if coalesce(my_role, '') <> 'admin' then raise exception 'not admin' using errcode = '42501'; end if;
+  if target = me then raise exception 'own account' using errcode = '22023'; end if;
+
+  select p.role::text, u.email::text into t_role, t_email
+  from public.profiles p right join auth.users u on u.id = p.id
+  where u.id = target;
+
+  if t_role = 'admin' then
+    select count(*) into admins from public.profiles where role = 'admin';
+    if admins <= 1 then raise exception 'last admin' using errcode = '22023'; end if;
+  end if;
+
+  select count(*) into n_store from public.sellers where id = target;
+  select count(*) into n_prod  from public.products where seller_id = target;
+  select count(*) into n_ord   from public.orders where seller_id = target or buyer_id = target;
+  select count(*) into n_rat   from public.ratings where buyer_id = target;
+
+  if (n_store + n_prod + n_ord + n_rat) > 0 and t_email is not null then
+    if confirm_email is null or lower(btrim(confirm_email)) <> lower(t_email) then
+      raise exception 'confirm email' using errcode = '22023';
+    end if;
+  end if;
+
+  delete from public.ratings where buyer_id = target;
+  delete from public.ratings where product_id in (select id from public.products where seller_id = target);
+  delete from public.orders where seller_id = target or buyer_id = target;
+  delete from public.products where seller_id = target;
+  delete from public.sellers where id = target;
+  delete from public.buyers where id = target;
+  delete from public.push_subs where seller_id = target;
+  delete from public.profiles where id = target;
+  delete from auth.users where id = target;
+
+  return jsonb_build_object('deleted', true, 'email', t_email, 'store', n_store, 'products', n_prod, 'orders', n_ord, 'ratings', n_rat);
+end;
+$$;
+
+revoke all on function public.admin_list_accounts() from public;
+revoke all on function public.admin_delete_account(uuid, text) from public;
+grant execute on function public.admin_list_accounts() to authenticated;
+grant execute on function public.admin_delete_account(uuid, text) to authenticated;`;
+function copyAccSql() {
+  try { navigator.clipboard.writeText(ACCOUNT_SQL).then(() => toast('تم نسخ الكود')).catch(() => toast('انسخه يدويًا من الصندوق')); }
+  catch (e) { toast('انسخه يدويًا من الصندوق'); }
+}
+const roleAr = r => r === 'admin' ? 'أدمن' : (r === 'seller' ? 'بائع' : (r === 'buyer' ? 'مشتري' : 'بدون ملف'));
+function accErrAr(m) {
+  const s = String(m || '').toLowerCase();
+  if (s.includes('confirm email')) return 'لازم تكتب إيميل الحساب بالظبط للتأكيد.';
+  if (s.includes('last admin')) return 'مش ممكن تحذف آخر أدمن في الموقع.';
+  if (s.includes('own account')) return 'مش ممكن تحذف حسابك أنت.';
+  if (s.includes('not admin') || s.includes('not signed in')) return 'الحساب اللي داخل بيه مش أدمن.';
+  return arErr(m);
+}
+function accountsAdmin() {
+  if (DB.accMissing) return `<div class="card"><h3>الحسابات</h3><p class="warn">حذف الحسابات محتاج بلوك SQL يتشغّل مرة واحدة في Supabase. افتح Supabase ← SQL Editor ← الصق الكود اللي تحت ← Run، وبعدها اضغط «أعد المحاولة».</p><textarea rows="14" readonly style="width:100%;font-family:monospace;direction:ltr;text-align:left;font-size:12px;background:var(--bg)">${esc(ACCOUNT_SQL)}</textarea><div class="acts"><button class="btn" onclick="copyAccSql()">نسخ الكود</button><button class="btn o" onclick="refresh()">أعد المحاولة</button></div></div>`;
+  if (DB.accErr) return `<div class="card"><h3>الحسابات</h3><p class="warn">تعذر قراءة الحسابات: ${esc(DB.accErr)}</p><div class="acts"><button class="btn o" onclick="refresh()">أعد المحاولة</button></div></div>`;
+  const L = DB.acc || [];
+  const admins = L.filter(a => a.role === 'admin').length;
+  const cards = L.map(a => {
+    const self = a.id === DB.me.id;
+    const lastAdmin = a.role === 'admin' && admins <= 1;
+    const badge = self ? `<span class="tag">حسابك</span>` : (lastAdmin ? `<span class="tag bad">آخر أدمن</span>` : `<span class="tag ${a.role === 'admin' ? '' : (a.role === 'seller' ? '' : 'bad')}">${roleAr(a.role)}</span>`);
+    const owns = (a.products || 0) + (a.orders || 0) + (a.ratings || 0) + (a.store ? 1 : 0);
+    const del = (self || lastAdmin) ? '' : `<div class="acts"><button class="btn s d" onclick="delAccountAsk('${a.id}')">🗑️ حذف الحساب</button></div>`;
+    return `<div class="card"><div class="row" style="margin:0;align-items:flex-start">
+      <div style="flex:1;min-width:0">
+        <b dir="ltr" style="display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(a.email || '—')}</b>
+        <div class="mut">${esc(a.name || 'بدون اسم')}${a.phone ? ' · ' + esc(a.phone) : ''}</div>
+        <div class="mut">${a.store ? '🏪 ' + esc(a.store) : 'بدون متجر'} · منتجات ${a.products || 0} · طلبات ${a.orders || 0}</div>
+        ${owns ? `<div class="mut" style="color:var(--r)">عنده بيانات — الحذف هيشيلها معاه</div>` : ''}
+      </div>
+      <div style="flex:none;text-align:center">${badge}</div>
+    </div>${del}</div>`;
+  }).join('');
+  return `<div class="row" style="margin:0 0 6px"><span class="mut">${L.length} حساب — الحذف بيشيل الحساب من أصله (مش البروفايل بس) فمش هيعرف يدخل تاني.</span></div>` + cards;
+}
+function delAccountAsk(id) {
+  const a = (DB.acc || []).find(x => x.id === id); if (!a) return;
+  if (id === DB.me.id) return toast('مش ممكن تحذف حسابك.');
+  const owns = (a.products || 0) + (a.orders || 0) + (a.ratings || 0) + (a.store ? 1 : 0);
+  const info = `الإيميل: <b dir="ltr">${esc(a.email || '—')}</b><br>النوع: ${roleAr(a.role)}${a.name ? ' · ' + esc(a.name) : ''}<br>المتجر: ${a.store ? esc(a.store) : 'لا يوجد'}<br>منتجات: ${a.products || 0} · طلبات: ${a.orders || 0} · تقييمات: ${a.ratings || 0}`;
+  if (!owns || !a.email) {
+    form('حذف الحساب نهائيًا', [{ k: 'info', l: '', t: 'note', v: info }, { k: 'info2', l: '', t: 'note', v: 'الحذف نهائي ومش ممكن التراجع.' }],
+      async () => delAccountDo(id, null), 'حذف نهائي');
+    return;
+  }
+  form('حذف الحساب نهائيًا', [
+    { k: 'info', l: '', t: 'note', v: info },
+    { k: 'email', l: 'الحساب ده عنده بيانات. للتأكيد اكتب إيميله زي ما هو', v: '' }
+  ], async v => {
+    if (String(v.email || '').trim().toLowerCase() !== String(a.email || '').toLowerCase()) return 'الإيميل مش مطابق. اكتبه زي ما هو بالظبط.';
+    return delAccountDo(id, String(v.email || '').trim());
+  }, 'حذف نهائي');
+}
+async function delAccountDo(id, email) {
+  const r = await api(client().rpc('admin_delete_account', { target: id, confirm_email: email }));
+  if (r.err) return accErrAr(r.err);
+  toast('تم حذف الحساب');
+  return true;
 }
 /* ---------- admin: banners ---------- */
 const BANNER_SQL = `create table if not exists public.banners (
