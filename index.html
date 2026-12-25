@@ -2397,6 +2397,39 @@ ${w ? `<a class="btn s o" style="margin-top:6px" target="_blank" rel="noopener" 
 ${shipCell(o)}
 </div>`;
 }
+ST.ship = s => {
+  const R = sellerRates(s.id), map = {};
+  R.forEach(r => map[r.governorate] = r);
+  const free = R.find(r => r.free_over != null), min = R.find(r => r.min_order != null);
+  return `<div class="row"><span class="mut">${R.length} محافظة مسعّرة من ${EG_GOVS.length}</span><button class="btn" onclick="ratesForm()">✏️ تعديل أسعار التوصيل</button></div>`
+    + (DB.rateMissing ? `<div class="warn">جدول أسعار التوصيل مش موجود في قاعدة البيانات. شغّل كود SQL الأول.</div>` : '')
+    + (!DB.rateMissing && !R.length ? `<div class="warn">لسه محددتش أسعار توصيل. العملاء مش هيقدروا يطلبوا من متجرك غير لما تحدد سعر محافظتهم.</div>` : '')
+    + `<div class="card"><div class="row" style="margin:0"><span>🚚 شحن مجاني فوق</span><b>${free ? money(free.free_over) : '—'}</b></div><div class="row" style="margin:8px 0 0"><span>🧾 أقل قيمة طلب</span><b>${min ? money(min.min_order) : '—'}</b></div></div>`
+    + tbl(['المحافظة', 'سعر التوصيل للعميل'], EG_GOVS.map(g => `<tr><td>${esc(g)}</td><td>${map[g] ? money(map[g].price) : '<span class="mut">غير محدد</span>'}</td></tr>`));
+};
+function ratesForm() {
+  const s = DB.store; if (!s) return;
+  const R = sellerRates(s.id);
+  const txt = R.map(r => r.governorate + ': ' + Number(r.price)).join('\n');
+  const free = R.find(r => r.free_over != null), min = R.find(r => r.min_order != null);
+  form('أسعار التوصيل', [
+    { k: 'rates', l: 'المحافظة وسعر التوصيل — كل محافظة في سطر (المحافظة: السعر)', t: 'area', v: txt || 'قنا: 40' },
+    { k: 'free', l: 'شحن مجاني فوق مبلغ (اختياري)', t: 'number', v: free ? free.free_over : '' },
+    { k: 'min', l: 'أقل قيمة طلب (اختياري)', t: 'number', v: min ? min.min_order : '' },
+    { k: 'note', t: 'note', v: 'الأسعار دي اللي العميل بيدفعها في السلة. تكلفة المندوب بتتحدد وقت الشحن، والفرق بينهم بيظهر لك في تفاصيل الطلب.' }
+  ], async v => {
+    const prices = parsePrices(v.rates);
+    if (!Object.keys(prices).length) return 'اكتب محافظة واحدة على الأقل وسعرها، مثال: قنا: 40';
+    const cl = client();
+    const del = await api(cl.from('ship_rates').delete().eq('seller_id', s.id));
+    if (del.err) return 'تعذر الحفظ: ' + arErr(del.err);
+    const rows = Object.keys(prices).map(g => ({ seller_id: s.id, governorate: g, price: prices[g], free_over: v.free == null ? null : v.free, min_order: v.min == null ? null : v.min }));
+    const r = await api(cl.from('ship_rates').insert(rows));
+    if (r.err) return 'تعذر الحفظ: ' + arErr(r.err);
+    DB.rates = (DB.rates || []).filter(x => x.seller_id !== s.id).concat(rows);
+    render(); toast('تم حفظ أسعار التوصيل');
+  });
+}
 ST.prof = s => {
   const link = location.href.split('#')[0] + '#store-' + s.id;
   return `<div class="card"><h3>رابط متجرك</h3><input readonly value="${esc(link)}" onclick="this.select()" style="width:100%;padding:9px;border:1.5px solid var(--line);border-radius:8px;background:var(--bg);color:var(--ink)"><div class="acts"><button class="btn" onclick="copyLink('${esc(link)}')">نسخ الرابط</button><button class="btn o" onclick="openStore('${s.id}')">👁 كما يراه المشتري</button></div></div><div class="row"><button class="btn" onclick="storeForm()">✏️ تعديل بيانات المتجر</button></div>` + profHead(s);
