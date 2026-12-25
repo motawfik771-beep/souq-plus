@@ -210,12 +210,12 @@ body.rmode .rfloat{display:flex}
 .rtop{position:absolute;top:10px;left:10px;right:10px;display:flex;align-items:center;justify-content:space-between;z-index:2}
 .rx,.rson{width:36px;height:36px;border-radius:50%;background:rgba(255,255,255,.16);border:1px solid rgba(255,255,255,.28);color:#fff;font-size:15px;display:flex;align-items:center;justify-content:center;cursor:pointer;padding:0;backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px)}
 .rtag{background:rgba(255,255,255,.16);border:1px solid rgba(255,255,255,.28);border-radius:999px;padding:4px 11px;color:#fff;font-family:Cairo;font-weight:700;font-size:12px;backdrop-filter:blur(8px)}
-.rinfo{position:absolute;left:0;right:0;bottom:0;padding:12px 14px 16px;color:#fff;z-index:2}
-.rstore{display:flex;align-items:center;gap:8px;margin-bottom:6px}
+.rinfo{position:absolute;left:0;right:0;bottom:0;padding:16px 14px 20px;color:#fff;z-index:2}
+.rstore{display:flex;align-items:center;gap:8px;margin-bottom:12px}
 .rstore b{font-family:Cairo;font-size:14px}
 .rstore .pav{width:26px;height:26px;border-radius:50%;background:#fff;color:#0E1A24;display:flex;align-items:center;justify-content:center;font-family:Cairo;font-weight:800;font-size:12px;flex:none;font-style:normal;overflow:hidden}
-.rinfo h3{font-family:Cairo;font-size:17px;font-weight:800;margin:0 0 4px;text-shadow:0 2px 10px rgba(0,0,0,.55)}
-.rprice{font-family:Cairo;font-size:20px;font-weight:900;margin-bottom:10px}
+.rinfo h3{font-family:Cairo;font-size:18px;font-weight:800;margin:0 0 6px;text-shadow:0 2px 10px rgba(0,0,0,.55)}
+.rprice{font-family:Cairo;font-size:21px;font-weight:900;margin-bottom:14px}
 .rprice s{font-size:13px;opacity:.7;font-weight:400}
 .racts{display:flex;gap:8px}
 .racts .btn{flex:1;height:44px;display:flex;align-items:center;justify-content:center}
@@ -1305,8 +1305,8 @@ function rslide(p) {
     + `<video class="rv" data-src="${esc(r)}" poster="${esc(cover)}" playsinline muted loop preload="none"></video>`
     + `<div class="rsc"></div>`
     + `<div class="rtop"><button class="rx" onclick="navGo('home')" aria-label="إغلاق">✕</button><span class="rtag">🎬 ريلز</span><button class="rson" onclick="reelSound(this)" aria-label="الصوت">🔇</button></div>`
-    + `<div class="rinfo"><div class="rstore"><i class="pav">${logoHtml(s)}</i><b>${esc(s.store_name || 'متجر')}</b><span class="pvf">✓</span></div>`
-    + `<h3>${esc(p.name)}</h3><div class="rprice">${money(effPrice(p))}${offerOn(p) ? ` <s>${money(p.price)}</s>` : ''}</div>`
+    + `<div class="rinfo"><h3>${esc(p.name)}</h3><div class="rprice">${money(effPrice(p))}${offerOn(p) ? ` <s>${money(p.price)}</s>` : ''}</div>`
+    + `<div class="rstore"><i class="pav">${logoHtml(s)}</i><b>${esc(s.store_name || 'متجر')}</b><span class="pvf">✓</span></div>`
     + `<div class="racts"><button class="btn" onclick="buy('${p.id}')">🛍️ اشتري</button><button class="btn o" onclick="prod('${p.id}')">التفاصيل</button></div></div></section>`;
 }
 function reelsView() {
