@@ -118,6 +118,21 @@ body{padding-bottom:calc(84px + env(safe-area-inset-bottom,0px))}#toast{bottom:c
 .sg{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-bottom:14px}.sc{background:var(--gl);border:0;border-radius:14px;padding:12px 6px;text-align:center;cursor:pointer;font:inherit;color:var(--ink)}.sc i{font-style:normal;font-size:24px;display:block}.sc small{display:block;font-size:12px;color:var(--mut)}.sc b{display:block;font:800 15px Cairo;color:var(--g)}
 .pg{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:10px;margin-bottom:14px}.pl{border:1.5px solid var(--g);border-radius:99px;padding:10px 12px;background:transparent;color:var(--g);cursor:pointer;font:inherit;font-weight:700}
 .ofs{background:var(--gl);border-radius:14px;padding:10px 12px;margin-bottom:14px}.ofr{display:flex;gap:10px;overflow-x:auto;padding:6px 0}.of{flex:none;width:152px;background:var(--card);border:2px solid var(--g);border-radius:12px;padding:8px;cursor:pointer;position:relative;font-size:14px}.ob{position:absolute;top:10px;right:10px;background:var(--r);color:#fff;font-weight:800;font-size:12px;padding:1px 8px;border-radius:99px;z-index:1}.oi{height:92px;display:flex;align-items:center;justify-content:center;font-size:44px;background:var(--gl);border-radius:8px;margin-bottom:4px;overflow:hidden}.oi img{width:100%;height:100%;object-fit:cover}.cd{color:var(--g);font-weight:800;font-size:13px}.tag.off{background:var(--r);color:#fff}
+
+/* --- شريط الإعلانات: كاروسيل أفقي (سحب + تشغيل تلقائي) --- */
+.bn{position:relative;padding:0;background:none;height:190px;min-height:0;margin-bottom:14px;border-radius:16px;overflow:hidden;touch-action:pan-y;-webkit-user-select:none;user-select:none}
+.bnv{position:absolute;inset:0;overflow:hidden}
+.bnt{display:flex;direction:ltr;height:100%;will-change:transform;transition:transform .45s cubic-bezier(.22,.61,.36,1)}
+.bnt.drag{transition:none}
+.sl{position:relative;inset:auto;flex:0 0 100%;width:100%;height:100%;padding:26px 22px;opacity:1;transform:none;pointer-events:auto;direction:rtl;color:#fff;display:flex;flex-direction:column;justify-content:center;align-items:flex-start}
+.sl h2{font-size:26px;margin:0 0 6px;line-height:1.25}
+.sl p{margin:0 0 14px;opacity:.92;font-size:15px}
+.bn .dots{position:absolute;bottom:10px;left:0;right:0;justify-content:center;pointer-events:none}
+.bn .dots i{pointer-events:auto;width:8px;height:8px;border-radius:9px;background:#ffffff80;cursor:pointer;transition:width .25s,background .25s}
+.bn .dots i.on{background:#fff;width:20px}
+.bn.one .dots{display:none}
+@media(min-width:900px){.bn{height:clamp(220px,20vw,300px)}.sl{padding:34px 36px}.sl h2{font-size:34px}.sl p{font-size:17px}}
+@media(prefers-reduced-motion:reduce){.bnt{transition:none}}
 </style>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 </head>
@@ -703,12 +718,10 @@ function visibleStores() {
   return sortBy(l, f.s, 's');
 }
 
-/* شريط الإعلانات: يقرأ من جدول banners، ولو الجدول فاضي يرجع للشرائح الافتراضية */
+/* شريط الإعلانات: كاروسيل أفقي — يقرأ من جدول banners، ولو الجدول فاضي يعرض شريحة افتراضية واحدة */
 const BAN_PL = { g: 'linear-gradient(120deg,#0B5D5E,#14877f)', y: 'linear-gradient(120deg,#C77D00,#F2A900)', t: 'linear-gradient(120deg,#0f7f6e,#3bb59b)' };
 const BAN_FALLBACK = [
-  { title: 'اعرض منتجاتك على سوق بلس', subtitle: 'اشتراك شهري بسيط وتوصل لآلاف المشترين', btn: 'أضف متجرك الآن', go: 'regForm()', c: 'g' },
-  { title: 'تسوق مباشرة من التجار', subtitle: 'راسل البائع واتساب أو اتصل به من صفحة المنتج', c: 't' },
-  { title: 'الدفع عند الاستلام', subtitle: 'اطلب من المنصة وادفع لما يوصلك', c: 'y' }
+  { title: 'اعرض منتجاتك على سوق بلس', subtitle: 'اشتراك شهري بسيط وتوصل لآلاف المشترين', btn: 'أضف متجرك الآن', go: 'regForm()', c: 'g' }
 ];
 const bannerList = () => {
   const L = (DB.banners || []).filter(b => b.active !== false && b.title)
@@ -716,34 +729,115 @@ const bannerList = () => {
   return L.length ? L : BAN_FALLBACK;
 };
 const bgUrl = u => String(u || '').replace(/[\r\n]/g, '').replace(/["'()\\]/g, '');
+const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+/* رابط الإعلان: منتج أو متجر أو رابط خارجي */
+function banTarget(a) {
+  const raw = String((a && a.link_url) || '').trim();
+  if (!raw) return null;
+  const has = id => (DB.products || []).some(p => String(p.id).toLowerCase() === String(id).toLowerCase());
+  let m = raw.match(/^(?:#|\/)?(?:prod|product|p)[:=\/]([0-9a-fA-F-]{8,})/i);
+  if (m && has(m[1])) return { k: 'prod', v: m[1] };
+  m = raw.match(/^(?:#|\/)?(?:store|seller|shop)[:=\/]([0-9a-fA-F-]{8,})/i);
+  if (m) return { k: 'store', v: m[1] };
+  if (UUID_RE.test(raw) && has(raw)) return { k: 'prod', v: raw };
+  return { k: 'url', v: raw };
+}
+function banGo(i) {
+  const a = (window._bn || [])[i] || {};
+  const t = banTarget(a);
+  if (!t) return;
+  if (t.k === 'prod') return prod(t.v);
+  if (t.k === 'store') return openStore(t.v);
+  if (/^https?:\/\//i.test(t.v)) { window.open(t.v, '_blank', 'noopener'); return; }
+  if (t.v.charAt(0) === '#') { location.hash = t.v; return; }
+  location.href = t.v;
+}
 function slideHtml(a, i) {
   const bg = a.image_url
     ? `linear-gradient(90deg,rgba(0,0,0,.62),rgba(0,0,0,.22)),url('${bgUrl(a.image_url)}') center/cover no-repeat`
     : (BAN_PL[a.c] || BAN_PL.g);
-  let btn = '';
-  if (a.btn) btn = `<button class="btn" onclick="${a.go}">${esc(a.btn)}</button>`;
-  else if (a.link_url) {
-    const ext = !/^#/.test(String(a.link_url));
-    btn = `<a class="btn" href="${esc(a.link_url)}"${ext ? ' target="_blank" rel="noopener"' : ''}>اعرض</a>`;
-  }
-  return `<div class="sl ${i === 0 ? 'on' : ''}" style="background:${bg}"><h2>${esc(a.title || '')}</h2>${a.subtitle ? `<p>${esc(a.subtitle)}</p>` : ''}${btn}</div>`;
+  const t = banTarget(a);
+  let cta = '';
+  if (a.btn) cta = `<button class="btn" onclick="event.stopPropagation();${a.go}">${esc(a.btn)}</button>`;
+  else if (t) cta = `<span class="btn">اعرض</span>`;
+  return `<div class="sl" data-i="${i}"${t ? ' role="link" tabindex="0"' : ''} style="background:${bg}${t ? ';cursor:pointer' : ''}"><h2>${esc(a.title || '')}</h2>${a.subtitle ? `<p>${esc(a.subtitle)}</p>` : ''}${cta}</div>`;
 }
+let bi = 0, bnHold = 0, bnHover = false;
+const bnEl = () => $('bn');
+function bnSet(i, anim) {
+  const e = bnEl(); if (!e) return;
+  const tr = e.querySelector('.bnt'); if (!tr) return;
+  const n = tr.children.length || 1;
+  bi = ((i % n) + n) % n;
+  if (anim === false) tr.classList.add('drag');
+  tr.style.transform = 'translateX(' + (bi * -100) + '%)';
+  e.querySelectorAll('.dots i').forEach((d, k) => d.classList.toggle('on', k === bi));
+  e.querySelectorAll('.sl').forEach((s, k) => s.setAttribute('aria-hidden', k === bi ? 'false' : 'true'));
+}
+function bnTo(i) { bnSet(i); bnHold = Date.now(); }
+function bnStep(d) { bnSet(bi + d); bnHold = Date.now(); }
 function bannerHtml() {
   const A = bannerList();
   window._bn = A;
-  return `<div class="bn" id="bn">` + A.map(slideHtml).join('') +
-    `<div class="dots">${A.map((_, i) => `<i class="${i === 0 ? 'on' : ''}" onclick="bnTo(${i})"></i>`).join('')}</div></div>`;
+  const n = A.length;
+  bi = Math.min(Math.max(bi, 0), n - 1);
+  return `<div class="bn${n < 2 ? ' one' : ''}" id="bn" aria-roledescription="carousel" aria-label="إعلانات وعروض">` +
+    `<div class="bnv"><div class="bnt" id="bnt" style="transform:translateX(${bi * -100}%)">${A.map(slideHtml).join('')}</div></div>` +
+    (n > 1 ? `<div class="dots">${A.map((_, i) => `<i class="${i === bi ? 'on' : ''}" role="button" tabindex="0" aria-label="إعلان ${i + 1}" onclick="event.stopPropagation();bnTo(${i})"></i>`).join('')}</div>` : '') +
+    `</div>`;
 }
-let bi = 0;
-const bnTo = i => { bi = i; updateBn(); };
-function updateBn() {
-  const e = $('bn'); if (!e) return;
-  const n = e.querySelectorAll('.sl').length; if (!n) return;
-  bi = ((bi % n) + n) % n;
-  e.querySelectorAll('.sl').forEach((s, i) => s.classList.toggle('on', i === bi));
-  e.querySelectorAll('.dots i').forEach((s, i) => s.classList.toggle('on', i === bi));
-}
-if (!matchMedia('(prefers-reduced-motion:reduce)').matches) setInterval(() => { const e = $('bn'); if (e) { bi++; updateBn(); } }, 5000);
+/* تشغيل تلقائي: يتوقف بعد لمس/سحب الشريط، وعند إخفاء الصفحة، وعند مرور المؤشر */
+setInterval(() => {
+  const e = bnEl(); if (!e) return;
+  if (e.querySelectorAll('.sl').length < 2) return;
+  if (document.hidden) return;
+  if (Date.now() - bnHold < 7000) return;
+  if (bnHover && matchMedia('(hover:hover)').matches) return;
+  bnSet(bi + 1);
+}, 5000);
+/* السحب بالإصبع + النقر على الشريط: مستمع واحد على مستوى الصفحة يعمل بعد كل إعادة رسم */
+(function () {
+  let d = null;
+  const inBn = t => (t && t.closest ? t.closest('#bn') : null);
+  document.addEventListener('pointerdown', e => {
+    const el = inBn(e.target); if (!el) return;
+    if (e.target.closest('.dots')) return;
+    const tr = el.querySelector('.bnt'); if (!tr) return;
+    d = { x: e.clientX, y: e.clientY, t: Date.now(), base: bi, el, tr, id: e.pointerId, moved: 0 };
+    if (el.querySelectorAll('.sl').length > 1) tr.classList.add('drag');
+  }, { passive: true });
+  document.addEventListener('pointermove', e => {
+    if (!d || e.pointerId !== d.id) return;
+    const dx = e.clientX - d.x, dy = e.clientY - d.y;
+    d.moved = Math.max(d.moved, Math.abs(dx), Math.abs(dy));
+    if (Math.abs(dx) > Math.abs(dy)) {
+      if (e.cancelable) e.preventDefault();
+      d.tr.style.transform = 'translateX(calc(' + (d.base * -100) + '% + ' + dx + 'px))';
+    }
+  }, { passive: false });
+  document.addEventListener('pointerup', e => {
+    if (!d || e.pointerId !== d.id) return;
+    const s = d; d = null;
+    if (s.tr) s.tr.classList.remove('drag');
+    const dx = e.clientX - s.x, dy = e.clientY - s.y;
+    if (Math.abs(dx) > Math.abs(dy) && Math.abs(dx) > Math.max(40, s.el.clientWidth * 0.15)) {
+      bnSet(s.base + (dx < 0 ? 1 : -1)); bnHold = Date.now(); return;
+    }
+    if (s.moved < 10 && Date.now() - s.t < 700) { bnSet(s.base); banGo(s.base); return; }
+    bnSet(s.base);
+  }, { passive: true });
+  document.addEventListener('pointercancel', e => {
+    if (!d || e.pointerId !== d.id) return;
+    const s = d; d = null;
+    if (s.tr) s.tr.classList.remove('drag');
+    bnSet(s.base);
+  }, { passive: true });
+  document.addEventListener('pointerover', e => { if (inBn(e.target)) bnHover = true; });
+  document.addEventListener('pointerout', e => {
+    const el = inBn(e.target); if (!el) return;
+    if (!e.relatedTarget || !el.contains(e.relatedTarget)) bnHover = false;
+  });
+})();
 
 function fbar() {
   if (S.store) return '';
