@@ -252,6 +252,9 @@ body.rmode main{padding:0}
 .pbadge.off{background:#FF8A1F;color:#14213D}
 .pbadge.new{background:#12b886;color:#fff}
 .post.g .pnb{display:none}
+.post.g.lt .pov h3,.post.g.lt .ppr b,.post.g.lt .pcur,.post.g.lt .ppr s,.post.g.lt .pm2,.post.g.lt .pgo2{color:#10203a}
+.post.g.lt .pm2{color:rgba(16,32,58,.94)}
+.post.g.lt .pmsep{background:rgba(16,32,58,.72)}
 @media(min-width:900px){.phero{height:400px}.pov h3{font-size:17px}.ppr b{font-size:26px}}
 </style>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
@@ -826,7 +829,7 @@ function render() {
   if (S.v === 'reels') reelsInit(); else if (window._rObs) { try { window._rObs.disconnect(); } catch (e) {} window._rObs = null; }
   bnInit();
   const add = $('addstore'); if (add) add.style.display = DB.me ? 'none' : '';
-  updNav(); tick(); hPush();
+  updNav(); tick(); hPush(); toneInit();
 }
 function loginPrompt() {
   return `<div class="empty">سجّل الدخول لعرض لوحة التحكم.<br><br><button class="btn" onclick="loginForm()">دخول</button></div>`;
@@ -1061,6 +1064,7 @@ function galGo(h, i) {
   imgs.forEach((x, k) => { x.classList.toggle('on', k === i); });
   [].slice.call(h.querySelectorAll('.pdot')).forEach((d, k) => { d.classList.toggle('on', k === i); });
   const c = h.querySelector('.pcount'); if (c) c.textContent = (i + 1) + '/' + n;
+  const cd = h.closest('.post.g'); if (cd && typeof toneCard === 'function') toneCard(cd);
 }
 function galStep(btn, d) { const h = btn.closest('.phero'); if (h) galGo(h, galIdx(h) + d); }
 function galDot(dot, i) { galGo(dot.closest('.phero'), i); }
@@ -1087,6 +1091,45 @@ function mwHtml(p) {
 }
 const pmedia = p => mediaOf(p).length ? mwHtml(p) : `<div class="pm" onclick="prod('${p.id}')">${esc(p.icon || '📦')}</div>`;
 
+/* ---------- لون النص حسب سطوع الجزء السفلي من الصورة ---------- */
+const TONE = new Map();
+const _lin = v => v <= 0.03928 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4);
+function toneOf(src) {
+  if (TONE.has(src)) return Promise.resolve(TONE.get(src));
+  return new Promise(res => {
+    const im = new Image();
+    im.crossOrigin = 'anonymous';
+    const done = v => { TONE.set(src, v); res(v); };
+    im.onload = () => {
+      try {
+        const W = 390, H = 340, ia = W / H, na = im.naturalWidth / im.naturalHeight;
+        let sw, sh, sx, sy;
+        if (na > ia) { sh = im.naturalHeight; sw = sh * ia; sx = (im.naturalWidth - sw) / 2; sy = 0; }
+        else { sw = im.naturalWidth; sh = sw / ia; sx = 0; sy = (im.naturalHeight - sh) / 2; }
+        const bh = sh * 0.35;
+        const cv = document.createElement('canvas'); cv.width = 24; cv.height = 12;
+        const g = cv.getContext('2d');
+        g.drawImage(im, sx, sy + sh - bh, sw, bh, 0, 0, 24, 12);
+        const d = g.getImageData(0, 0, 24, 12).data;
+        let sum = 0, cnt = 0;
+        for (let i = 0; i < d.length; i += 4) { sum += 0.2126 * _lin(d[i] / 255) + 0.7152 * _lin(d[i + 1] / 255) + 0.0722 * _lin(d[i + 2] / 255); cnt++; }
+        done(sum / cnt);
+      } catch (e) { done(null); }
+    };
+    im.onerror = () => done(null);
+    im.src = src;
+  });
+}
+function toneCard(card) {
+  const im = card.querySelector('.pgal .pimg.on') || card.querySelector('.phero .pimg');
+  if (!im) return;
+  const src = im.getAttribute('src'); if (!src) return;
+  toneOf(src).then(L => { if (L == null) card.classList.remove('lt'); else card.classList.toggle('lt', L > 0.21); });
+}
+function toneInit() {
+  const cards = document.querySelectorAll('.post.g');
+  for (let i = 0; i < cards.length; i++) toneCard(cards[i]);
+}
 function post(p) {
   const s = sellerOf(p), c = catById(p.category_id), a = avgOf(p), n = ratingsFor(p.id).length;
   const o = offerOn(p), imgs = imgsOf(p), reel = reelOf(p), cover = imgs.length ? imgs[0].src : '';
