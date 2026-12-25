@@ -133,6 +133,9 @@ body{padding-bottom:calc(84px + env(safe-area-inset-bottom,0px))}#toast{bottom:c
 .bn.one .dots{display:none}
 @media(min-width:900px){.bn{height:clamp(220px,20vw,300px)}.sl{padding:34px 36px}.sl h2{font-size:34px}.sl p{font-size:17px}}
 @media(prefers-reduced-motion:reduce){.bnt{transition:none}}
+.ipv{margin-top:8px;border:1px solid var(--line);border-radius:10px;overflow:hidden;background:var(--bg)}
+.ipv img{display:block;width:100%;aspect-ratio:3/1;object-fit:cover}
+.ipv span{display:block;padding:6px 10px;font-size:13px;color:var(--mut)}
 </style>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 </head>
@@ -1078,10 +1081,25 @@ function form(title, fields, cb, btn = 'حفظ') {
     if (f.t === 'select') return lab + `<select id="f_${f.k}">${f.o.map(o => `<option value="${esc(o[0])}" ${o[0] == f.v ? 'selected' : ''}>${esc(o[1])}</option>`).join('')}</select>`;
     if (f.t === 'area') return lab + `<textarea id="f_${f.k}" rows="3">${esc(f.v)}</textarea>`;
     if (f.t === 'file') return lab + `<input id="f_${f.k}" type="file" accept="image/*">`;
+    if (f.t === 'bimg') return lab + `<input id="f_${f.k}" type="file" accept="image/*">` + (f.hint ? `<div class="mut" style="font-size:13px;margin-top:2px">${esc(f.hint)}</div>` : '') + `<div class="ipv" id="pv_${f.k}" style="${f.v ? '' : 'display:none'}">${f.v ? `<img src="${esc(f.v)}" alt="">` : ''}<span id="pvt_${f.k}"></span></div>`;
     return lab + `<input id="f_${f.k}" type="${f.t || 'text'}" value="${esc(f.v)}" ${f.t === 'number' ? 'step="any"' : ''}${f.t === 'url' ? ' dir="ltr" style="text-align:left"' : ''}>`;
   }).join('') + `<div id="ferr" class="warn" style="display:none"></div><div class="acts"><button class="btn" id="fbtn" onclick="submitForm()">${esc(btn)}</button><button class="btn o" onclick="close()">إلغاء</button></div>`);
   const gs = $('f_gov');
   if (gs) gs.onchange = () => { const c = $('f_center'); if (c) c.innerHTML = (GEO[gs.value] || []).map(x => `<option>${x}</option>`).join(''); };
+  (fields || []).forEach(f => {
+    if (f.t !== 'bimg') return;
+    const el = $('f_' + f.k); if (!el) return;
+    el.onchange = async () => {
+      const file = el.files && el.files[0]; if (!file) return;
+      const box = $('pv_' + f.k), tx = $('pvt_' + f.k);
+      if (box) box.style.display = '';
+      if (tx) tx.textContent = 'جاري تجهيز الصورة...';
+      const d = await bannerImg(file);
+      el._data = d || null;
+      if (box && d) { const im = box.querySelector('img'); if (im) im.src = d; else box.insertAdjacentHTML('afterbegin', `<img src="${d}" alt="">`); }
+      if (tx) tx.textContent = d ? 'الصورة جاهزة — هتترفع لما تحفظ' : 'تعذر قراءة الصورة، جرّب صورة تانية';
+    };
+  });
 }
 function showErr(m) { const e = $('ferr'); if (!e) { toast(m); return; } e.textContent = m; e.style.display = 'block'; }
 function img(file, w = 500) {
@@ -1107,6 +1125,7 @@ async function submitForm() {
     for (const f of (_fields || [])) {
       const el = $('f_' + f.k); if (!el) continue;
       if (f.t === 'file') v[f.k] = el.files && el.files[0] ? await img(el.files[0], f.w || 500) : null;
+      else if (f.t === 'bimg') v[f.k] = el._data || null;
       else if (f.t === 'number') v[f.k] = el.value === '' ? null : Number(el.value);
       else v[f.k] = el.value.trim();
     }
@@ -1629,6 +1648,34 @@ function bannersAdmin() {
     (L.length ? rows : '<div class="empty">لا توجد إعلانات بعد. اضغط «+ إعلان جديد» لإضافة أول إعلان.</div>') +
     `<p class="mut" style="margin-top:8px">لو الجدول فاضي أو كل الإعلانات مخفية، الصفحة الرئيسية تعرض الإعلانات الافتراضية القديمة.</p>`;
 }
+/* صورة الإعلان: قصّ مركزي ٣:١ ثم تصغير لعرض أقصى 1600 */
+function bannerImg(file) {
+  return new Promise(res => {
+    try {
+      const r = new FileReader();
+      r.onload = () => {
+        const i = new Image();
+        i.onload = () => {
+          try {
+            const ratio = 3;
+            let sw = i.width, sh = Math.round(i.width / ratio);
+            if (sh > i.height) { sh = i.height; sw = Math.round(sh * ratio); }
+            const sx = Math.round((i.width - sw) / 2), sy = Math.round((i.height - sh) / 2);
+            const w = Math.max(1, Math.min(1600, sw));
+            const c = document.createElement('canvas');
+            c.width = w; c.height = Math.max(1, Math.round(w / ratio));
+            c.getContext('2d').drawImage(i, sx, sy, sw, sh, 0, 0, c.width, c.height);
+            res(c.toDataURL('image/jpeg', .82));
+          } catch (e) { res(null); }
+        };
+        i.onerror = () => res(null);
+        i.src = r.result;
+      };
+      r.onerror = () => res(null);
+      r.readAsDataURL(file);
+    } catch (e) { res(null); }
+  });
+}
 /* اختيار هدف الإعلان: منتج أو متجر أو رابط حر */
 const banPickOf = l => { const t = banTarget({ link_url: l }); return !t ? '' : (t.k === 'prod' ? 'prod:' + t.v : (t.k === 'store' ? 'store:' + t.v : 'url')); };
 const banPickOpts = () => [['', '— بدون —'], ['url', '🔗 رابط خارجي (اكتبه تحت)']]
@@ -1639,7 +1686,8 @@ function bannerForm(id) {
   form(id ? 'تعديل إعلان' : 'إعلان جديد', [
     { k: 'title', l: 'العنوان', v: b.title || '' },
     { k: 'subtitle', l: 'السطر الثاني (اختياري)', v: b.subtitle || '' },
-    { k: 'image', l: 'رابط الصورة (اختياري)', t: 'url', v: b.image_url || '' },
+    { k: 'img', l: 'صورة الإعلان — ارفعها من معرض الصور', t: 'bimg', v: b.image_url || '', hint: 'مقاس البنر عريض ٣:١ — هنقصّ الصورة تلقائيًا لتناسب الشريط' },
+    { k: 'image', l: 'أو رابط صورة جاهز (اختياري)', t: 'url', v: b.image_url || '' },
     { k: 'pick', l: 'يفتح عند الضغط', t: 'select', v: banPickOf(b.link_url), o: banPickOpts() },
     { k: 'link', l: 'أو رابط حر (اختياري)', t: 'url', v: b.link_url || '' },
     { k: 'sort', l: 'الترتيب (الأصغر يظهر أولًا)', t: 'number', v: b.sort_order ?? ((DB.banners || []).length + 1) },
@@ -1650,7 +1698,9 @@ function bannerForm(id) {
     let link = v.link || '';
     if (pk.indexOf('prod:') === 0) link = '#prod=' + pk.slice(5);
     else if (pk.indexOf('store:') === 0) link = '#store=' + pk.slice(6);
-    const row = { title: v.title, subtitle: v.subtitle || null, image_url: v.image || null, link_url: link || null, sort_order: v.sort === null ? 0 : Math.round(v.sort), active: v.active === '1' };
+    let image_url = v.image || null;
+    if (v.img) { const up = await storeImage(v.img, (DB.me && DB.me.id) || 'banner', 'banner'); image_url = up || v.img; }
+    const row = { title: v.title, subtitle: v.subtitle || null, image_url: image_url, link_url: link || null, sort_order: v.sort === null ? 0 : Math.round(v.sort), active: v.active === '1' };
     const c = client();
     const r = id ? await api(c.from('banners').update(row).eq('id', id)) : await api(c.from('banners').insert(row));
     if (r.err) return 'تعذر الحفظ: ' + arErr(r.err);
