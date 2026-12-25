@@ -256,6 +256,20 @@ a.post{display:block;color:inherit;text-decoration:none;-webkit-tap-highlight-co
 .phero.pgm .pimg{object-fit:cover;object-position:center}
 .phero.pgm .pnb{width:36px;height:36px;font-size:18px}
 .phero.pgm .pdots{top:auto;bottom:14px}
+/* ===== منتجات ذات صلة ===== */
+.rsec{margin:22px -14px 6px;padding:0 14px}
+.rsec h3{font-family:Cairo;font-size:15px;font-weight:800;margin:0 0 9px;display:flex;align-items:center;gap:7px}
+.rsec h3 i{font-style:normal;width:4px;height:16px;border-radius:2px;background:var(--g);display:inline-block}
+.rrow{display:flex;gap:10px;overflow-x:auto;overflow-y:hidden;scroll-snap-type:x proximity;-webkit-overflow-scrolling:touch;scrollbar-width:none;padding-bottom:2px}
+.rrow::-webkit-scrollbar{display:none;height:0}
+.rcard{position:relative;flex:0 0 150px;width:150px;height:190px;border-radius:12px;overflow:hidden;background:var(--gl);border:1px solid var(--line);display:block;text-decoration:none;color:#fff;scroll-snap-align:start}
+.rcard img{width:100%;height:100%;object-fit:cover;display:block}
+.rcard .rt,.rcard .rp{position:absolute;left:0;right:0;padding:0 9px;text-shadow:none}
+.rcard .rt{bottom:31px;font-size:12.5px;font-weight:700;line-height:1.25;max-height:2.5em;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.rcard .rp{bottom:8px;font-family:Cairo;font-size:14px;font-weight:900}
+.rcard .rp small{font-size:10.5px;font-weight:700;opacity:.9}
+.rcard.lt .rt,.rcard.lt .rp{color:#10203a}
+.rcard .pico{font-size:52px}
 /* ===== قراية النص على الصور + ترتيب معلومات الكارت ===== */
 .pcur{font-size:12.5px;font-weight:700;opacity:.97;text-shadow:none}
 .ppr s{font-size:12px;opacity:.75;font-weight:400;text-shadow:none}
@@ -1204,7 +1218,7 @@ function toneOf(src) {
 }
 function toneCard(card) {
   try {
-    const im = card.querySelector('.pgal .pimg.on') || card.querySelector('.phero .pimg');
+    const im = card.querySelector('.pgal .pimg.on') || card.querySelector('.phero .pimg') || card.querySelector('img');
     if (!im) return;
     const src = im.getAttribute('src'); if (!src) return;
     toneOf(src).then(L => { try { if (L == null) card.classList.remove('lt'); else card.classList.toggle('lt', L > 0.21); } catch (e) {} })
@@ -1213,12 +1227,21 @@ function toneCard(card) {
 }
 function toneInit() {
   try {
-    const cards = [].slice.call(document.querySelectorAll('.post.g'));
+    const cards = [].slice.call(document.querySelectorAll('.post.g')).concat([].slice.call(document.querySelectorAll('.rcard')));
     if (!cards.length) return;
     if (!('IntersectionObserver' in window)) { cards.forEach(c => { try { toneCard(c); } catch (e) {} }); return; }
     if (window._tObs) { try { window._tObs.disconnect(); } catch (e) {} }
     const io = new IntersectionObserver(es => {
-      es.forEach(en => { if (en.isIntersecting) { try { toneCard(en.target); } catch (e) {} try { io.unobserve(en.target); } catch (e) {} } });
+      es.forEach(en => {
+        if (!en.isIntersecting) return;
+        try {
+          if (en.target.classList.contains('rcard')) {
+            const row = en.target.closest('.rrow');
+            if (row) [].slice.call(row.querySelectorAll('.rcard')).forEach(toneCard); else toneCard(en.target);
+          } else toneCard(en.target);
+        } catch (e) {}
+        try { io.unobserve(en.target); } catch (e) {}
+      });
     }, { rootMargin: '250px 0px' });
     cards.forEach(c => io.observe(c));
     window._tObs = io;
@@ -1327,6 +1350,30 @@ function bumpViews(p) {
   p.views = (p.views || 0) + 1;
   try { client().from('products').update({ views: p.views }).eq('id', p.id).then(() => {}).catch(() => {}); } catch (e) {}
 }
+function relatedOf(p) {
+  try {
+    const all = (DB.products || []).filter(x => x && x.id && x.id !== p.id);
+    const byNew = (a, b) => (new Date(b.created_at || 0).getTime() - new Date(a.created_at || 0).getTime());
+    const seen = new Set(), out = [];
+    const add = x => { if (!x || !x.id || seen.has(x.id) || out.length >= 8) return; seen.add(x.id); out.push(x); };
+    if (p.category_id) all.filter(x => x.category_id === p.category_id).sort(byNew).forEach(add);
+    if (p.seller_id) all.filter(x => x.seller_id === p.seller_id).sort(byNew).forEach(add);
+    all.slice().sort(byNew).forEach(add);
+    return out;
+  } catch (e) { return []; }
+}
+function relSec(p) {
+  try {
+    const list = relatedOf(p);
+    if (!list.length) return '';
+    const cards = list.map(x => {
+      const im = imgsOf(x), src = im.length ? im[0].src : '';
+      const pic = src ? `<img src="${esc(src)}" alt="" loading="lazy" decoding="async">` : `<div class="pico">${esc(x.icon || '📦')}</div>`;
+      return `<a class="rcard" href="#p-${x.id}" data-rid="${x.id}">${pic}<span class="rt">${esc(x.name)}</span><span class="rp">${numAr(effPrice(x))} <small>ج.م</small></span></a>`;
+    }).join('');
+    return `<div class="rsec"><h3><i></i>منتجات ذات صلة</h3><div class="rrow">${cards}</div></div>`;
+  } catch (e) { return ''; }
+}
 function prodBody(p) {
   const s = sellerOf(p), c = catById(p.category_id), a = avgOf(p), R = ratingsFor(p.id), my = myRating(p.id), wa = String(s.whatsapp || ''), pm = imgsOf(p), rv = reelOf(p), off = offerOn(p);
   const comments = R.filter(r => r.comment).slice().sort((x, y) => new Date(y.created_at) - new Date(x.created_at)).slice(0, 4);
@@ -1336,7 +1383,7 @@ function prodBody(p) {
 <a class="btn y" target="_blank" rel="noopener" href="https://wa.me/${esc(wa)}?text=${encodeURIComponent('مرحبًا، أريد الاستفسار عن: ' + p.name)}">💬 تواصل مع البائع واتساب</a>
 <a class="btn o" href="tel:${esc(wa)}">📞 اتصل بالبائع: ${esc(wa)}</a></div>
 <div style="border-top:1px solid var(--line);margin-top:14px;padding-top:10px"><p class="mut">📍 ${esc(s.governorate || '')} - ${esc(s.center || '')} · 👁 ${p.views || 0} مشاهدة · 🛍️ ${salesOf(p)} مبيعات</p><div>⭐ ${a ? a.toFixed(1) : '—'} <span class="mut">(${R.length} تقييم)</span></div>${my ? '<p class="mut">شكرًا لتقييمك</p>' : `<div style="margin-top:6px">قيّم المنتج: ${[1, 2, 3, 4, 5].map(i => `<button class="btn s o" onclick="rateIt('${p.id}',${i})">${i}★</button>`).join(' ')}</div>`}</div>` +
-    (comments.length ? `<div style="margin-top:10px"><b>تعليقات المشترين</b>${comments.map(r => `<div class="card" style="margin:6px 0;padding:8px 10px"><span style="color:var(--y)">${'★'.repeat(r.stars)}</span> <b>${esc(ago(r.created_at))}</b><div>${esc(r.comment)}</div></div>`).join('')}</div>` : '');
+    (comments.length ? `<div style="margin-top:10px"><b>تعليقات المشترين</b>${comments.map(r => `<div class="card" style="margin:6px 0;padding:8px 10px"><span style="color:var(--y)">${'★'.repeat(r.stars)}</span> <b>${esc(ago(r.created_at))}</b><div>${esc(r.comment)}</div></div>`).join('')}</div>` : '') + relSec(p);
 }
 function pmRatio(im) {
   try {
@@ -2443,9 +2490,16 @@ function route() {
     const pid = decodeURIComponent(mp[1]);
     if (prodById(pid)) {
       if (S.v !== 'prod' || S.pid !== pid) {
-        S.pid = pid; S.v = 'prod'; window.__prodBackOk = false;
+        let from = null;
+        try { from = (S.v === 'prod' && S.pid) ? S.pid : null; } catch (e) {}
+        if (from) { try { window.__pScroll = window.__pScroll || {}; window.__pScroll[from] = scrollY; } catch (e) {} }
+        S.pid = pid; S.v = 'prod'; window.__prodBackOk = !!from;
         render();
-        try { scrollTo(0, 0); } catch (e) {}
+        try {
+          let y = 0;
+          if (from && window.__pScroll && window.__pScroll[pid] != null) { y = window.__pScroll[pid]; delete window.__pScroll[pid]; }
+          scrollTo(0, y);
+        } catch (e) {}
       }
     }
     return;
