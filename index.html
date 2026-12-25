@@ -105,7 +105,7 @@ header .btn,.btn.y,.bn .btn{background:#C77D00;color:#fff}
 .bd{background:var(--r);color:#fff;border-radius:99px;padding:0 8px;font-size:12px;font-weight:700}
 .mc{display:flex;align-items:center;gap:12px;width:100%;background:var(--card);border:1.5px solid var(--line);border-radius:14px;padding:16px;margin-bottom:12px;cursor:pointer;text-align:right;font:inherit;color:var(--ink)}.mc .ic{font-size:24px}.mc b{flex:1;font-weight:500;font-size:17px}.mc .ch{font-size:26px;color:var(--g);line-height:1}
 .fs{display:flex;gap:12px;overflow-x:auto;padding:4px 0 12px}.fs button{background:none;border:0;cursor:pointer;text-align:center;font:inherit;min-width:72px;color:var(--ink)}.fs .av{margin:0 auto 4px;width:56px;height:56px}.fs small{display:block;font-size:12px;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;width:72px}
-body{padding-bottom:calc(84px + env(safe-area-inset-bottom,0px))}#toast{bottom:calc(98px + env(safe-area-inset-bottom,0px))}
+body{padding-bottom:calc(84px + env(safe-area-inset-bottom,0px));overflow-x:hidden}#toast{bottom:calc(98px + env(safe-area-inset-bottom,0px))}
 #bn2{position:fixed;bottom:0;left:0;right:0;z-index:12;background:var(--card);border-top:1px solid var(--line);display:flex;padding:8px 4px calc(6px + env(safe-area-inset-bottom,0px));box-shadow:0 -4px 14px rgba(0,0,0,.07)}
 #bn2 button{background:none;border:0;flex:1;display:flex;flex-direction:column;align-items:center;gap:2px;font:inherit;font-size:12px;color:var(--mut);cursor:pointer;position:relative;padding:0}
 #bn2 .ic{width:42px;height:42px;display:flex;align-items:center;justify-content:center;border-radius:50%;transition:transform .2s,background .2s}
@@ -119,12 +119,12 @@ body{padding-bottom:calc(84px + env(safe-area-inset-bottom,0px))}#toast{bottom:c
 .pg{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:10px;margin-bottom:14px}.pl{border:1.5px solid var(--g);border-radius:99px;padding:10px 12px;background:transparent;color:var(--g);cursor:pointer;font:inherit;font-weight:700}
 .ofs{background:var(--gl);border-radius:14px;padding:10px 12px;margin-bottom:14px}.ofr{display:flex;gap:10px;overflow-x:auto;padding:6px 0}.of{flex:none;width:152px;background:var(--card);border:2px solid var(--g);border-radius:12px;padding:8px;cursor:pointer;position:relative;font-size:14px}.ob{position:absolute;top:10px;right:10px;background:var(--r);color:#fff;font-weight:800;font-size:12px;padding:1px 8px;border-radius:99px;z-index:1}.oi{height:92px;display:flex;align-items:center;justify-content:center;font-size:44px;background:var(--gl);border-radius:8px;margin-bottom:4px;overflow:hidden}.oi img{width:100%;height:100%;object-fit:cover}.cd{color:var(--g);font-weight:800;font-size:13px}.tag.off{background:var(--r);color:#fff}
 
-/* --- شريط الإعلانات: شريط عريض 2.5:1 زي بنرات أمازون --- */
-.bn{position:relative;padding:0;background:var(--gl);width:100%;aspect-ratio:5/2;max-height:42vh;min-height:0;height:auto;margin:0 auto 14px;border-radius:16px;overflow:hidden;touch-action:pan-y;-webkit-user-select:none;user-select:none}
-.bnv{position:absolute;inset:0;overflow:hidden}
-.bnt{display:flex;direction:ltr;height:100%;will-change:transform;transition:transform .45s cubic-bezier(.22,.61,.36,1)}
+/* --- شريط الإعلانات: كروت طولية 0.645 زي أمازون، وكارت الجار باين من الجناب --- */
+.bn{position:relative;padding:0;background:none;width:auto;margin:0 calc(50% - 50vw) 12px;overflow:hidden;touch-action:pan-y;-webkit-user-select:none;user-select:none}
+.bnv{overflow:hidden;width:100%}
+.bnt{display:flex;gap:12px;direction:ltr;will-change:transform;transition:transform .45s cubic-bezier(.22,.61,.36,1)}
 .bnt.drag{transition:none}
-.sl{position:relative;inset:auto;flex:0 0 100%;width:100%;height:100%;padding:0;opacity:1;transform:none;pointer-events:auto;direction:rtl;color:#fff;display:flex;align-items:center;justify-content:center;overflow:hidden}
+.sl{position:relative;flex:0 0 76%;width:76%;aspect-ratio:645/1000;height:auto;padding:0;border-radius:18px;opacity:1;transform:none;pointer-events:auto;direction:rtl;color:#fff;display:flex;align-items:center;justify-content:center;overflow:hidden;background:var(--gl);box-shadow:0 2px 12px rgba(20,33,61,.13)}
 .sl.tx{padding:22px 20px;flex-direction:column;justify-content:center;align-items:flex-start}
 .sbg{position:absolute;inset:0;background-position:center;background-size:cover;filter:blur(16px);opacity:.6}
 .sim{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;display:block;z-index:1}
@@ -134,11 +134,7 @@ body{padding-bottom:calc(84px + env(safe-area-inset-bottom,0px))}#toast{bottom:c
 .scap .btn{padding:6px 12px;font-size:13px}
 .sl h2{font-size:22px;margin:0 0 6px;line-height:1.25}
 .sl p{margin:0 0 12px;opacity:.92;font-size:14px}
-.bn .dots{position:absolute;bottom:8px;left:0;right:0;justify-content:center;pointer-events:none;z-index:3}
-.bn .dots i{pointer-events:auto;width:7px;height:7px;border-radius:9px;background:#ffffff80;cursor:pointer;transition:width .25s,background .25s}
-.bn .dots i.on{background:#fff;width:18px}
-.bn.one .dots{display:none}
-@media(min-width:900px){.sl.tx{padding:30px 34px}.sl h2{font-size:30px}.sl p{font-size:16px}.scap h2{font-size:24px}.scap p{font-size:15px}}
+@media(min-width:900px){.bnt{gap:16px}.sl{flex:0 0 300px;width:300px;border-radius:20px}.sl.tx{padding:30px 34px}.sl h2{font-size:30px}.sl p{font-size:16px}.scap h2{font-size:24px}.scap p{font-size:15px}}
 @media(prefers-reduced-motion:reduce){.bnt{transition:none}}
 .ipv{margin-top:8px;border:1px solid var(--line);border-radius:10px;overflow:hidden;background:var(--bg)}
 .ipv img{display:block;width:100%;height:auto;max-height:260px;object-fit:contain;background:#0d3b3b}
@@ -693,6 +689,7 @@ function render() {
     h += `<div class="warn">حدث خطأ أثناء عرض الصفحة: ${esc(e.message || e)}</div>`;
   }
   app.innerHTML = h;
+  bnInit();
   const add = $('addstore'); if (add) add.style.display = DB.me ? 'none' : '';
   updNav(); tick(); hPush();
 }
@@ -777,23 +774,40 @@ function slideHtml(a, i) {
   return `<div class="sl tx" ${attrs} style="background:${BAN_PL[a.c] || BAN_PL.g};${cur}"><h2>${esc(a.title || '')}</h2>${a.subtitle ? `<p>${esc(a.subtitle)}</p>` : ''}${cta}</div>`;
 }
 /* الشريط مقاس واحد طولي 876:1340 — وعلى الشاشات الكبيرة بنحد ارتفاعه وبنوسّطه */
-function bnFit() {
-  /* المقاس كله من الـ CSS (2.5:1 مع سقف 42% من الشاشة) — بنشيل أي مقاس قديم محفوظ */
+function bnFit() { bnSet(bi, false); }
+let _bnRO = null;
+function bnInit() {
+  bnSet(bi, false);
   const e = bnEl(); if (!e) return;
-  e.style.width = ''; e.style.height = ''; e.style.marginLeft = ''; e.style.marginRight = '';
+  requestAnimationFrame(() => bnSet(bi, false));
+  if (_bnRO) { try { _bnRO.disconnect(); } catch (x) {} }
+  if (window.ResizeObserver) { _bnRO = new ResizeObserver(() => bnSet(bi, false)); _bnRO.observe(e); }
 }
 window.addEventListener('resize', () => { clearTimeout(window._bnT); window._bnT = setTimeout(bnFit, 150); });
 let bi = 0, bnHold = 0, bnHover = false;
 const bnEl = () => $('bn');
+function bnReal(i) {
+  const R = (window._bn || []).length || 1;
+  return ((i - 1) % R + R) % R;
+}
 function bnSet(i, anim) {
   const e = bnEl(); if (!e) return;
   const tr = e.querySelector('.bnt'); if (!tr) return;
-  const n = tr.children.length || 1;
-  bi = ((i % n) + n) % n;
+  const cards = tr.children; if (!cards.length) return;
+  const R = (window._bn || []).length || 1;
+  const loop = R > 1;
+  if (loop) { if (i < 1) i += R; if (i > R) i -= R; } else i = 0;
+  bi = i;
+  const wide = matchMedia('(min-width:900px)').matches;
+  const W = e.clientWidth || window.innerWidth;
+  const cw = wide ? 300 : Math.round(W * 76) / 100;
+  const gap = wide ? 16 : 12;
+  const step = cw + gap;
+  const pad = Math.max(0, (W - cw) / 2);
   if (anim === false) tr.classList.add('drag');
-  tr.style.transform = 'translateX(' + (bi * -100) + '%)';
-  e.querySelectorAll('.dots i').forEach((d, k) => d.classList.toggle('on', k === bi));
-  e.querySelectorAll('.sl').forEach((s, k) => s.setAttribute('aria-hidden', k === bi ? 'false' : 'true'));
+  tr.style.transform = 'translateX(' + Math.round(pad - bi * step) + 'px)';
+  const act = loop ? bi : 0;
+  Array.prototype.forEach.call(cards, (c, k) => c.setAttribute('aria-hidden', k === act ? 'false' : 'true'));
 }
 function bnTo(i) { bnSet(i); bnHold = Date.now(); }
 function bnStep(d) { bnSet(bi + d); bnHold = Date.now(); }
@@ -801,10 +815,11 @@ function bannerHtml() {
   const A = bannerList();
   window._bn = A;
   const n = A.length;
-  bi = Math.min(Math.max(bi, 0), n - 1);
-  return `<div class="bn${n < 2 ? ' one' : ''}" id="bn" aria-roledescription="carousel" aria-label="إعلانات وعروض">` +
-    `<div class="bnv"><div class="bnt" id="bnt" style="transform:translateX(${bi * -100}%)">${A.map(slideHtml).join('')}</div></div>` +
-    (n > 1 ? `<div class="dots">${A.map((_, i) => `<i class="${i === bi ? 'on' : ''}" role="button" tabindex="0" aria-label="إعلان ${i + 1}" onclick="event.stopPropagation();bnTo(${i})"></i>`).join('')}</div>` : '') +
+  const loop = n > 1;
+  const list = loop ? [A[n - 1]].concat(A, [A[0]]) : A;
+  bi = loop ? 1 : 0;
+  return `<div class="bn" id="bn" aria-roledescription="carousel" aria-label="إعلانات وعروض">` +
+    `<div class="bnv"><div class="bnt" id="bnt">${list.map((a, k) => slideHtml(a, loop ? (k - 1 + n) % n : k)).join('')}</div></div>` +
     `</div>`;
 }
 /* تشغيل تلقائي: يتوقف بعد لمس/سحب الشريط، وعند إخفاء الصفحة، وعند مرور المؤشر */
@@ -844,7 +859,7 @@ setInterval(() => {
     if (Math.abs(dx) > Math.abs(dy) && Math.abs(dx) > Math.max(40, s.el.clientWidth * 0.15)) {
       bnSet(s.base + (dx < 0 ? 1 : -1)); bnHold = Date.now(); return;
     }
-    if (s.moved < 10 && Date.now() - s.t < 700) { bnSet(s.base); banGo(s.base); return; }
+    if (s.moved < 10 && Date.now() - s.t < 700) { bnSet(s.base); banGo(bnReal(s.base)); return; }
     bnSet(s.base);
   }, { passive: true });
   document.addEventListener('pointercancel', e => {
@@ -1666,7 +1681,7 @@ function bannersAdmin() {
     (L.length ? rows : '<div class="empty">لا توجد إعلانات بعد. اضغط «+ إعلان جديد» لإضافة أول إعلان.</div>') +
     `<p class="mut" style="margin-top:8px">لو الجدول فاضي أو كل الإعلانات مخفية، الصفحة الرئيسية تعرض الإعلانات الافتراضية القديمة.</p>`;
 }
-/* صورة الإعلان: قصّ مركزي على مقاس 1500:600 (2.5:1) ثم تصغير */
+/* صورة الإعلان: قصّ مركزي على مقاس كارت أمازون 900:1395 (0.645) ثم تصغير */
 function bannerImg(file) {
   return new Promise(res => {
     try {
@@ -1675,7 +1690,7 @@ function bannerImg(file) {
         const i = new Image();
         i.onload = () => {
           try {
-            const TW = 1500, TH = 600, ratio = TW / TH;
+            const TW = 900, TH = 1395, ratio = TW / TH;
             let sw = i.width, sh = Math.round(i.width / ratio);
             if (sh > i.height) { sh = i.height; sw = Math.round(sh * ratio); }
             const sx = Math.round((i.width - sw) / 2), sy = Math.round((i.height - sh) / 2);
@@ -1704,7 +1719,7 @@ function bannerForm(id) {
   form(id ? 'تعديل إعلان' : 'إعلان جديد', [
     { k: 'title', l: 'العنوان', v: b.title || '' },
     { k: 'subtitle', l: 'السطر الثاني (اختياري)', v: b.subtitle || '' },
-    { k: 'img', l: 'صورة الإعلان — ارفعها من معرض الصور', t: 'bimg', v: b.image_url || '', hint: 'هنقصّها على مقاس الإعلانات العريض ١٥٠٠×٦٠٠ زي أمازون — شوف القصّ تحت قبل ما تحفظ' },
+    { k: 'img', l: 'صورة الإعلان — ارفعها من معرض الصور', t: 'bimg', v: b.image_url || '', hint: 'هنقصّها على مقاس إعلانات أمازون الطولي ٩٠٠×١٣٩٥ — شوف القصّ تحت قبل ما تحفظ' },
     { k: 'image', l: 'أو رابط صورة جاهز (اختياري)', t: 'url', v: b.image_url || '' },
     { k: 'pick', l: 'يفتح عند الضغط', t: 'select', v: banPickOf(b.link_url), o: banPickOpts() },
     { k: 'link', l: 'أو رابط حر (اختياري)', t: 'url', v: b.link_url || '' },
