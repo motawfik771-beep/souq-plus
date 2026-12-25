@@ -755,6 +755,14 @@ const arErr = m => {
   if (s.includes('password should be') || s.includes('weak_password')) return 'كلمة المرور ضعيفة. استخدم 6 أحرف على الأقل.';
   if (s.includes('rate limit') || s.includes('too many')) return 'محاولات كثيرة في وقت قصير. انتظر قليلًا ثم حاول مرة أخرى.';
   if (s.includes('failed to fetch') || s.includes('networkerror')) return 'تعذر الوصول للشبكة. تحقق من الاتصال ثم حاول مرة أخرى.';
+  if (s.includes('user not found') || s.includes('no user found') || s.includes('email not found'))
+    return 'الإيميل ده مش مسجّل عندنا. اتأكد من الإيميل أو اعمل حساب جديد.';
+  if (s.includes('expired') || s.includes('invalid token') || s.includes('token is invalid'))
+    return 'اللينك ده انتهت صلاحيته أو اتستخدم قبل كده. اطلب لينك جديد من «نسيت كلمة المرور؟».';
+  if (s.includes('same password') || s.includes('different from the old'))
+    return 'الباسورد الجديد لازم يكون مختلف عن القديم.';
+  if (s.includes('at least') && s.includes('characters'))
+    return 'الباسورد قصير — لازم ٦ أحرف على الأقل.';
   return m || 'تعذر إكمال العملية.';
 };
 
@@ -1853,7 +1861,36 @@ function loginForm() {
     if (!v.email || !v.pass) return 'أدخل البريد وكلمة المرور.';
     return await doLogin(v.email, v.pass);
   }, 'دخول');
-  $('box').insertAdjacentHTML('beforeend', `<p class="mut" style="text-align:center">مشتري جديد؟ <a href="#" onclick="event.preventDefault();buyerReg()">أنشئ حسابًا</a><br>بائع جديد؟ <a href="#" onclick="event.preventDefault();regForm()">سجّل متجرك</a></p>`);
+  $('box').insertAdjacentHTML('beforeend', `<p class="mut" style="text-align:center"><a href="#" onclick="event.preventDefault();forgotForm()">نسيت كلمة المرور؟</a><br>مشتري جديد؟ <a href="#" onclick="event.preventDefault();buyerReg()">أنشئ حسابًا</a><br>بائع جديد؟ <a href="#" onclick="event.preventDefault();regForm()">سجّل متجرك</a></p>`);
+}
+function forgotForm() {
+  form('نسيت كلمة المرور', [{ k: 'email', l: 'البريد الإلكتروني اللي سجّلت بيه', t: 'email', v: '' }], async v => {
+    if (!v.email) return 'اكتب الإيميل اللي سجّلت بيه.';
+    let c; try { c = client(); } catch (e) { return arErr('lib'); }
+    const redirectTo = location.origin + location.pathname;
+    const { error } = await c.auth.resetPasswordForEmail(v.email, { redirectTo });
+    if (error) return arErr(error.message);
+    open(`<h2>بعتنالك لينك ✅</h2><p>بعتنالك لينك على إيميلك، افتحه وظبط باسورد جديد.<br><span class="mut">لو مش لاقي الرسالة، بص في مجلد الـSpam أو انتظر دقيقة وجرّب تاني.</span></p><div class="acts"><button class="btn" onclick="close()">تمام</button></div>`);
+    return false;
+  }, 'ابعت اللينك');
+}
+function newPassForm() {
+  form('باسورد جديد', [
+    { k: 'p1', l: 'الباسورد الجديد (٦ أحرف على الأقل)', t: 'password', v: '' },
+    { k: 'p2', l: 'أكد الباسورد الجديد', t: 'password', v: '' }
+  ], async v => {
+    if (!v.p1 || v.p1.length < 6) return 'الباسورد قصير — لازم ٦ أحرف على الأقل.';
+    if (v.p1 !== v.p2) return 'الباسوردين مش زي بعض.';
+    let c; try { c = client(); } catch (e) { return arErr('lib'); }
+    const { error } = await c.auth.updateUser({ password: v.p1 });
+    if (error) return arErr(error.message);
+    try { history.replaceState(null, '', location.pathname + location.search); } catch (e) {}
+    await refresh();
+    const r = DB.me && DB.me.role;
+    if (r === 'admin') go('dash', 'sellers'); else if (r === 'seller') go('dash', 'home'); else go('home');
+    setTimeout(() => toast('تم تغيير الباسورد — أهلاً بيك'), 80);
+    return false;
+  }, 'حفظ الباسورد');
 }
 function regForm() {
   const g0 = Object.keys(GEO)[0];
@@ -2948,6 +2985,7 @@ try {
   const c = client();
   let authUid;
   c.auth.onAuthStateChange((ev, sess) => {
+    if (ev === 'PASSWORD_RECOVERY') { setTimeout(() => { try { newPassForm(); } catch (e) {} }, 80); }
     const uid = sess && sess.user ? sess.user.id : null;
     if (authUid === undefined) { authUid = uid; return; }
     if (uid === authUid) return;
@@ -2956,7 +2994,10 @@ try {
   });
 } catch (e) {}
 try { if (snapLoad()) route(); } catch (e) {}
-loadAll().then(() => { route(); });
+loadAll().then(() => {
+  route();
+  try { if (/type=recovery/.test(location.hash) || /type=recovery/.test(location.search)) setTimeout(() => { try { newPassForm(); } catch (e) {} }, 400); } catch (e) {}
+});
 
 </script>
 </body>
