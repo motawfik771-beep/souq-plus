@@ -191,6 +191,7 @@ body.rmode footer{display:none}
 body.rmode main{padding:0}
 .rwrap{position:fixed;top:0;left:0;right:0;bottom:calc(74px + env(safe-area-inset-bottom,0px));z-index:11;display:flex;flex-direction:column;background:#05090d}
 .rhead{display:flex;align-items:center;justify-content:space-between;padding:8px 12px;color:#eaf2f8;background:#05090d}
+.rhead .rburger{background:none;border:1px solid rgba(255,255,255,.22);color:#eaf2f8;border-radius:10px;width:36px;height:32px;font-size:17px;line-height:1;cursor:pointer;display:flex;align-items:center;justify-content:center;padding:0}
 .rhead b{font-family:Cairo;font-size:16px}
 .rhead .mut{color:#9fb3c8}
 .rfeed{flex:1 1 auto;min-height:0;height:auto;overflow-y:auto;scroll-snap-type:y mandatory;background:#05090d}
@@ -329,7 +330,7 @@ Resources:`;for(let t of c){if(!t||typeof t!=`string`)throw Error(`@supabase/aut
 <div id="modal"><div class="box" id="box"></div></div>
 <audio id="chimeAudio" preload="none" playsinline src="/chime.wav"></audio>
 <div id="toast"></div>
-<nav id="bn2"><button data-t="home" onclick="navGo('home')" aria-label="الرئيسية"><span class="ic"><svg viewBox="0 0 24 24"><path d="M3 11l9-8 9 8"/><path d="M5 10v10h5v-6h4v6h5V10"/></svg></span><span class="lb">الرئيسية</span></button><button data-t="cats" onclick="navGo('cats')" aria-label="الأقسام"><span class="ic"><svg viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7" rx="2"/><rect x="14" y="3" width="7" height="7" rx="2"/><rect x="3" y="14" width="7" height="7" rx="2"/><rect x="14" y="14" width="7" height="7" rx="2"/></svg></span><span class="lb">الأقسام</span></button><button data-t="add" class="plus" onclick="navGo('add')" aria-label="إضافة"><span class="ic"><svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg></span><span class="lb">إضافة</span></button><button data-t="cart" onclick="navGo('cart')" aria-label="السلة"><span class="ic"><svg viewBox="0 0 24 24"><circle cx="9" cy="20" r="1.5"/><circle cx="18" cy="20" r="1.5"/><path d="M2 3h3l2.6 12.4a1 1 0 0 0 1 .8h9.2a1 1 0 0 0 1-.8L21 7H6"/></svg></span><span class="lb">السلة</span><span class="cb" id="cb" style="display:none"></span></button><button data-t="more" onclick="navGo('more')" aria-label="المزيد"><span class="ic"><svg viewBox="0 0 24 24"><path d="M4 7h16M4 12h16M4 17h16"/></svg></span><span class="lb">المزيد</span></button><button data-t="reels" onclick="navGo('reels')" aria-label="ريلز"><span class="ic"><svg viewBox="0 0 24 24"><rect x="2" y="4" width="20" height="16" rx="3"/><path d="M10 9l5 3-5 3z" fill="currentColor" stroke="none"/></svg></span><span class="lb">ريلز</span></button></nav>
+<nav id="bn2"><button data-t="home" onclick="navGo('home')" aria-label="الرئيسية"><span class="ic"><svg viewBox="0 0 24 24"><path d="M3 11l9-8 9 8"/><path d="M5 10v10h5v-6h4v6h5V10"/></svg></span><span class="lb">الرئيسية</span></button><button data-t="cats" onclick="navGo('cats')" aria-label="الأقسام"><span class="ic"><svg viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7" rx="2"/><rect x="14" y="3" width="7" height="7" rx="2"/><rect x="3" y="14" width="7" height="7" rx="2"/><rect x="14" y="14" width="7" height="7" rx="2"/></svg></span><span class="lb">الأقسام</span></button><button data-t="add" class="plus" onclick="navGo('add')" aria-label="إضافة"><span class="ic"><svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg></span><span class="lb">إضافة</span></button><button data-t="cart" onclick="navGo('cart')" aria-label="السلة"><span class="ic"><svg viewBox="0 0 24 24"><circle cx="9" cy="20" r="1.5"/><circle cx="18" cy="20" r="1.5"/><path d="M2 3h3l2.6 12.4a1 1 0 0 0 1 .8h9.2a1 1 0 0 0 1-.8L21 7H6"/></svg></span><span class="lb">السلة</span><span class="cb" id="cb" style="display:none"></span></button><button data-t="reels" onclick="navGo('reels')" aria-label="ريلز"><span class="ic"><svg viewBox="0 0 24 24"><rect x="2" y="4" width="20" height="16" rx="3"/><path d="M10 9l5 3-5 3z" fill="currentColor" stroke="none"/></svg></span><span class="lb">ريلز</span></button></nav>
 <script>
 /* ============================================================
    سوق بلس — نسخة Supabase (auth + data)
@@ -1279,7 +1280,7 @@ function rslide(p) {
 function reelsView() {
   const L = reelsList();
   if (!L.length) return `<div class="rempty"><div class="reico">🎬</div><b>مفيش ريلز لسه</b><p class="mut">أي منتج تحطّ له فيديو قصير من لوحة البائع هيظهر هنا، والناس تتفرج وتشتري من غير ما تسيب الريل.</p><button class="btn" onclick="navGo('home')">اتفرج على المنتجات</button></div>`;
-  return `<div class="rwrap"><div class="rhead"><b>🎬 ريلز</b><span class="mut">${L.length} فيديو</span></div><div class="rfeed" id="rfeed">${L.map(rslide).join('')}</div></div>`;
+  return `<div class="rwrap"><div class="rhead"><b>🎬 ريلز</b><span class="mut">${L.length} فيديو</span><button class="rburger" onclick="drawer(1)" aria-label="القائمة">☰</button></div><div class="rfeed" id="rfeed">${L.map(rslide).join('')}</div></div>`;
 }
 function reelsInit() {
   const feed = $('rfeed'); if (!feed) return;
