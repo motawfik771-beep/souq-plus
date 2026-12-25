@@ -1323,9 +1323,9 @@ function bumpViews(p) {
   try { client().from('products').update({ views: p.views }).eq('id', p.id).then(() => {}).catch(() => {}); } catch (e) {}
 }
 function prodBody(p) {
-  const s = sellerOf(p), c = catById(p.category_id), a = avgOf(p), R = ratingsFor(p.id), my = myRating(p.id), wa = String(s.whatsapp || ''), pm = imgsOf(p), rv = reelOf(p);
+  const s = sellerOf(p), c = catById(p.category_id), a = avgOf(p), R = ratingsFor(p.id), my = myRating(p.id), wa = String(s.whatsapp || ''), pm = imgsOf(p), rv = reelOf(p), off = offerOn(p);
   const comments = R.filter(r => r.comment).slice().sort((x, y) => new Date(y.created_at) - new Date(x.created_at)).slice(0, 4);
-  return `<div class="big${pm.length > 1 ? ' dgal' : ''}">${pm.length ? pm.map(x => `<img src="${esc(x.src)}" alt="">`).join('') : esc(p.icon || '📦')}</div>` + (rv ? `<div class="rvid"><video src="${esc(rv)}" poster="${esc(pm.length ? pm[0].src : '')}" controls playsinline preload="none"></video></div>` : '') + `<h2>${esc(p.name)}</h2><div class="price" style="font-size:20px">${money(effPrice(p))}</div><p>${esc(p.description || '')}</p><p class="mut">البائع: ${esc(s.store_name || '')} — ${esc(c ? c.name : '')}</p>
+  return `<div class="big${pm.length > 1 ? ' dgal' : ''}">${pm.length ? pm.map(x => `<img src="${esc(x.src)}" alt="">`).join('') : esc(p.icon || '📦')}</div>` + (rv ? `<div class="rvid"><video src="${esc(rv)}" poster="${esc(pm.length ? pm[0].src : '')}" controls playsinline preload="none"></video></div>` : '') + `<h2>${esc(p.name)}</h2><div class="price" style="font-size:20px">${money(effPrice(p))}${off ? ` <s class="mut" style="font-size:14px;font-weight:400">${money(p.price)}</s> <span class="tag off">-${p.offer_pct}%</span>` : ''}</div><p>${esc(p.description || '')}</p><p class="mut">البائع: ${esc(s.store_name || '')} — ${esc(c ? c.name : '')}</p>
 <div class="acts" style="flex-direction:column"><button class="btn" onclick="buy('${p.id}')">🛍️ اشتري الآن من سوق بلس</button>
 <a class="btn y" target="_blank" rel="noopener" href="https://wa.me/${esc(wa)}?text=${encodeURIComponent('مرحبًا، أريد الاستفسار عن: ' + p.name)}">💬 تواصل مع البائع واتساب</a>
 <a class="btn o" href="tel:${esc(wa)}">📞 اتصل بالبائع: ${esc(wa)}</a></div>
