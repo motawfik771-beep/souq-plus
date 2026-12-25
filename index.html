@@ -850,6 +850,7 @@ function info(k) { open(`<h2>${T[k][0]}</h2><p>${T[k][1]}</p><div class="acts"><
 
 function render() {
   window.__booted = true;
+  if (!window.__tFirstCard) { try { window.__tFirstCard = Math.round(performance.now()); } catch (e) {} }
   const acc = $('acc');
   if (acc) {
     if (!DB.me) acc.innerHTML = `<button class="btn s" onclick="loginForm()">دخول / بائع</button>`;
