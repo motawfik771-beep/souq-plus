@@ -825,8 +825,15 @@ async function _loadAll() {
     const prof = await api(c.from('profiles').select('id,role,name,phone').eq('id', uid));
     const row = prof.data[0];
     if (!row) {
-      DB.errs.push('لا يوجد ملف شخصي مرتبط بحسابك في قاعدة البيانات. تواصل مع إدارة سوق بلس لإنشائه.');
-      DB.me = { id: uid, email: sess.user.email, role: 'buyer', name: sess.user.email || '' };
+      const meta = sess.user.user_metadata || {};
+      const nm = String(meta.full_name || meta.name || (sess.user.email || '').split('@')[0] || 'عميل').trim();
+      const ins = await api(c.from('profiles').insert({ id: uid, role: 'buyer', name: nm }));
+      if (!ins.err) {
+        DB.me = { id: uid, email: sess.user.email, role: 'buyer', name: nm, phone: '' };
+      } else {
+        DB.errs.push('لا يوجد ملف شخصي مرتبط بحسابك في قاعدة البيانات. تواصل مع إدارة سوق بلس لإنشائه.');
+        DB.me = { id: uid, email: sess.user.email, role: 'buyer', name: nm || sess.user.email || '' };
+      }
     } else {
       DB.me = { id: uid, email: sess.user.email, role: row.role || 'buyer', name: row.name || '', phone: row.phone || '' };
     }
@@ -1863,7 +1870,28 @@ function loginForm() {
     if (!v.email || !v.pass) return 'أدخل البريد وكلمة المرور.';
     return await doLogin(v.email, v.pass);
   }, 'دخول');
+  mountOAuth();
   $('box').insertAdjacentHTML('beforeend', `<p class="mut" style="text-align:center"><a href="#" onclick="event.preventDefault();forgotForm()">نسيت كلمة المرور؟</a><br>مشتري جديد؟ <a href="#" onclick="event.preventDefault();buyerReg()">أنشئ حسابًا</a><br>بائع جديد؟ <a href="#" onclick="event.preventDefault();regForm()">سجّل متجرك</a></p>`);
+}
+function oauthButtons() {
+  return `<div style="display:grid;gap:8px;margin:2px 0 14px">
+    <button class="btn" style="background:#fff;color:#1f1f1f;border:1px solid var(--line)" onclick="oauth('google')"><span style="font-family:Arial;font-weight:900;color:#4285F4;font-size:17px">G</span> الدخول بحساب جوجل</button>
+    <button class="btn" style="background:#1877F2;color:#fff" onclick="oauth('facebook')"><span style="font-family:Arial;font-weight:900;font-size:17px">f</span> الدخول بفيسبوك</button>
+    <div class="mut" style="text-align:center;font-size:12px">أو بالبريد وكلمة المرور</div>
+  </div>`;
+}
+function mountOAuth() {
+  const box = $('box'); if (!box) return;
+  const h = box.querySelector('h2');
+  if (h) h.insertAdjacentHTML('afterend', oauthButtons()); else box.insertAdjacentHTML('afterbegin', oauthButtons());
+}
+async function oauth(provider) {
+  let c; try { c = client(); } catch (e) { return toast(arErr('lib')); }
+  const redirectTo = location.origin + location.pathname;
+  const opts = { redirectTo };
+  if (provider === 'google') opts.queryParams = { prompt: 'select_account' };
+  const { error } = await c.auth.signInWithOAuth({ provider, options: opts });
+  if (error) toast(arErr(error.message));
 }
 function forgotForm() {
   form('نسيت كلمة المرور', [{ k: 'email', l: 'البريد الإلكتروني اللي سجّلت بيه', t: 'email', v: '' }], async v => {
@@ -1987,6 +2015,7 @@ function buyerReg() {
     go('home');
     setTimeout(() => toast('أهلًا ' + v.name), 80);
   }, 'إنشاء الحساب');
+  mountOAuth();
 }
 async function logout() {
   try { await client().auth.signOut(); } catch (e) {}
@@ -2998,6 +3027,14 @@ try {
 try { if (snapLoad()) route(); } catch (e) {}
 loadAll().then(() => {
   route();
+  try {
+    const q = (location.hash || '') + '&' + (location.search || '');
+    if (/error_description=/.test(q) || /error=access_denied/.test(q)) {
+      const m = /error_description=([^&]+)/.exec(q);
+      toast(m ? decodeURIComponent(m[1].replace(/\+/g, ' ')) : 'تعذر إكمال الدخول بالحساب الخارجي. جرّب تاني.');
+      history.replaceState(null, '', location.pathname);
+    }
+  } catch (e) {}
   try { if (/type=recovery/.test(location.hash) || /type=recovery/.test(location.search)) setTimeout(() => { try { newPassForm(); } catch (e) {} }, 400); } catch (e) {}
 });
 
