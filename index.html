@@ -167,6 +167,8 @@ body{padding-bottom:calc(84px + env(safe-area-inset-bottom,0px));overflow-x:hidd
 .ploc{margin-inline-start:auto;font-size:11.5px;opacity:.9;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .pheart{position:absolute;top:56px;right:14px;width:36px;height:36px;border-radius:50%;background:rgba(9,20,28,.44);border:1px solid rgba(255,255,255,.24);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);color:#fff;font-size:16px;line-height:1;display:flex;align-items:center;justify-content:center;cursor:pointer;padding:0}
 .pheart.on{background:#fff;color:#e11d48;border-color:#fff}
+.pcart{position:absolute;top:98px;right:14px;height:36px;min-width:36px;padding:0 11px;border-radius:18px;background:rgba(9,20,28,.44);border:1px solid rgba(255,255,255,.24);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);color:#fff;font-size:13px;font-weight:600;line-height:1;display:flex;align-items:center;justify-content:center;gap:4px;cursor:pointer}
+.pcart.on{background:#fff;color:#0B5D5E;border-color:#fff}
 .pov{position:absolute;left:18px;right:18px;bottom:16px;color:#fff;z-index:2}
 .pov h3{font-family:Cairo;font-size:16px;font-weight:700;line-height:1.5;text-shadow:none;display:-webkit-box;-webkit-line-clamp:1;-webkit-box-orient:vertical;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
 .pdesc{margin-top:3px;font-size:12.5px;color:rgba(255,255,255,.82);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
@@ -1290,7 +1292,7 @@ function post(p, idx) {
   const fresh = p.created_at && (Date.now() - new Date(p.created_at).getTime()) < 6048e5;
   const badge = o ? `<span class="pbadge off">-${p.offer_pct}%</span>` : (fresh ? '<span class="pbadge new">جديد</span>' : '');
   const sep = '<i class="pmsep"></i>';
-  return `<a class="post g${imgs.length > 1 ? ' gal' : ''}" href="#p-${p.id}"><div class="phero">${hero}${reel ? `<button class="preel" onclick="event.preventDefault();event.stopPropagation();openReel('${p.id}')" aria-label="شوف ريل المنتج">🎬 ريلز</button>` : ''}<div class="pchip" onclick="event.preventDefault();event.stopPropagation();openStore('${p.seller_id}')"><i class="pav">${logoHtml(s)}</i><b>${esc(s.store_name || 'متجر')}</b><span class="pvf">✓</span>${loc ? `<span class="ploc">📍 ${esc(loc)}</span>` : ''}</div><button class="pheart${isFav(p.id) ? ' on' : ''}" onclick="event.preventDefault();event.stopPropagation();favT(this,'${p.id}')" aria-label="حفظ في المفضلة">${isFav(p.id) ? '♥' : '♡'}</button>${badge}<div class="pov"><h3>${esc(p.name)}</h3><div class="ppr"><b>${numAr(effPrice(p))}</b><small class="pcur">ج.م</small>${o ? `<s>${numAr(p.price)}</s>` : ''}</div><div class="pm2"><span class="pmr">⭐ ${a ? a.toFixed(1) : '—'} <small>(${n})</small></span>${sep}<span class="pmv">👁 ${p.views || 0}</span>${stock ? sep + stock : ''}<span class="pmsp"></span><span class="pgo2">التفاصيل</span></div></div></div></a>`;
+  return `<a class="post g${imgs.length > 1 ? ' gal' : ''}" href="#p-${p.id}"><div class="phero">${hero}${reel ? `<button class="preel" onclick="event.preventDefault();event.stopPropagation();openReel('${p.id}')" aria-label="شوف ريل المنتج">🎬 ريلز</button>` : ''}<div class="pchip" onclick="event.preventDefault();event.stopPropagation();openStore('${p.seller_id}')"><i class="pav">${logoHtml(s)}</i><b>${esc(s.store_name || 'متجر')}</b><span class="pvf">✓</span>${loc ? `<span class="ploc">📍 ${esc(loc)}</span>` : ''}</div><button class="pheart${isFav(p.id) ? ' on' : ''}" onclick="event.preventDefault();event.stopPropagation();favT(this,'${p.id}')" aria-label="حفظ في المفضلة">${isFav(p.id) ? '♥' : '♡'}</button><button class="pcart${inCart(p.id) ? ' on' : ''}" onclick="event.preventDefault();event.stopPropagation();addCart('${p.id}')" aria-label="أضف إلى السلة">${inCart(p.id) ? '✓ في السلة' : '🛒'}</button>${badge}<div class="pov"><h3>${esc(p.name)}</h3><div class="ppr"><b>${numAr(effPrice(p))}</b><small class="pcur">ج.م</small>${o ? `<s>${numAr(p.price)}</s>` : ''}</div><div class="pm2"><span class="pmr">⭐ ${a ? a.toFixed(1) : '—'} <small>(${n})</small></span>${sep}<span class="pmv">👁 ${p.views || 0}</span>${stock ? sep + stock : ''}<span class="pmsp"></span><span class="pgo2">التفاصيل</span></div></div></div></a>`;
 }
 
 /* ---------- ريلز ---------- */
@@ -1412,7 +1414,7 @@ function prodBody(p) {
   const comments = R.filter(r => r.comment).slice().sort((x, y) => new Date(y.created_at) - new Date(x.created_at)).slice(0, 4);
   const gal = pm.length > 1 ? `<div class="phero pgm">${galHtml(pm)}</div>` : (pm.length ? `<div class="phero pgm"><img class="pimg on" src="${esc(pm[0].src)}" alt="" fetchpriority="high"></div>` : `<div class="big">${esc(p.icon || '📦')}</div>`);
   return gal + (rv ? `<div class="rvid"><video src="${esc(rv)}" poster="${esc(pm.length ? pm[0].src : '')}" controls playsinline preload="none"></video></div>` : '') + `<h2>${esc(p.name)}</h2><div class="price" style="font-size:20px">${money(effPrice(p))}${off ? ` <s class="mut" style="font-size:14px;font-weight:400">${money(p.price)}</s> <span class="tag off">-${p.offer_pct}%</span>` : ''}</div><p>${esc(p.description || '')}</p><p class="mut">البائع: ${esc(s.store_name || '')} — ${esc(c ? c.name : '')}</p>
-<div class="acts" style="flex-direction:column"><button class="btn" onclick="buy('${p.id}')">🛍️ اشتري الآن من سوق بلس</button>
+<div class="acts" style="flex-direction:column"><button class="btn" onclick="buy('${p.id}')">🛍️ اشتري الآن من سوق بلس</button><button class="btn o" onclick="addCart('${p.id}')">${inCart(p.id) ? '✓ في السلة — زوّد كمان' : '🛒 أضف إلى السلة'}</button>
 <a class="btn y" target="_blank" rel="noopener" href="https://wa.me/${esc(wa)}?text=${encodeURIComponent('مرحبًا، أريد الاستفسار عن: ' + p.name)}">💬 تواصل مع البائع واتساب</a>
 <a class="btn o" href="tel:${esc(wa)}">📞 اتصل بالبائع: ${esc(wa)}</a></div>
 <div style="border-top:1px solid var(--line);margin-top:14px;padding-top:10px"><p class="mut">📍 ${esc(s.governorate || '')} - ${esc(s.center || '')} · 👁 ${p.views || 0} مشاهدة · 🛍️ ${salesOf(p)} مبيعات</p><div>⭐ ${a ? a.toFixed(1) : '—'} <span class="mut">(${R.length} تقييم)</span></div>${my ? '<p class="mut">شكرًا لتقييمك</p>' : `<div style="margin-top:6px">قيّم المنتج: ${[1, 2, 3, 4, 5].map(i => `<button class="btn s o" onclick="rateIt('${p.id}',${i})">${i}★</button>`).join(' ')}</div>`}</div>` +
@@ -1476,12 +1478,15 @@ async function rateIt(id, n) {
 
 /* ---------- cart ---------- */
 function cartList() { return S.cart; }
+const inCart = id => (S.cart || []).some(i => i.pid === id);
 function addCart(id) {
   const p = prodById(id); if (!p) return;
   if (p.stock === 0) return toast('نفد المخزون');
   const x = S.cart.find(i => i.pid === id);
-  if (x) x.q++; else S.cart.push({ pid: id, q: 1 });
-  saveCart(); updNav(); toast('تمت الإضافة إلى السلة');
+  if (x) { if (p.stock != null && x.q >= p.stock) return toast('المتوفر ' + p.stock + ' فقط'); x.q++; }
+  else S.cart.push({ pid: id, q: 1 });
+  saveCart(); updNav(); toast('تمت الإضافة إلى السلة 🛒');
+  try { render(); } catch (e) {}
 }
 function cq(id, d) {
   const i = S.cart.findIndex(x => x.pid === id); if (i < 0) return;
@@ -2070,7 +2075,7 @@ function shipCell(o) {
 }
 function shipForm(oid) {
   const o = DB.orders.find(x => x.id === oid); if (!o) return;
-  window._sh = { o: oid, gov: (DB.store && DB.store.governorate) || EG_GOVS[0], cid: '' };
+  window._sh = { o: oid, gov: o.governorate || (DB.store && DB.store.governorate) || EG_GOVS[0], cid: '' };
   open(shipHtml());
 }
 function shipPaint() { const b = $('box'); if (b) b.innerHTML = shipHtml(); }
