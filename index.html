@@ -838,7 +838,7 @@ async function _loadAll() {
     const o = await api(c.from('orders').select('*').order('created_at', { ascending: false }));
     DB.orders = o.data;
     if (o.err) DB.errs.push('تعذر قراءة الطلبات: ' + arErr(o.err));
-    DB.couriers = []; DB.shipments = []; DB.crMissing = false; DB.shMissing = false; DB.myCourier = null;
+    DB.defs = DB.defs || []; DB.couriers = []; DB.shipments = []; DB.crMissing = false; DB.shMissing = false; DB.myCourier = null;
     const miss = e => /does not exist|schema cache|42P01|not find the table/i.test(String(e));
     if (DB.me.role === 'seller' || DB.me.role === 'admin') {
       const cr = await api(c.from('couriers').select('*').order('name'));
@@ -1496,6 +1496,11 @@ function cq(id, d) {
 }
 /* ---------- أسعار الشحن (البايع) ---------- */
 async function ensureRates() {
+  try {
+    const d = await api(client().from('ship_defaults').select('*'));
+    if (d.err) { DB.defMissing = /does not exist|schema cache|42P01|not find the table/i.test(String(d.err)); }
+    else DB.defs = d.data || [];
+  } catch (e) { DB.defMissing = true; }
   if (DB.rateMissing) return;
   if ((DB.rates || []).length) return;
   try {
@@ -1504,17 +1509,19 @@ async function ensureRates() {
     DB.rates = r.data || [];
   } catch (e) {}
 }
+const defRate = gov => (DB.defs || []).find(x => x.governorate === gov) || null;
 const rateRow = (sid, gov) => (DB.rates || []).find(x => x.seller_id === sid && x.governorate === gov) || null;
 const sellerRates = sid => (DB.rates || []).filter(x => x.seller_id === sid);
 function shipFeeFor(sid, gov, subtotal) {
-  if (DB.rateMissing) return { fee: 0, off: true };
-  const r = rateRow(sid, gov);
+  const own = rateRow(sid, gov);
+  const r = own || defRate(gov);
+  const isDef = !own && !!r;
   if (!r) return { err: 'no_rate' };
   const min = r.min_order == null ? null : Number(r.min_order);
-  if (min != null && subtotal < min) return { err: 'min', min };
+  if (min != null && subtotal < min) return { err: 'min', min, def: isDef };
   const free = r.free_over == null ? null : Number(r.free_over);
-  if (free != null && subtotal >= free) return { fee: 0, free: true };
-  return { fee: Number(r.price || 0) };
+  if (free != null && subtotal >= free) return { fee: 0, free: true, def: isDef };
+  return { fee: Number(r.price || 0), def: isDef };
 }
 function cartSellers() {
   const c = S.cart.filter(i => prodById(i.pid));
@@ -1542,7 +1549,7 @@ function shipSumHtml(gov) {
     const p = q.per[sid], s = sellerById(sid) || {};
     if (p.err === 'no_rate') return `<div class="row" style="margin:4px 0;color:var(--r)"><span>${esc(s.store_name || 'متجر')}</span><b>التوصيل مش متاح لـ«${esc(gov)}»</b></div>`;
     if (p.err === 'min') return `<div class="row" style="margin:4px 0;color:var(--r)"><span>${esc(s.store_name || 'متجر')}</span><b>أقل قيمة طلب ${money(p.min)}</b></div>`;
-    return `<div class="row" style="margin:4px 0"><span>${esc(s.store_name || 'متجر')} — توصيل</span><b>${p.free ? 'مجاني' : money(p.fee)}</b></div>`;
+    return `<div class="row" style="margin:4px 0"><span>${esc(s.store_name || 'متجر')} — توصيل${p.def ? ' <span class="mut">(السعر الافتراضي)</span>' : ''}</span><b>${p.free ? 'مجاني' : money(p.fee)}</b></div>`;
   }).join('');
   return `<div style="font-size:13.5px;line-height:1.9">${rows}<div class="row" style="border-top:1px solid var(--line);padding-top:6px;margin-top:6px"><b>الإجمالي النهائي</b><b>${q.errors.length ? '—' : money(q.total)}</b></div></div>`;
 }
@@ -1659,7 +1666,7 @@ function buySumPaint() {
   const f = shipFeeFor(p.seller_id, g, sub);
   const line = f.err === 'no_rate' ? `<div style="color:var(--r)">التوصيل مش متاح لـ«${esc(g)}»</div>`
     : f.err === 'min' ? `<div style="color:var(--r)">أقل قيمة طلب ${money(f.min)}</div>`
-    : `<div class="row" style="margin:4px 0"><span>الشحن</span><b>${f.free ? 'مجاني' : money(f.fee)}</b></div>`;
+    : `<div class="row" style="margin:4px 0"><span>الشحن${f.def ? ' <span class="mut">(السعر الافتراضي)</span>' : ''}</span><b>${f.free ? 'مجاني' : money(f.fee)}</b></div>`;
   el.innerHTML = `<div style="font-size:13.5px;line-height:1.9"><div class="row" style="margin:4px 0"><span>المنتجات</span><b>${money(sub)}</b></div>${line}<div class="row" style="border-top:1px solid var(--line);padding-top:6px;margin-top:6px"><b>الإجمالي</b><b>${f.err ? '—' : money(sub + f.fee)}</b></div></div>`;
 }
 /* ---------- cats / win / hist ---------- *//* ---------- cats / win / hist ---------- */
@@ -2410,7 +2417,8 @@ ST.ship = s => {
     + (DB.rateMissing ? `<div class="warn">جدول أسعار التوصيل مش موجود في قاعدة البيانات. شغّل كود SQL الأول.</div>` : '')
     + (!DB.rateMissing && !R.length ? `<div class="warn">لسه محددتش أسعار توصيل. العملاء مش هيقدروا يطلبوا من متجرك غير لما تحدد سعر محافظتهم.</div>` : '')
     + `<div class="card"><div class="row" style="margin:0"><span>🚚 شحن مجاني فوق</span><b>${free ? money(free.free_over) : '—'}</b></div><div class="row" style="margin:8px 0 0"><span>🧾 أقل قيمة طلب</span><b>${min ? money(min.min_order) : '—'}</b></div></div>`
-    + tbl(['المحافظة', 'سعر التوصيل للعميل'], EG_GOVS.map(g => `<tr><td>${esc(g)}</td><td>${map[g] ? money(map[g].price) : '<span class="mut">غير محدد</span>'}</td></tr>`));
+    + (R.length ? '' : `<div class="mut" style="font-size:12.5px;margin:2px 0 8px">أي محافظة مسعّرة من الإدارة بتظهر «افتراضي» — وسعرك أنت بيغلب الافتراضي.</div>`)
+    + tbl(['المحافظة', 'سعر التوصيل للعميل'], EG_GOVS.map(g => `<tr><td>${esc(g)}</td><td>${map[g] ? money(map[g].price) : (defRate(g) ? money(defRate(g).price) + ' <span class="mut">(افتراضي)</span>' : '<span class="mut">غير محدد</span>')}</td></tr>`));
 };
 function ratesForm() {
   const s = DB.store; if (!s) return;
@@ -2524,10 +2532,43 @@ function copyLink(l) {
   catch (e) { toast('انسخه يدويًا من الحقل'); }
 }
 
+/* ---------- الشحن الافتراضي (الإدارة) ---------- */
+function shipDefView() {
+  const D = DB.defs || [], map = {};
+  D.forEach(r => map[r.governorate] = r);
+  const free = D.find(r => r.free_over != null), min = D.find(r => r.min_order != null);
+  return `<div class="row"><span class="mut">${D.length} محافظة مسعّرة افتراضيًا من ${EG_GOVS.length}</span><button class="btn" onclick="shipDefForm()">✏️ تعديل الشحن الافتراضي</button></div>`
+    + `<p class="mut" style="font-size:13px;line-height:1.8">السعر الافتراضي بيتطبق على أي متجر ملهوش سعر للمحافظة دي، فمفيش طلب بيتقفل. سعر البايع لو حطّه بيغلب الافتراضي.</p>`
+    + `<div class="card"><div class="row" style="margin:0"><span>🚚 شحن مجاني فوق</span><b>${free ? money(free.free_over) : '—'}</b></div><div class="row" style="margin:8px 0 0"><span>🧾 أقل قيمة طلب</span><b>${min ? money(min.min_order) : '—'}</b></div></div>`
+    + tbl(['المحافظة', 'سعر التوصيل للعميل'], EG_GOVS.map(g => `<tr><td>${esc(g)}</td><td>${map[g] ? money(map[g].price) : '<span class="mut">غير محدد</span>'}</td></tr>`));
+}
+function shipDefForm() {
+  const D = DB.defs || [];
+  const txt = D.map(r => r.governorate + ': ' + Number(r.price)).join('\n');
+  const free = D.find(r => r.free_over != null), min = D.find(r => r.min_order != null);
+  form('الشحن الافتراضي', [
+    { k: 'rates', l: 'المحافظة وسعر التوصيل — كل محافظة في سطر (المحافظة: السعر)', t: 'area', v: txt || 'القاهرة: 50' },
+    { k: 'free', l: 'شحن مجاني فوق مبلغ (اختياري)', t: 'number', v: free ? free.free_over : '' },
+    { k: 'min', l: 'أقل قيمة طلب (اختياري)', t: 'number', v: min ? min.min_order : '' },
+    { k: 'note', t: 'note', v: 'بيتطبق على كل المتاجر اللي ملهاش سعر للمحافظة. سعر البايع بيغلب.' }
+  ], async v => {
+    const prices = parsePrices(v.rates);
+    if (!Object.keys(prices).length) return 'اكتب محافظة واحدة على الأقل وسعرها، مثال: القاهرة: 50';
+    const cl = client();
+    const del = await api(cl.from('ship_defaults').delete().neq('governorate', '__none__'));
+    if (del.err) return 'تعذر الحفظ: ' + arErr(del.err);
+    const rows = Object.keys(prices).map(g => ({ governorate: g, price: prices[g], free_over: v.free == null ? null : v.free, min_order: v.min == null ? null : v.min }));
+    const r = await api(cl.from('ship_defaults').insert(rows));
+    if (r.err) return 'تعذر الحفظ: ' + arErr(r.err);
+    DB.defs = rows; render(); toast('تم حفظ الشحن الافتراضي');
+  });
+}
+
 /* ---------- admin ---------- */
 function adminView() {
-  let h = `<div class="row" style="margin:0 0 4px"><h2>لوحة الإدارة</h2><button class="btn s y" onclick="S.tab='banners';render()">📢 الإعلانات</button></div>` + tabs([['sellers', 'البائعون'], ['acc', 'الحسابات'], ['plans', 'الباقات'], ['cats', 'الأقسام'], ['products', 'كل المنتجات'], ['banners', 'الإعلانات'], ['orders', 'الطلبات'], ['couriers', 'المندوبون'], ['set', 'الإعدادات']]);
+  let h = `<div class="row" style="margin:0 0 4px"><h2>لوحة الإدارة</h2><button class="btn s y" onclick="S.tab='banners';render()">📢 الإعلانات</button></div>` + tabs([['sellers', 'البائعون'], ['shipdef', 'الشحن الافتراضي'], ['acc', 'الحسابات'], ['plans', 'الباقات'], ['cats', 'الأقسام'], ['products', 'كل المنتجات'], ['banners', 'الإعلانات'], ['orders', 'الطلبات'], ['couriers', 'المندوبون'], ['set', 'الإعدادات']]);
   const t = S.tab || 'sellers';
+  if (t === 'shipdef') h += shipDefView();
   if (t === 'sellers') h += `<div class="row"><span class="mut">${DB.sellers.length} بائع</span></div>` + tbl(['المتجر', 'الباقة', 'ينتهي', 'الحالة', ''], DB.sellers.map(s => `<tr><td>${esc(s.store_name)}<br><span class="mut">${esc(s.whatsapp || '')} — ${esc(s.governorate || '')} / ${esc(s.center || '')}</span></td><td>${esc((planById(s.plan_id) || {}).name || '-')}</td><td>${esc(String(s.subscription_end || '—').slice(0, 10))}</td><td><span class="tag ${isLive(s) ? '' : 'bad'}">${isLive(s) ? 'فعّال' : (s.active ? 'منتهي' : 'موقوف')}</span></td><td><button class="btn s y" onclick="renew('${s.id}')">تفعيل/تجديد +30 يوم</button><button class="btn s" onclick="sellerForm('${s.id}')">تعديل</button><button class="btn s o" onclick="toggleSeller('${s.id}')">${s.active ? 'إيقاف' : 'تشغيل'}</button></td></tr>`));
   if (t === 'plans') h += `<div class="row"><span class="mut">تتحكم هنا في سعر كل باقة وعدد المنتجات المسموح</span><button class="btn" onclick="planForm()">+ باقة جديدة</button></div>` + tbl(['الباقة', 'السعر الشهري', 'الحد الأقصى للمنتجات', 'الوصف', 'البائعون', ''], DB.plans.map(p => `<tr><td>${esc(p.name)}</td><td>${money(p.price)}</td><td>${p.max_products}</td><td>${esc(p.description || '')}</td><td>${DB.sellers.filter(s => s.plan_id === p.id).length}</td><td><button class="btn s" onclick="planForm('${p.id}')">تعديل</button><button class="btn s d" onclick="delPlan('${p.id}')">حذف</button></td></tr>`));
   if (t === 'cats') h += `<div class="row"><span class="mut">أقسام التطبيق</span><button class="btn" onclick="catForm()">+ قسم جديد</button></div>` + tbl(['الرمز', 'القسم', 'المنتجات', ''], DB.cats.map(c => `<tr><td style="font-size:24px">${esc(c.icon || '')}</td><td>${esc(c.name)}</td><td>${DB.products.filter(p => p.category_id === c.id).length}</td><td><button class="btn s" onclick="catForm('${c.id}')">تعديل</button><button class="btn s d" onclick="delCat('${c.id}')">حذف</button></td></tr>`));
