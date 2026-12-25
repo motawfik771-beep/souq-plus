@@ -183,6 +183,24 @@ body{padding-bottom:calc(84px + env(safe-area-inset-bottom,0px));overflow-x:hidd
 .pact{display:grid;grid-template-columns:repeat(4,1fr);background:#0F1C26}
 .pact button,.pact a{background:none;border:0;padding:12px 4px;text-align:center;cursor:pointer;font-weight:700;color:#8fd6ff;text-decoration:none;font-size:13px;font-family:Tajawal,sans-serif}
 .pact>*+*{border-right:1px solid rgba(255,255,255,.08)}
+/* ===== معرض صور المنتج (أكثر من صورة) ===== */
+.pgal{position:absolute;inset:0}
+.pgal .pimg{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;opacity:0;transition:opacity .3s ease}
+.pgal .pimg.on{opacity:1}
+.pnb{position:absolute;top:50%;transform:translateY(-50%);width:34px;height:34px;border-radius:50%;background:rgba(9,20,28,.42);border:1px solid rgba(255,255,255,.28);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);color:#fff;font-size:20px;line-height:1;display:flex;align-items:center;justify-content:center;cursor:pointer;padding:0;z-index:3;opacity:.9}
+.pnb.nr{right:10px}.pnb.nl{left:10px}
+.pdots{position:absolute;left:0;right:0;bottom:9px;display:flex;align-items:center;justify-content:center;gap:5px;z-index:3}
+.pdot{width:6px;height:6px;border-radius:50%;background:rgba(255,255,255,.42);cursor:pointer;transition:width .2s,background .2s}
+.pdot.on{width:16px;border-radius:999px;background:#fff}
+.pcount{margin-inline-start:6px;font-family:Cairo;font-size:10.5px;font-weight:700;color:#fff;background:rgba(9,20,28,.5);border-radius:999px;padding:1px 7px}
+.post.g.gal .pov{bottom:30px}
+.big.dgal{display:flex;justify-content:flex-start;align-items:stretch;overflow-x:auto;scroll-snap-type:x mandatory;gap:6px}
+.big.dgal img{flex:none;width:100%;scroll-snap-align:center}
+.mth-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(88px,1fr));gap:8px;margin-top:8px}
+.mth{position:relative;margin:0;border-radius:10px;overflow:hidden;background:var(--bg);border:1px solid var(--line);aspect-ratio:1/1}
+.mth img{width:100%;height:100%;object-fit:cover;display:block}
+.mthn{position:absolute;bottom:4px;right:4px;font-family:Cairo;font-size:10px;font-weight:700;background:rgba(9,20,28,.62);color:#fff;border-radius:999px;padding:1px 6px}
+.mthx{position:absolute;top:4px;left:4px;width:22px;height:22px;border-radius:50%;border:0;background:rgba(9,20,28,.66);color:#fff;font-size:12px;line-height:1;cursor:pointer;padding:0}
 @media(min-width:900px){.phero{height:340px}.pov h3{font-size:21px}.ppr b{font-size:26px}}
 </style>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
@@ -631,7 +649,7 @@ async function _loadAll() {
     api(c.from('categories').select('id,name,icon').order('name')),
     api(c.from('plans').select('id,name,price,max_products,description').order('price')),
     api(c.from('sellers').select('id,store_name,whatsapp,governorate,center,plan_id,subscription_end,active,logo_url,cover_url')),
-    api(c.from('products').select('id,seller_id,category_id,name,price,stock,description,icon,image_url,offer_pct,offer_end,views,created_at').order('created_at', { ascending: false })),
+    api(c.from('products').select('id,seller_id,category_id,name,price,stock,description,icon,image_url,media,offer_pct,offer_end,views,created_at').order('created_at', { ascending: false })),
     api(c.from('ratings').select('id,product_id,buyer_id,stars,comment,created_at')),
     api(c.from('banners').select('id,title,subtitle,image_url,link_url,sort_order,active,created_at').order('sort_order').order('created_at'))
   ]);
@@ -968,7 +986,44 @@ function priceHtml(p) {
   return `<span class="price">${money(effPrice(p))}</span>` + (o ? ` <s class="mut">${money(p.price)}</s> <span class="tag off">-${p.offer_pct}%</span> <span class="cd" data-end="${new Date(p.offer_end).getTime()}"></span>` : '') +
     (p.stock === 0 ? ' <span class="tag bad">نفد</span>' : (p.stock > 0 && p.stock <= 3 ? ` <span class="tag bad">متبقي ${p.stock}</span>` : ''));
 }
-function mediaOf(p) { return p.image_url ? [{ t: 'i', src: p.image_url }] : []; }
+function mediaOf(p) {
+  const L = [];
+  if (p.image_url) L.push(p.image_url);
+  (Array.isArray(p.media) ? p.media : []).forEach(x => {
+    const s = typeof x === 'string' ? x : (x && (x.src || x.url)) || '';
+    if (s && L.indexOf(s) < 0) L.push(s);
+  });
+  return L.map(src => ({ t: 'i', src: src }));
+}
+function galIdx(h) { let i = 0; [].slice.call(h.querySelectorAll('.pgal .pimg')).forEach((x, k) => { if (x.classList.contains('on')) i = k; }); return i; }
+function galGo(h, i) {
+  if (!h) return;
+  const imgs = [].slice.call(h.querySelectorAll('.pgal .pimg'));
+  if (!imgs.length) return;
+  const n = imgs.length; i = ((i % n) + n) % n;
+  imgs.forEach((x, k) => { x.classList.toggle('on', k === i); });
+  [].slice.call(h.querySelectorAll('.pdot')).forEach((d, k) => { d.classList.toggle('on', k === i); });
+  const c = h.querySelector('.pcount'); if (c) c.textContent = (i + 1) + '/' + n;
+}
+function galStep(btn, d) { const h = btn.closest('.phero'); if (h) galGo(h, galIdx(h) + d); }
+function galDot(dot, i) { galGo(dot.closest('.phero'), i); }
+function heroOpen(id) { if (Date.now() - (window._gs || 0) < 400) return; prod(id); }
+document.addEventListener('touchstart', e => {
+  const g = e.target && e.target.closest ? e.target.closest('.phero .pgal') : null;
+  if (!g) return; g._x = e.touches[0].clientX; g._y = e.touches[0].clientY;
+}, { passive: true });
+document.addEventListener('touchend', e => {
+  const g = e.target && e.target.closest ? e.target.closest('.phero .pgal') : null;
+  if (!g || g._x == null) return;
+  const dx = e.changedTouches[0].clientX - g._x, dy = e.changedTouches[0].clientY - g._y;
+  g._x = null;
+  if (Math.abs(dx) > 36 && Math.abs(dx) > Math.abs(dy)) { const h = g.closest('.phero'); window._gs = Date.now(); galGo(h, galIdx(h) + (dx < 0 ? 1 : -1)); }
+}, { passive: true });
+function galHtml(m) {
+  return `<div class="pgal">${m.map((x, i) => `<img class="pimg${i === 0 ? ' on' : ''}" src="${esc(x.src)}" alt="">`).join('')}</div>`
+    + `<div class="pnav"><button type="button" class="pnb nr" onclick="event.stopPropagation();galStep(this,-1)" aria-label="الصورة السابقة">›</button><button type="button" class="pnb nl" onclick="event.stopPropagation();galStep(this,1)" aria-label="الصورة التالية">‹</button></div>`
+    + `<div class="pdots" onclick="event.stopPropagation()">${m.map((x, i) => `<i class="pdot${i === 0 ? ' on' : ''}" onclick="galDot(this,${i})"></i>`).join('')}<span class="pcount">1/${m.length}</span></div>`;
+}
 function mwHtml(p) {
   const m = mediaOf(p);
   return `<div class="mw">${m.map(x => `<div class="mi"><img src="${esc(x.src)}" alt="" onclick="prod('${p.id}')"></div>`).join('')}</div>`;
@@ -978,10 +1033,10 @@ const pmedia = p => mediaOf(p).length ? mwHtml(p) : `<div class="pm" onclick="pr
 function post(p) {
   const s = sellerOf(p), c = catById(p.category_id), a = avgOf(p), n = ratingsFor(p.id).length;
   const wa = String(s.whatsapp || ''), o = offerOn(p), m = mediaOf(p);
-  const hero = m.length ? `<img class="pimg" src="${esc(m[0].src)}" alt="">` : `<div class="pico">${esc(p.icon || '📦')}</div>`;
+  const hero = m.length ? (m.length > 1 ? galHtml(m) : `<img class="pimg" src="${esc(m[0].src)}" alt="">`) : `<div class="pico">${esc(p.icon || '📦')}</div>`;
   const loc = [s.governorate, s.center].filter(Boolean).join(' - ') + (c ? ' · ' + c.name : '');
   const stock = p.stock === 0 ? '<span class="psb out">نفد</span>' : (p.stock > 0 && p.stock <= 3 ? `<span class="psb low">متبقي ${p.stock}</span>` : (p.stock == null ? '' : '<span class="psb ok">متوفر</span>'));
-  return `<article class="post g"><div class="phero" onclick="prod('${p.id}')">${hero}<div class="psc"></div><div class="pchip" onclick="event.stopPropagation();openStore('${p.seller_id}')"><i class="pav">${logoHtml(s)}</i><b>${esc(s.store_name || 'متجر')}</b><span class="pvf">✓</span>${loc ? `<span class="ploc">📍 ${esc(loc)}</span>` : ''}</div><button class="pheart${isFav(p.id) ? ' on' : ''}" onclick="event.stopPropagation();favT(this,'${p.id}')" aria-label="حفظ في المفضلة">${isFav(p.id) ? '♥' : '♡'}</button><div class="pov"><h3>${esc(p.name)}</h3>${p.description ? `<div class="pdesc">${esc(p.description)}</div>` : ''}<div class="ppr"><b>${money(effPrice(p))}</b>${o ? `<s>${money(p.price)}</s><span class="poff">-${p.offer_pct}%</span>` : ''}</div></div></div><div class="pfoot"><button class="prb" onclick="rateModal('${p.id}')" aria-label="قيّم المنتج">⭐ ${a ? a.toFixed(1) : '—'} <small>(${n})</small></button><span class="pmeta">👁 ${p.views || 0}</span><span class="pmeta">🛍️ ${salesOf(p)} مبيعات</span>${stock}<span class="pgo" onclick="prod('${p.id}')">التفاصيل ‹</span></div><div class="pact"><button onclick="buy('${p.id}')">🛍️ اشتري</button><button onclick="addCart('${p.id}')">🛒 للسلة</button><a target="_blank" rel="noopener" href="https://wa.me/${esc(wa)}?text=${encodeURIComponent('أريد الاستفسار عن: ' + p.name)}">💬 واتساب</a><a href="tel:${esc(wa)}">📞 اتصال</a></div></article>`;
+  return `<article class="post g${m.length > 1 ? ' gal' : ''}"><div class="phero" onclick="heroOpen('${p.id}')">${hero}<div class="psc"></div><div class="pchip" onclick="event.stopPropagation();openStore('${p.seller_id}')"><i class="pav">${logoHtml(s)}</i><b>${esc(s.store_name || 'متجر')}</b><span class="pvf">✓</span>${loc ? `<span class="ploc">📍 ${esc(loc)}</span>` : ''}</div><button class="pheart${isFav(p.id) ? ' on' : ''}" onclick="event.stopPropagation();favT(this,'${p.id}')" aria-label="حفظ في المفضلة">${isFav(p.id) ? '♥' : '♡'}</button><div class="pov"><h3>${esc(p.name)}</h3>${p.description ? `<div class="pdesc">${esc(p.description)}</div>` : ''}<div class="ppr"><b>${money(effPrice(p))}</b>${o ? `<s>${money(p.price)}</s><span class="poff">-${p.offer_pct}%</span>` : ''}</div></div></div><div class="pfoot"><button class="prb" onclick="rateModal('${p.id}')" aria-label="قيّم المنتج">⭐ ${a ? a.toFixed(1) : '—'} <small>(${n})</small></button><span class="pmeta">👁 ${p.views || 0}</span><span class="pmeta">🛍️ ${salesOf(p)} مبيعات</span>${stock}<span class="pgo" onclick="prod('${p.id}')">التفاصيل ‹</span></div><div class="pact"><button onclick="buy('${p.id}')">🛍️ اشتري</button><button onclick="addCart('${p.id}')">🛒 للسلة</button><a target="_blank" rel="noopener" href="https://wa.me/${esc(wa)}?text=${encodeURIComponent('أريد الاستفسار عن: ' + p.name)}">💬 واتساب</a><a href="tel:${esc(wa)}">📞 اتصال</a></div></article>`;
 }
 function offersStrip() {
   const L = visibleProducts().filter(offerOn).sort((a, b) => b.offer_pct - a.offer_pct);
@@ -1022,9 +1077,9 @@ function bumpViews(p) {
 function prod(id) {
   const p = prodById(id); if (!p) return;
   S.hist = [id, ...S.hist.filter(x => x !== id)].slice(0, 20); saveHist();
-  const s = sellerOf(p), c = catById(p.category_id), a = avgOf(p), R = ratingsFor(p.id), my = myRating(id), wa = String(s.whatsapp || '');
+  const s = sellerOf(p), c = catById(p.category_id), a = avgOf(p), R = ratingsFor(p.id), my = myRating(id), wa = String(s.whatsapp || ''), pm = mediaOf(p);
   const comments = R.filter(r => r.comment).slice().sort((x, y) => new Date(y.created_at) - new Date(x.created_at)).slice(0, 4);
-  open(`<div class="big">${p.image_url ? `<img src="${esc(p.image_url)}" alt="">` : esc(p.icon || '📦')}</div><h2>${esc(p.name)}</h2><div class="price" style="font-size:20px">${money(effPrice(p))}</div><p>${esc(p.description || '')}</p><p class="mut">البائع: ${esc(s.store_name || '')} — ${esc(c ? c.name : '')}</p>
+  open(`<div class="big${pm.length > 1 ? ' dgal' : ''}">${pm.length ? pm.map(x => `<img src="${esc(x.src)}" alt="">`).join('') : esc(p.icon || '📦')}</div><h2>${esc(p.name)}</h2><div class="price" style="font-size:20px">${money(effPrice(p))}</div><p>${esc(p.description || '')}</p><p class="mut">البائع: ${esc(s.store_name || '')} — ${esc(c ? c.name : '')}</p>
 <div class="acts" style="flex-direction:column"><button class="btn" onclick="buy('${p.id}')">🛍️ اشتري الآن من سوق بلس</button>
 <a class="btn y" target="_blank" rel="noopener" href="https://wa.me/${esc(wa)}?text=${encodeURIComponent('مرحبًا، أريد الاستفسار عن: ' + p.name)}">💬 تواصل مع البائع واتساب</a>
 <a class="btn o" href="tel:${esc(wa)}">📞 اتصل بالبائع: ${esc(wa)}</a></div>
@@ -1184,12 +1239,27 @@ function form(title, fields, cb, btn = 'حفظ') {
     if (f.t === 'select') return lab + `<select id="f_${f.k}">${f.o.map(o => `<option value="${esc(o[0])}" ${o[0] == f.v ? 'selected' : ''}>${esc(o[1])}</option>`).join('')}</select>`;
     if (f.t === 'area') return lab + `<textarea id="f_${f.k}" rows="3">${esc(f.v)}</textarea>`;
     if (f.t === 'file') return lab + `<input id="f_${f.k}" type="file" accept="image/*">`;
+    if (f.t === 'multi') return lab + `<input id="f_${f.k}" type="file" accept="image/*" multiple>` + `<div class="mut" style="font-size:13px;margin-top:2px">${esc(f.hint || 'اختار صور من معرض الموبايل — أول صورة هي الغلاف اللي تظهر في الكارت')}</div>` + `<div class="mth-grid" id="pv_${f.k}"></div>`;
     if (f.t === 'bimg') return lab + `<input id="f_${f.k}" type="file" accept="image/*">` + (f.hint ? `<div class="mut" style="font-size:13px;margin-top:2px">${esc(f.hint)}</div>` : '') + `<div class="ipv" id="pv_${f.k}" style="${f.v ? '' : 'display:none'}">${f.v ? `<img src="${esc(f.v)}" alt="">` : ''}<span id="pvt_${f.k}"></span></div>`;
     return lab + `<input id="f_${f.k}" type="${f.t || 'text'}" value="${esc(f.v)}" ${f.t === 'number' ? 'step="any"' : ''}${f.t === 'url' ? ' dir="ltr" style="text-align:left"' : ''}>`;
   }).join('') + `<div id="ferr" class="warn" style="display:none"></div><div class="acts"><button class="btn" id="fbtn" onclick="submitForm()">${esc(btn)}</button><button class="btn o" onclick="close()">إلغاء</button></div>`);
   const gs = $('f_gov');
   if (gs) gs.onchange = () => { const c = $('f_center'); if (c) c.innerHTML = (GEO[gs.value] || []).map(x => `<option>${x}</option>`).join(''); };
   (fields || []).forEach(f => {
+    if (f.t === 'multi') {
+      const el = $('f_' + f.k); if (!el) return;
+      el._list = (f.v || []).slice();
+      multiPaint(f.k);
+      el.onchange = async () => {
+        const files = [].slice.call(el.files || []);
+        const room = Math.max(0, (f.max || 6) - el._list.length);
+        if (files.length > room) toast('أقصى عدد صور ' + (f.max || 6));
+        for (const file of files.slice(0, room)) { const d = await img(file, 800); if (d) el._list.push(d); }
+        el.value = '';
+        multiPaint(f.k);
+      };
+      return;
+    }
     if (f.t !== 'bimg') return;
     const el = $('f_' + f.k); if (!el) return;
     el.onchange = async () => {
@@ -1204,6 +1274,12 @@ function form(title, fields, cb, btn = 'حفظ') {
     };
   });
 }
+function multiPaint(k) {
+  const el = $('f_' + k), box = $('pv_' + k); if (!el || !box) return;
+  const L = el._list || [];
+  box.innerHTML = L.length ? L.map((s, i) => `<figure class="mth"><img src="${esc(s)}" alt=""><span class="mthn">${i === 0 ? 'الغلاف' : (i + 1)}</span><button type="button" class="mthx" onclick="multiDel('${k}',${i})" aria-label="حذف الصورة">✕</button></figure>`).join('') : `<div class="mut" style="font-size:13px">مفيش صور لسه — اضغط فوق واختار من المعرض</div>`;
+}
+function multiDel(k, i) { const el = $('f_' + k); if (!el || !el._list) return; el._list.splice(i, 1); multiPaint(k); }
 function showErr(m) { const e = $('ferr'); if (!e) { toast(m); return; } e.textContent = m; e.style.display = 'block'; }
 function img(file, w = 500) {
   return new Promise(res => {
@@ -1228,6 +1304,7 @@ async function submitForm() {
     for (const f of (_fields || [])) {
       const el = $('f_' + f.k); if (!el) continue;
       if (f.t === 'file') v[f.k] = el.files && el.files[0] ? await img(el.files[0], f.w || 500) : null;
+      else if (f.t === 'multi') v[f.k] = (el._list || []).slice();
       else if (f.t === 'bimg') v[f.k] = el._data || null;
       else if (f.t === 'number') v[f.k] = el.value === '' ? null : Number(el.value);
       else v[f.k] = el.value.trim();
@@ -1491,8 +1568,8 @@ function prodForm(id) {
     { k: 'cid', l: 'القسم', t: 'select', v: f.category_id, o: DB.cats.map(c => [c.id, c.name]) },
     { k: 'stock', l: 'الكمية المتاحة بالمخزون (اتركها فارغة لو غير محدودة)', t: 'number', v: f.stock == null ? '' : f.stock },
     { k: 'icon', l: 'رمز تعبيري بديل للصورة', v: f.icon || '' },
-    { k: 'url', l: 'رابط صورة المنتج (اختياري)', v: f.image_url && f.image_url.slice(0, 4) === 'http' ? f.image_url : '' },
-    { k: 'img', l: 'أو ارفع صورة من جهازك', t: 'file' },
+    { k: 'imgs', l: 'صور المنتج (من معرض الموبايل)', t: 'multi', v: mediaOf(f).map(x => x.src), max: 6 },
+    { k: 'url', l: 'أو الصق رابط صورة (اختياري)', v: '' },
     { k: 'desc', l: 'الوصف', t: 'area', v: f.description || '' },
     { k: 'pct', l: 'خصم العرض % (اتركه فارغًا بدون عرض)', t: 'number', v: f.offer_pct == null ? '' : f.offer_pct },
     { k: 'oend', l: 'ينتهي العرض في', t: 'date', v: f.offer_end ? String(f.offer_end).slice(0, 10) : '' }
@@ -1506,8 +1583,16 @@ function prodForm(id) {
       offer_pct: v.pct === null || v.pct === '' ? null : Math.round(v.pct),
       offer_end: v.oend ? new Date(v.oend + 'T23:59:59').toISOString() : null
     };
-    if (v.img) { const up = await storeImage(v.img, sid); row.image_url = up || v.img; }
-    else if (v.url) row.image_url = v.url;
+    const src = (v.imgs || []).slice();
+    if (v.url && src.indexOf(v.url) < 0) src.push(v.url);
+    if (src.some(x => String(x).slice(0, 5) === 'data:')) { const b = $('fbtn'); if (b) b.textContent = 'جاري رفع الصور...'; }
+    const imgs = [];
+    for (const it of src) {
+      if (String(it).slice(0, 5) === 'data:') { const up = await storeImage(it, sid, 'prod'); imgs.push(up || it); }
+      else if (it) imgs.push(it);
+    }
+    row.image_url = imgs[0] || null;
+    row.media = imgs.slice(1);
     const c = client();
     const r = id ? await api(c.from('products').update(row).eq('id', id)) : await api(c.from('products').insert(row));
     if (r.err) return 'تعذر الحفظ: ' + arErr(r.err);
