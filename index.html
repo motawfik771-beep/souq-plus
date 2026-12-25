@@ -1341,9 +1341,7 @@ function reelsInit() {
       const v = e.target;
       if (e.intersectionRatio > 0.6) {
         if (!v.getAttribute('src')) v.src = v.dataset.src || '';
-        v.muted = !window._reelSound; const q = v.play(); if (q && q.catch) q.catch(() => {});
-        const sb = v.closest('.rslide') && v.closest('.rslide').querySelector('.rson');
-        if (sb) sb.textContent = v.muted ? '🔇 شغّل الصوت' : '🔊 كتم الصوت';
+        reelPlay(v);
       } else { try { v.pause(); } catch (e2) {} }
     });
   }, { root: feed, threshold: [0, 0.6] });
@@ -1354,10 +1352,27 @@ function openReel(id) {
   go('reels');
   setTimeout(() => { const el = document.querySelector('.rslide[data-pid="' + id + '"]'); if (el) { try { el.scrollIntoView({ block: 'start' }); } catch (e) {} } }, 80);
 }
+function reelPlay(v) {
+  const sl = v.closest('.rslide');
+  const btn = sl && sl.querySelector('.rson');
+  const setBtn = m => { if (btn) btn.textContent = m ? '🔇 شغّل الصوت' : '🔊 كتم الصوت'; };
+  v.muted = false;
+  setBtn(false);
+  const p = v.play();
+  if (p && p.catch) {
+    p.catch(err => {
+      const nm = (err && (err.name || err.message)) || '';
+      if (/NotAllowed|play\(\) failed|autoplay/i.test(String(nm))) {
+        v.muted = true;
+        setBtn(true);
+        const q = v.play(); if (q && q.catch) q.catch(() => {});
+      }
+    });
+  }
+}
 function reelSound(btn) {
   const v = btn.closest('.rslide').querySelector('video'); if (!v) return;
   v.muted = !v.muted;
-  window._reelSound = !v.muted;
   btn.textContent = v.muted ? '🔇 شغّل الصوت' : '🔊 كتم الصوت';
   const q = v.play(); if (q && q.catch) q.catch(() => {});
 }
