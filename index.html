@@ -1190,15 +1190,17 @@ const pmedia = p => mediaOf(p).length ? mwHtml(p) : `<div class="pm" onclick="pr
 /* ---------- لون النص حسب سطوع الجزء السفلي من الصورة ---------- */
 const TONE = new Map();
 const _lin = v => v <= 0.03928 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4);
-function toneOf(src) {
-  if (TONE.has(src)) return Promise.resolve(TONE.get(src));
+function toneOf(src, ia) {
+  ia = ia || (390 / 340);
+  const key = src + '|' + ia.toFixed(3);
+  if (TONE.has(key)) return Promise.resolve(TONE.get(key));
   return new Promise(res => {
     const im = new Image();
     im.crossOrigin = 'anonymous';
-    const done = v => { TONE.set(src, v); res(v); };
+    const done = v => { TONE.set(key, v); res(v); };
     im.onload = () => {
       try {
-        const W = 390, H = 340, ia = W / H, na = im.naturalWidth / im.naturalHeight;
+        const na = im.naturalWidth / im.naturalHeight;
         let sw, sh, sx, sy;
         if (na > ia) { sh = im.naturalHeight; sw = sh * ia; sx = (im.naturalWidth - sw) / 2; sy = 0; }
         else { sw = im.naturalWidth; sh = sw / ia; sx = 0; sy = (im.naturalHeight - sh) / 2; }
@@ -1221,7 +1223,9 @@ function toneCard(card) {
     const im = card.querySelector('.pgal .pimg.on') || card.querySelector('.phero .pimg') || card.querySelector('img');
     if (!im) return;
     const src = im.getAttribute('src'); if (!src) return;
-    toneOf(src).then(L => { try { if (L == null) card.classList.remove('lt'); else card.classList.toggle('lt', L > 0.21); } catch (e) {} })
+    let ia = 390 / 340;
+    try { if (card.classList && card.classList.contains('rcard')) { const r = card.getBoundingClientRect(); if (r.width && r.height) ia = r.width / r.height; } } catch (e) {}
+    toneOf(src, ia).then(L => { try { if (L == null) card.classList.remove('lt'); else card.classList.toggle('lt', L > 0.21); } catch (e) {} })
       .catch(() => { try { card.classList.remove('lt'); } catch (e) {} });
   } catch (e) { try { card.classList.remove('lt'); } catch (e2) {} }
 }
