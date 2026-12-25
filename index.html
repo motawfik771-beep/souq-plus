@@ -1168,7 +1168,9 @@ function priceHtml(p) {
 function mediaOf(p) {
   const L = [];
   if (p.image_url) L.push({ t: 'i', src: p.image_url });
-  (Array.isArray(p.media) ? p.media : []).forEach(x => {
+  (Array.isArray(p.media) ? p.media : []).forEach(x0 => {
+    let x = x0;
+    if (typeof x === 'string' && x.charAt(0) === '{') { try { const j = JSON.parse(x); if (j && (j.src || j.url)) x = j; } catch (e) {} }
     const o = typeof x === 'string' ? { t: 'i', src: x } : ((x && (x.src || x.url)) ? { t: (x.t === 'v' ? 'v' : 'i'), src: x.src || x.url } : null);
     if (o && o.src && !L.some(y => y.src === o.src)) L.push(o);
   });
