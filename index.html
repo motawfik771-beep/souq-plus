@@ -252,9 +252,10 @@ a.post{display:block;color:inherit;text-decoration:none;-webkit-tap-highlight-co
 .pbar{position:sticky;top:env(safe-area-inset-top,0px);z-index:4;display:flex;align-items:center;gap:10px;padding:8px 0 10px;background:var(--bg);border-bottom:1px solid var(--line);margin-bottom:10px}
 .pbar .btn{flex:none}
 .pbar .pt{font-family:Cairo;font-weight:700;font-size:14px;color:var(--mut);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.pgall{height:420px;cursor:default;border-radius:14px;overflow:hidden;background:#0b1620;margin-bottom:8px}
-.pgall .pimg{object-fit:contain}
-.pgall .pnb{width:36px;height:36px;font-size:18px}
+.phero.pgm{background:var(--bg);cursor:default;border-radius:0;overflow:hidden;height:auto;aspect-ratio:4/3;max-height:70vh;max-height:70dvh;margin:0 -14px 12px;width:calc(100% + 28px)}
+.phero.pgm .pimg{object-fit:cover;object-position:center}
+.phero.pgm .pnb{width:36px;height:36px;font-size:18px}
+.phero.pgm .pdots{top:auto;bottom:14px}
 /* ===== قراية النص على الصور + ترتيب معلومات الكارت ===== */
 .pcur{font-size:12.5px;font-weight:700;opacity:.97;text-shadow:none}
 .ppr s{font-size:12px;opacity:.75;font-weight:400;text-shadow:none}
@@ -904,6 +905,7 @@ function render() {
   const add = $('addstore'); if (add) add.style.display = DB.me ? 'none' : '';
   updNav(); tick(); hPush();
   try { toneInit(); } catch (e) {}
+  try { pmInit(); } catch (e) {}
 }
 function loginPrompt() {
   return `<div class="empty">سجّل الدخول لعرض لوحة التحكم.<br><br><button class="btn" onclick="loginForm()">دخول</button></div>`;
@@ -1328,13 +1330,28 @@ function bumpViews(p) {
 function prodBody(p) {
   const s = sellerOf(p), c = catById(p.category_id), a = avgOf(p), R = ratingsFor(p.id), my = myRating(p.id), wa = String(s.whatsapp || ''), pm = imgsOf(p), rv = reelOf(p), off = offerOn(p);
   const comments = R.filter(r => r.comment).slice().sort((x, y) => new Date(y.created_at) - new Date(x.created_at)).slice(0, 4);
-  const gal = pm.length > 1 ? `<div class="phero pgall">${galHtml(pm)}</div>` : (pm.length ? `<div class="big"><img src="${esc(pm[0].src)}" alt=""></div>` : `<div class="big">${esc(p.icon || '📦')}</div>`);
+  const gal = pm.length > 1 ? `<div class="phero pgm">${galHtml(pm)}</div>` : (pm.length ? `<div class="phero pgm"><img class="pimg on" src="${esc(pm[0].src)}" alt="" fetchpriority="high"></div>` : `<div class="big">${esc(p.icon || '📦')}</div>`);
   return gal + (rv ? `<div class="rvid"><video src="${esc(rv)}" poster="${esc(pm.length ? pm[0].src : '')}" controls playsinline preload="none"></video></div>` : '') + `<h2>${esc(p.name)}</h2><div class="price" style="font-size:20px">${money(effPrice(p))}${off ? ` <s class="mut" style="font-size:14px;font-weight:400">${money(p.price)}</s> <span class="tag off">-${p.offer_pct}%</span>` : ''}</div><p>${esc(p.description || '')}</p><p class="mut">البائع: ${esc(s.store_name || '')} — ${esc(c ? c.name : '')}</p>
 <div class="acts" style="flex-direction:column"><button class="btn" onclick="buy('${p.id}')">🛍️ اشتري الآن من سوق بلس</button>
 <a class="btn y" target="_blank" rel="noopener" href="https://wa.me/${esc(wa)}?text=${encodeURIComponent('مرحبًا، أريد الاستفسار عن: ' + p.name)}">💬 تواصل مع البائع واتساب</a>
 <a class="btn o" href="tel:${esc(wa)}">📞 اتصل بالبائع: ${esc(wa)}</a></div>
 <div style="border-top:1px solid var(--line);margin-top:14px;padding-top:10px"><p class="mut">📍 ${esc(s.governorate || '')} - ${esc(s.center || '')} · 👁 ${p.views || 0} مشاهدة · 🛍️ ${salesOf(p)} مبيعات</p><div>⭐ ${a ? a.toFixed(1) : '—'} <span class="mut">(${R.length} تقييم)</span></div>${my ? '<p class="mut">شكرًا لتقييمك</p>' : `<div style="margin-top:6px">قيّم المنتج: ${[1, 2, 3, 4, 5].map(i => `<button class="btn s o" onclick="rateIt('${p.id}',${i})">${i}★</button>`).join(' ')}</div>`}</div>` +
     (comments.length ? `<div style="margin-top:10px"><b>تعليقات المشترين</b>${comments.map(r => `<div class="card" style="margin:6px 0;padding:8px 10px"><span style="color:var(--y)">${'★'.repeat(r.stars)}</span> <b>${esc(ago(r.created_at))}</b><div>${esc(r.comment)}</div></div>`).join('')}</div>` : '');
+}
+function pmRatio(im) {
+  try {
+    const c = im.closest('.pgm'); if (!c || c.__ar) return;
+    const w = im.naturalWidth, h = im.naturalHeight; if (!w || !h) return;
+    c.__ar = 1; c.style.aspectRatio = w + ' / ' + h;
+  } catch (e) {}
+}
+function pmInit() {
+  try {
+    const c = document.querySelector('.pgm'); if (!c) return;
+    const im = c.querySelector('.pimg'); if (!im) return;
+    if (im.complete && im.naturalWidth) pmRatio(im);
+    else im.addEventListener('load', () => pmRatio(im), { once: true });
+  } catch (e) {}
 }
 function prodView() {
   const p = prodById(S.pid);
