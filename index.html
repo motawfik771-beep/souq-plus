@@ -149,6 +149,41 @@ body{padding-bottom:calc(84px + env(safe-area-inset-bottom,0px));overflow-x:hidd
 .ipv{margin-top:8px;border:1px solid var(--line);border-radius:10px;overflow:hidden;background:var(--bg)}
 .ipv img{display:block;width:100%;height:auto;max-height:260px;object-fit:contain;background:#0d3b3b}
 .ipv span{display:block;padding:6px 10px;font-size:13px;color:var(--mut)}
+
+/* ===== كارت المنتج: تصميم «عمق وزجاج» (الحي) ===== */
+.post.g{background:#13222e;border:0;border-radius:22px;overflow:hidden;box-shadow:0 14px 34px rgba(9,20,28,.28);position:relative}
+.phero{position:relative;height:300px;background:#0f1c26;cursor:pointer}
+.phero .pimg{width:100%;height:100%;object-fit:cover;display:block}
+.pico{height:100%;display:flex;align-items:center;justify-content:center;font-size:96px;background:linear-gradient(140deg,#16303c,#0f1c26)}
+.psc{position:absolute;inset:0;background:linear-gradient(180deg,rgba(6,14,20,.22) 0%,rgba(6,14,20,.04) 30%,rgba(6,14,20,.72) 74%,rgba(6,14,20,.95) 100%)}
+.pchip{position:absolute;top:12px;right:12px;left:12px;display:flex;align-items:center;gap:8px;background:rgba(255,255,255,.14);border:1px solid rgba(255,255,255,.3);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);border-radius:999px;padding:6px 10px;color:#fff}
+.pchip .pav{width:26px;height:26px;border-radius:50%;background:#fff;color:#0E1A24;display:flex;align-items:center;justify-content:center;font-family:Cairo;font-weight:800;font-size:12px;flex:none;font-style:normal;overflow:hidden}
+.pchip .pav img{width:100%;height:100%;object-fit:cover}
+.pchip b{font-family:Cairo;font-size:13.5px;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:54%}
+.pvf{color:#7fd4ff;font-size:12px;flex:none}
+.ploc{margin-inline-start:auto;font-size:11.5px;opacity:.9;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.pheart{position:absolute;top:56px;right:14px;width:36px;height:36px;border-radius:50%;background:rgba(255,255,255,.16);border:1px solid rgba(255,255,255,.3);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);color:#fff;font-size:16px;line-height:1;display:flex;align-items:center;justify-content:center;cursor:pointer;padding:0}
+.pheart.on{background:#fff;color:#e11d48;border-color:#fff}
+.pov{position:absolute;left:14px;right:14px;bottom:12px;color:#fff}
+.pov h3{font-family:Cairo;font-size:19px;font-weight:800;line-height:1.4;text-shadow:0 2px 12px rgba(0,0,0,.55);display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.pdesc{margin-top:3px;font-size:12.5px;color:rgba(255,255,255,.82);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ppr{margin-top:6px;display:flex;align-items:baseline;gap:8px;flex-wrap:wrap}
+.ppr b{font-family:Cairo;font-size:24px;font-weight:900;text-shadow:0 2px 14px rgba(0,0,0,.5)}
+.ppr s{font-size:13px;opacity:.7}
+.poff{background:#FF8A1F;color:#14213D;font-family:Cairo;font-weight:900;font-size:11.5px;padding:2px 8px;border-radius:999px}
+.pfoot{display:flex;align-items:center;gap:9px;padding:11px 14px;color:#dfe8f0;font-size:12.5px;border-top:1px solid rgba(255,255,255,.07);overflow:hidden}
+.pfoot .prb{background:none;border:0;color:#fff;font:inherit;font-weight:700;padding:0;cursor:pointer;display:inline-flex;gap:4px;align-items:center;flex:none}
+.pfoot .prb small{color:#9fb3c8;font-weight:400}
+.pmeta{display:inline-flex;align-items:center;gap:4px;color:#c9d4de;flex:none}
+.pfoot .psb{border-radius:999px;padding:3px 9px;font-family:Cairo;font-weight:700;font-size:11.5px;flex:none}
+.pfoot .psb.low{background:rgba(255,120,100,.18);color:#ff9d8a}
+.pfoot .psb.ok{background:rgba(90,220,160,.15);color:#7ce0b0}
+.pfoot .psb.out{background:rgba(255,255,255,.12);color:#c9d4de}
+.pgo{margin-inline-start:auto;background:#fff;color:#0E1A24;border-radius:999px;padding:7px 12px;font-family:Cairo;font-weight:800;font-size:12.5px;cursor:pointer;display:inline-flex;align-items:center;gap:4px;white-space:nowrap;flex:none}
+.pact{display:grid;grid-template-columns:repeat(4,1fr);background:#0F1C26}
+.pact button,.pact a{background:none;border:0;padding:12px 4px;text-align:center;cursor:pointer;font-weight:700;color:#8fd6ff;text-decoration:none;font-size:13px;font-family:Tajawal,sans-serif}
+.pact>*+*{border-right:1px solid rgba(255,255,255,.08)}
+@media(min-width:900px){.phero{height:340px}.pov h3{font-size:21px}.ppr b{font-size:26px}}
 </style>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 </head>
@@ -160,7 +195,7 @@ body{padding-bottom:calc(84px + env(safe-area-inset-bottom,0px));overflow-x:hidd
 <main id="app"><div class="empty">جارٍ تحميل البيانات…</div></main>
 <footer><a onclick="info('privacy')">سياسة الخصوصية</a><a onclick="info('terms')">شروط الاستخدام</a><a onclick="info('about')">من نحن</a><a onclick="info('contact')">تواصل معنا</a><span>جميع الحقوق محفوظة 2026</span></footer>
 <div id="dr" onclick="if(event.target==this)drawer(0)"><nav><b style="font-family:Cairo;font-size:18px">القائمة</b>
-<button onclick="drawer(0);go('win')">💼 اربح مع سوق بلس</button><button onclick="drawer(0);go('hist')">🕘 سجل التصفح</button><button onclick="theme()">🌓 الوضع الليلي / النهاري</button><button onclick="toast('اللغة العربية فقط حاليًا')">🌐 اللغة</button><button onclick="drawer(0);accGo()">👤 حسابي</button><button onclick="drawer(0);navGo('cart')">🛒 السلة</button><button id="dDash" style="display:none" onclick="drawer(0);go('dash',DB.me.role==='admin'?'sellers':'home')">📊 لوحتي</button><button id="dOut" style="display:none" onclick="drawer(0);logout()">🚪 خروج</button></nav></div>
+<button onclick="drawer(0);go('win')">💼 اربح مع سوق بلس</button><button onclick="drawer(0);go('hist')">🕘 سجل التصفح</button><button onclick="drawer(0);go('fav')">❤️ المفضلة</button><button onclick="theme()">🌓 الوضع الليلي / النهاري</button><button onclick="toast('اللغة العربية فقط حاليًا')">🌐 اللغة</button><button onclick="drawer(0);accGo()">👤 حسابي</button><button onclick="drawer(0);navGo('cart')">🛒 السلة</button><button id="dDash" style="display:none" onclick="drawer(0);go('dash',DB.me.role==='admin'?'sellers':'home')">📊 لوحتي</button><button id="dOut" style="display:none" onclick="drawer(0);logout()">🚪 خروج</button></nav></div>
 <div id="modal"><div class="box" id="box"></div></div>
 <audio id="chimeAudio" preload="auto" playsinline src="/chime.wav"></audio>
 <div id="toast"></div>
@@ -209,6 +244,15 @@ const S = {
 };
 try { S.cart = JSON.parse(localStorage.getItem('souq_cart') || '[]') || []; } catch (e) { S.cart = []; }
 try { S.hist = JSON.parse(localStorage.getItem('souq_hist') || '[]') || []; } catch (e) { S.hist = []; }
+try { S.fav = JSON.parse(localStorage.getItem('souq_fav') || '[]') || []; } catch (e) { S.fav = []; }
+const saveFav = () => { try { localStorage.setItem('souq_fav', JSON.stringify(S.fav)); } catch (e) {} };
+const isFav = id => (S.fav || []).indexOf(id) >= 0;
+function favT(btn, id) {
+  const i = S.fav.indexOf(id);
+  if (i < 0) { S.fav.unshift(id); S.fav = S.fav.slice(0, 60); btn.classList.add('on'); btn.textContent = '\u2665'; toast('اتحفظ في المفضلة'); }
+  else { S.fav.splice(i, 1); btn.classList.remove('on'); btn.textContent = '\u2661'; toast('اتشال من المفضلة'); }
+  saveFav();
+}
 const saveCart = () => { try { localStorage.setItem('souq_cart', JSON.stringify(S.cart)); } catch (e) {} };
 const saveHist = () => { try { localStorage.setItem('souq_hist', JSON.stringify(S.hist)); } catch (e) {} };
 
@@ -701,6 +745,7 @@ function render() {
     else if (S.v === 'cart') h += cartView();
     else if (S.v === 'win') h += winView();
     else if (S.v === 'hist') h += histView();
+    else if (S.v === 'fav') h += favView();
     else h += home();
   } catch (e) {
     h += `<div class="warn">حدث خطأ أثناء عرض الصفحة: ${esc(e.message || e)}</div>`;
@@ -932,8 +977,11 @@ const pmedia = p => mediaOf(p).length ? mwHtml(p) : `<div class="pm" onclick="pr
 
 function post(p) {
   const s = sellerOf(p), c = catById(p.category_id), a = avgOf(p), n = ratingsFor(p.id).length;
-  const wa = String(s.whatsapp || '');
-  return `<article class="post"><div class="ph" onclick="openStore('${p.seller_id}')" style="cursor:pointer"><i class="av">${logoHtml(s)}</i><div><b>${esc(s.store_name || 'متجر')}</b><div class="mut">📍 ${esc(s.governorate || '')} - ${esc(s.center || '')} · ${esc(c ? c.name : '')}</div></div></div><div class="pt"><b>${esc(p.name)}</b> — ${priceHtml(p)}<p>${esc(p.description || '')}</p></div>${pmedia(p)}<div class="ps"><button class="rb" onclick="rateModal('${p.id}')" aria-label="قيّم المنتج">⭐ ${a ? a.toFixed(1) : '—'} <small>(${n})</small></button><span>👁 ${p.views || 0}</span><span>🛍️ ${salesOf(p)} مبيعات</span></div><div class="pa"><button onclick="buy('${p.id}')">🛍️ اشتري</button><button onclick="addCart('${p.id}')">🛒 للسلة</button><a target="_blank" rel="noopener" href="https://wa.me/${esc(wa)}?text=${encodeURIComponent('أريد الاستفسار عن: ' + p.name)}">💬 واتساب</a><a href="tel:${esc(wa)}">📞 اتصال</a></div></article>`;
+  const wa = String(s.whatsapp || ''), o = offerOn(p), m = mediaOf(p);
+  const hero = m.length ? `<img class="pimg" src="${esc(m[0].src)}" alt="">` : `<div class="pico">${esc(p.icon || '📦')}</div>`;
+  const loc = [s.governorate, s.center].filter(Boolean).join(' - ') + (c ? ' · ' + c.name : '');
+  const stock = p.stock === 0 ? '<span class="psb out">نفد</span>' : (p.stock > 0 && p.stock <= 3 ? `<span class="psb low">متبقي ${p.stock}</span>` : (p.stock == null ? '' : '<span class="psb ok">متوفر</span>'));
+  return `<article class="post g"><div class="phero" onclick="prod('${p.id}')">${hero}<div class="psc"></div><div class="pchip" onclick="event.stopPropagation();openStore('${p.seller_id}')"><i class="pav">${logoHtml(s)}</i><b>${esc(s.store_name || 'متجر')}</b><span class="pvf">✓</span>${loc ? `<span class="ploc">📍 ${esc(loc)}</span>` : ''}</div><button class="pheart${isFav(p.id) ? ' on' : ''}" onclick="event.stopPropagation();favT(this,'${p.id}')" aria-label="حفظ في المفضلة">${isFav(p.id) ? '♥' : '♡'}</button><div class="pov"><h3>${esc(p.name)}</h3>${p.description ? `<div class="pdesc">${esc(p.description)}</div>` : ''}<div class="ppr"><b>${money(effPrice(p))}</b>${o ? `<s>${money(p.price)}</s><span class="poff">-${p.offer_pct}%</span>` : ''}</div></div></div><div class="pfoot"><button class="prb" onclick="rateModal('${p.id}')" aria-label="قيّم المنتج">⭐ ${a ? a.toFixed(1) : '—'} <small>(${n})</small></button><span class="pmeta">👁 ${p.views || 0}</span><span class="pmeta">🛍️ ${salesOf(p)} مبيعات</span>${stock}<span class="pgo" onclick="prod('${p.id}')">التفاصيل ‹</span></div><div class="pact"><button onclick="buy('${p.id}')">🛍️ اشتري</button><button onclick="addCart('${p.id}')">🛒 للسلة</button><a target="_blank" rel="noopener" href="https://wa.me/${esc(wa)}?text=${encodeURIComponent('أريد الاستفسار عن: ' + p.name)}">💬 واتساب</a><a href="tel:${esc(wa)}">📞 اتصال</a></div></article>`;
 }
 function offersStrip() {
   const L = visibleProducts().filter(offerOn).sort((a, b) => b.offer_pct - a.offer_pct);
@@ -1090,6 +1138,10 @@ function winView() {
 function histView() {
   const l = S.hist.map(i => visibleProducts().find(p => p.id === i)).filter(Boolean);
   return `<h2 style="margin-bottom:10px">سجل التصفح</h2>` + (l.length ? `<div class="grid">${l.map(p => `<div class="pc" onclick="prod('${p.id}')"><div class="pi">${p.image_url ? `<img src="${esc(p.image_url)}" alt="">` : esc(p.icon || '📦')}</div><div class="t"><b>${esc(p.name)}</b><span class="price">${money(effPrice(p))}</span><div class="mut">${esc(sellerOf(p).store_name || '')}</div></div></div>`).join('')}</div>` : '<div class="empty">لم تتصفح أي منتج بعد.</div>');
+}
+function favView() {
+  const l = (S.fav || []).map(i => visibleProducts().find(p => p.id === i)).filter(Boolean);
+  return `<h2 style="margin-bottom:10px">المفضلة</h2>` + (l.length ? `<div class="grid">${l.map(p => `<div class="pc" onclick="prod('${p.id}')"><div class="pi">${p.image_url ? `<img src="${esc(p.image_url)}" alt="">` : esc(p.icon || '📦')}</div><div class="t"><b>${esc(p.name)}</b><span class="price">${money(effPrice(p))}</span><div class="mut">${esc(sellerOf(p).store_name || '')}</div></div></div>`).join('')}</div>` : '<div class="empty">مفيش منتجات في المفضلة لحد الآن.</div>');
 }
 function updNav() {
   const a = S.v === 'cats' ? 'cats' : S.v === 'cart' ? 'cart' : S.v === 'home' ? 'home' : '';
