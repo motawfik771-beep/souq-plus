@@ -1488,7 +1488,7 @@ function pmInit() {
 function prodView() {
   const p = prodById(S.pid);
   if (!p) return `<div class="empty">المنتج غير موجود أو اتحذف.<div style="margin-top:10px"><button class="btn" onclick="go('home')">رجوع للقائمة</button></div></div>`;
-  return `<div class="pwrap"><div class="pbar"><button class="btn o s" onclick="backFromProd()">‹ رجوع</button><span class="pt">${esc(p.name)}</span></div>${prodBody(p)}</div>`;
+  return `<div class="pwrap"><div class="pbar"><button class="btn o s" onclick="backFromProd()" aria-label="رجوع" title="رجوع">‹</button></div>${prodBody(p)}</div>`;
 }
 function backFromProd() {
   try { if (window.__prodBackOk) { history.back(); return; } } catch (e) {}
