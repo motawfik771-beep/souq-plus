@@ -1548,6 +1548,7 @@ function relSec(p) {
 const folRows = () => (DB.follows || []);
 const isFollowing = sid => folRows().some(f => String(f.seller_id) === String(sid));
 const folCount = sid => { const n = +((DB.folCounts || {})[String(sid)] || 0); return n; };
+const folWord = n => n === 1 ? 'متابع' : n === 2 ? 'متابعان' : (n >= 3 && n <= 10) ? 'متابعين' : 'متابع';
 function folNew() {
   try {
     const seen = +(localStorage.getItem('souq_fol_seen') || 0);
@@ -1582,7 +1583,7 @@ function merchantCard(p) {
     `<div class="mcst"><div><b>${rs.length ? avg.toFixed(1) : '—'}</b><span>تقييم المتجر${rs.length ? ' (' + numAr(rs.length) + ')' : ''}</span></div>` +
     `<div><b>${numAr(views)}</b><span>مشاهدة</span></div>` +
     `<div><b>${numAr(prods.length)}</b><span>منتج</span></div>` +
-    (DB.folCntMissing ? '' : `<div><b>${numAr(folCount(s.id))}</b><span>متابع</span></div>`) + `</div>` +
+    (DB.folCntMissing ? '' : (() => { const fn = folCount(s.id); return `<div><b>${numAr(fn)}</b><span>${folWord(fn)}</span></div>`; })()) + `</div>` +
     `<div class="mcln">${wa ? `<a href="tel:${esc(wa)}">📞 ${esc(wa)}</a><i class="mcdt"></i><a target="_blank" rel="noopener" href="https://wa.me/${esc(wa)}">💬 واتساب</a><i class="mcdt"></i>` : ''}${DB.folMissing ? '' : `<button class="mcf${isFollowing(s.id) ? ' on' : ''}" onclick="toggleFollow('${esc(s.id)}')">${isFollowing(s.id) ? '✓ بتتابع' : '＋ تابع'}</button>`}</div>` +
     `</div>`;
 }
