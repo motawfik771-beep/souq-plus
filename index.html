@@ -1069,18 +1069,19 @@ const sAvg = s => {
   const r = DB.ratings.filter(x => ids.includes(x.product_id));
   return r.length ? r.reduce((a, b) => a + (b.stars || 0), 0) / r.length : 0;
 };
-const M = { p: { sales: salesOf, views: p => p.views || 0, rate: avgOf }, s: { sales: sSales, views: sViews, rate: sAvg } };
+const tsOf = x => { const t = Date.parse((x && (x.created_at || x.createdAt)) || ''); return isNaN(t) ? 0 : t; };
+const M = { p: { new: tsOf, sales: salesOf, views: p => p.views || 0, rate: avgOf }, s: { new: tsOf, sales: sSales, views: sViews, rate: sAvg } };
 const sortBy = (l, k, t) => (k && M[t][k]) ? l.slice().sort((a, b) => M[t][k](b) - M[t][k](a)) : l;
 function visibleProducts() {
   const f = F();
   const fl = folRows().map(x => String(x.seller_id));
   const l = DB.products.filter(p => isLive(sellerById(p.seller_id)) && matchGeo(sellerOf(p), f) && (!f.fol || fl.indexOf(String(p.seller_id)) >= 0));
-  return sortBy(l, f.s, 'p');
+  return sortBy(l, f.s || 'new', 'p');
 }
 function visibleStores() {
   const f = F();
   const l = DB.sellers.filter(isLive).filter(s => matchGeo(s, f));
-  return sortBy(l, f.s, 's');
+  return sortBy(l, f.s || 'new', 's');
 }
 
 /* شريط الإعلانات: كاروسيل أفقي — يقرأ من جدول banners، ولو الجدول فاضي يعرض شريحة افتراضية واحدة */
@@ -1241,7 +1242,7 @@ function fbar() {
     : `<select aria-label="القسم" onchange="setF('cat',this.value)"><option value="">كل الأقسام</option>${DB.cats.map(c => `<option value="${c.id}" ${f.cat === c.id ? 'selected' : ''}>${esc(c.icon || '')} ${esc(c.name)}</option>`).join('')}</select>`;
   const folN = folNew().length;
   const folChip = (fmode() === 'products' && !DB.folMissing) ? `<button class="chip${f.fol ? ' on' : ''}" onclick="setF('fol',${f.fol ? 'false' : 'true'})">⭐ أتابعهم${folN ? ' (' + numAr(folN) + ')' : ''}</button>` : '';
-  return `<div class="fb p4">${folChip}${catSel}<select aria-label="المحافظة" onchange="setF('g',this.value)"><option value="">كل المحافظات</option>${Object.keys(GEO).map(g => `<option ${f.g === g ? 'selected' : ''}>${g}</option>`).join('')}</select><select aria-label="المركز" onchange="setF('c',this.value)" ${f.g ? '' : 'disabled'}><option value="">كل المراكز</option>${cs.map(c => `<option ${f.c === c ? 'selected' : ''}>${c}</option>`).join('')}</select><select aria-label="الترتيب" onchange="setF('s',this.value)">${[['', 'الترتيب الافتراضي'], ['sales', 'الأكثر مبيعًا'], ['views', 'الأكثر مشاهدة'], ['rate', 'الأعلى تقييمًا']].map(o => `<option value="${o[0]}" ${(f.s || '') === o[0] ? 'selected' : ''}>${o[1]}</option>`).join('')}</select></div>`;
+  return `<div class="fb p4">${folChip}${catSel}<select aria-label="المحافظة" onchange="setF('g',this.value)"><option value="">كل المحافظات</option>${Object.keys(GEO).map(g => `<option ${f.g === g ? 'selected' : ''}>${g}</option>`).join('')}</select><select aria-label="المركز" onchange="setF('c',this.value)" ${f.g ? '' : 'disabled'}><option value="">كل المراكز</option>${cs.map(c => `<option ${f.c === c ? 'selected' : ''}>${c}</option>`).join('')}</select><select aria-label="الترتيب" onchange="setF('s',this.value)">${[['new', 'الأحدث'], ['sales', 'الأكثر مبيعًا'], ['views', 'الأكثر مشاهدة'], ['rate', 'الأعلى تقييمًا']].map(o => `<option value="${o[0]}" ${(f.s || 'new') === o[0] ? 'selected' : ''}>${o[1]}</option>`).join('')}</select></div>`;
 }
 function setF(k, v) { const f = S.f[fmode()]; f[k] = v; if (k === 'g') f.c = ''; if (k === 'fol' && v) markFolSeen(); render(); }
 
