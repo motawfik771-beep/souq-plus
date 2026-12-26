@@ -256,7 +256,10 @@ a.post{display:block;color:inherit;text-decoration:none;-webkit-tap-highlight-co
 .pbar{position:sticky;top:env(safe-area-inset-top,0px);z-index:4;display:flex;align-items:center;gap:10px;padding:8px 0 10px;background:var(--bg);border-bottom:1px solid var(--line);margin-bottom:10px}
 .pbar .btn{flex:none}
 .pbar .pt{font-family:Cairo;font-weight:700;font-size:14px;color:var(--mut);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.phero.pgm{background:var(--bg);cursor:default;border-radius:0;overflow:hidden;height:auto;aspect-ratio:4/3;max-height:70vh;max-height:70dvh;margin:0 -14px 12px;width:calc(100% + 28px)}
+.pback{position:absolute;top:12px;right:12px;z-index:6;width:38px;height:38px;border-radius:50%;background:rgba(9,20,28,.52);border:1px solid rgba(255,255,255,.34);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);box-shadow:0 4px 14px rgba(0,0,0,.28);color:#fff;font-size:21px;font-weight:700;line-height:1;display:flex;align-items:center;justify-content:center;cursor:pointer;padding:0;-webkit-tap-highlight-color:transparent}
+.pback:active{background:rgba(9,20,28,.78);transform:scale(.94)}
+.pback.st{position:static;background:var(--bg);border:1px solid var(--line);box-shadow:none;color:var(--ink);width:34px;height:34px;font-size:18px}
+.phero.pgm{background:var(--bg);cursor:default;border-radius:0;overflow:hidden;height:auto;aspect-ratio:4/3;max-height:70vh;max-height:70dvh;margin:-14px -14px 12px;width:calc(100% + 28px)}
 .phero.pgm .pimg{object-fit:cover;object-position:center}
 .phero.pgm .pnb{width:36px;height:36px;font-size:18px}
 .phero.pgm .pdots{top:auto;bottom:14px}
@@ -1488,7 +1491,10 @@ function pmInit() {
 function prodView() {
   const p = prodById(S.pid);
   if (!p) return `<div class="empty">المنتج غير موجود أو اتحذف.<div style="margin-top:10px"><button class="btn" onclick="go('home')">رجوع للقائمة</button></div></div>`;
-  return `<div class="pwrap"><div class="pbar"><button class="btn o s" onclick="backFromProd()" aria-label="رجوع" title="رجوع">‹</button></div>${prodBody(p)}</div>`;
+  const bk = `<button class="pback" onclick="backFromProd()" aria-label="رجوع" title="رجوع">‹</button>`;
+  const body = prodBody(p), hero = '<div class="phero pgm">';
+  if (body.indexOf(hero) === 0) return `<div class="pwrap">${hero}${bk}${body.slice(hero.length)}</div>`;
+  return `<div class="pwrap"><div class="pbar">${bk.replace('pback', 'pback st')}</div>${body}</div>`;
 }
 function backFromProd() {
   try { if (window.__prodBackOk) { history.back(); return; } } catch (e) {}
