@@ -939,9 +939,10 @@ const refresh = async () => { await loadAll(); };
 /* ---------- navigation & shell ---------- */
 function go(v, t) {
   S.v = v;
+  S.store = null;
   if (v !== 'prod') S.pid = null;
   if (t !== undefined) S.tab = t;
-  if (v === 'home') { S.q = ''; const q = $('q'); if (q) q.value = ''; }
+  if (v === 'home') { S.q = ''; S.mode = 'products'; const q = $('q'); if (q) q.value = ''; }
   render();
   try { if (v !== 'prod') history.replaceState(history.state, '', location.pathname + location.search); } catch (e) {}
   try { scrollTo(0, 0); } catch (e) {}
