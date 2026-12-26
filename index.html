@@ -476,8 +476,8 @@ const saveHist = () => { try { localStorage.setItem('souq_hist', JSON.stringify(
 
 /* ---------- back button / history-aware navigation ---------- */
 let hSig = '', hRestoring = false;
-const hSnap = () => ({ v: S.v, mode: S.mode, store: S.store, q: S.q, cat: S.cat, f: JSON.parse(JSON.stringify(S.f || {})), pd: S.pd, ps: S.ps, pm: S.pm, mt: S.mt, tab: S.tab, pid: S.pid || null });
-const hSigOf = s => JSON.stringify({ v: s.v, mode: s.mode, store: s.store, cat: s.cat, f: s.f, pd: s.pd, ps: s.ps, pm: s.pm, mt: s.mt, tab: s.tab, q: s.q ? 1 : 0, pid: s.pid || null });
+const hSnap = () => ({ v: S.v, mode: S.mode, store: S.store, q: S.q, cat: S.cat, f: JSON.parse(JSON.stringify(S.f || {})), pd: S.pd, ps: S.ps, pm: S.pm, mt: S.mt, tab: S.tab, st: S.st, pid: S.pid || null });
+const hSigOf = s => JSON.stringify({ v: s.v, mode: s.mode, store: s.store, cat: s.cat, f: s.f, pd: s.pd, ps: s.ps, pm: s.pm, mt: s.mt, tab: s.tab, st: s.st || '', q: s.q ? 1 : 0, pid: s.pid || null });
 function hPush() {
   if (hRestoring) return;
   const s = hSnap(), sig = hSigOf(s);
@@ -494,7 +494,7 @@ function hApply(s) {
   S.v = s.v || 'home'; S.mode = s.mode || 'products'; S.store = s.store || null;
   S.q = s.q || ''; const q = $('q'); if (q) q.value = S.q;
   S.cat = s.cat || 'all'; if (s.f) S.f = s.f;
-  S.pd = s.pd || 30; S.ps = s.ps || 'rev'; S.pm = s.pm || 'rev'; S.mt = s.mt || ''; S.tab = s.tab || '';
+  S.pd = s.pd || 30; S.ps = s.ps || 'rev'; S.pm = s.pm || 'rev'; S.mt = s.mt || ''; S.tab = s.tab || ''; S.st = s.st || 'home';
   S.pid = s.pid || null;
   render();
   try { history.replaceState(history.state, '', (S.v === 'prod' && S.pid) ? '#p-' + S.pid : location.pathname + location.search); } catch (e) {}
@@ -502,8 +502,8 @@ function hApply(s) {
   hRestoring = false;
 }
 window.addEventListener('popstate', e => {
-  const s = e.state;
-  if (!s) return;
+  let s = e.state;
+  if (!s) s = { v: 'home', mode: 'products', cat: 'all', q: '', f: S.f, pd: S.pd, ps: S.ps, pm: S.pm, mt: '', tab: '', st: 'home', pid: null };
   hSig = hSigOf(s);
   try { drawer(0); } catch (err) {}
   close();
@@ -990,6 +990,7 @@ function go(v, t) {
   S.store = null;
   if (v !== 'prod') S.pid = null;
   if (t !== undefined) S.tab = t;
+  if (v === 'dash') { if (t !== undefined) S.st = t; } else S.st = 'home';
   if (v === 'home') { S.q = ''; S.mode = 'products'; const q = $('q'); if (q) q.value = ''; }
   render();
   try { if (v !== 'prod') history.replaceState(history.state, '', location.pathname + location.search); } catch (e) {}
