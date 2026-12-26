@@ -271,7 +271,7 @@ a.post{display:block;color:inherit;text-decoration:none;-webkit-tap-highlight-co
 .mcin b{font-family:Cairo;font-size:15px;font-weight:800;color:var(--ink);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .mcin span{font-size:12px;color:var(--mut);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .mcgo{flex:none;height:32px;padding:0 12px;font-size:12.5px;border-radius:10px}
-.mcst{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin-top:12px;padding-top:12px;border-top:1px solid var(--line)}
+.mcst{display:grid;grid-auto-flow:column;grid-auto-columns:1fr;gap:6px;margin-top:12px;padding-top:12px;border-top:1px solid var(--line)}
 .mcst>div{display:flex;flex-direction:column;align-items:center;gap:2px;text-align:center}
 .mcst b{font-family:Cairo;font-size:16px;font-weight:800;color:var(--g)}
 .mcst span{font-size:11px;color:var(--mut)}
@@ -448,7 +448,7 @@ function open(h) { $('box').innerHTML = h; $('modal').classList.add('on');
 function close() { $('modal').classList.remove('on'); }
 
 /* ---------- state ---------- */
-const DB = { cats: [], plans: [], sellers: [], products: [], orders: [], ratings: [], banners: [], banErr: null, banMissing: false, couriers: [], shipments: [], myCourier: null, rates: [], crMissing: false, shMissing: false, rateMissing: false, me: null, store: null, buyer: null, errs: [] };
+const DB = { cats: [], plans: [], sellers: [], products: [], orders: [], ratings: [], banners: [], folCounts: {}, folCntMissing: false, banErr: null, banMissing: false, couriers: [], shipments: [], myCourier: null, rates: [], crMissing: false, shMissing: false, rateMissing: false, me: null, store: null, buyer: null, errs: [] };
 const S = {
   v: 'home', cat: 'all', q: '', tab: '', st: 'home', mode: 'products', store: null, mt: '', pid: null,
   pd: 30, ps: 'rev', pm: 'rev', f: { products: {}, stores: {} }, cart: [], hist: [], done: []
@@ -843,7 +843,7 @@ const arErr = m => {
 const SNAP_KEY = 'souq_snap_v1';
 function snapSave() {
   try {
-    const o = { t: Date.now(), cats: DB.cats, plans: DB.plans, sellers: DB.sellers, products: DB.products, ratings: DB.ratings, banners: DB.banners };
+    const o = { t: Date.now(), cats: DB.cats, plans: DB.plans, sellers: DB.sellers, products: DB.products, ratings: DB.ratings, banners: DB.banners, folCounts: DB.folCounts, folCntMissing: DB.folCntMissing };
     localStorage.setItem(SNAP_KEY, JSON.stringify(o));
   } catch (e) {}
 }
@@ -855,6 +855,7 @@ function snapLoad() {
     if (Date.now() - (o.t || 0) > 6048e5) return false;
     DB.cats = o.cats || []; DB.plans = o.plans || []; DB.sellers = o.sellers || [];
     DB.products = o.products || []; DB.ratings = o.ratings || []; DB.banners = o.banners || [];
+    DB.folCounts = o.folCounts || {}; DB.folCntMissing = !!o.folCntMissing;
     return true;
   } catch (e) { return false; }
 }
@@ -886,6 +887,14 @@ async function _loadAll() {
   DB.banMissing = !!(banners.err && /does not exist|schema cache|42P01|not find the table/i.test(String(banners.err)));
   [[cats, 'الأقسام'], [plans, 'الباقات'], [sellers, 'المتاجر'], [products, 'المنتجات'], [ratings, 'التقييمات']]
     .forEach(([r, n]) => { if (r.err) DB.errs.push('تعذر قراءة ' + n + ': ' + arErr(r.err)); });
+
+  // عدد متابعين كل متجر (إجمالي) — محتاج دالة seller_follow_counts في قاعدة البيانات
+  try {
+    const fc = await api(c.rpc('seller_follow_counts'));
+    DB.folCounts = {}; DB.folCntMissing = false;
+    if (fc.err) DB.folCntMissing = true;
+    else (fc.data || []).forEach(r => { DB.folCounts[String(r.sid)] = +r.cnt || 0; });
+  } catch (e) { DB.folCounts = {}; DB.folCntMissing = true; }
 
   DB.me = null; DB.store = null; DB.buyer = null; DB.follows = []; DB.folMissing = false;
   let sess = null;
@@ -1538,6 +1547,7 @@ function relSec(p) {
 }
 const folRows = () => (DB.follows || []);
 const isFollowing = sid => folRows().some(f => String(f.seller_id) === String(sid));
+const folCount = sid => { const n = +((DB.folCounts || {})[String(sid)] || 0); return n; };
 function folNew() {
   try {
     const seen = +(localStorage.getItem('souq_fol_seen') || 0);
@@ -1571,7 +1581,8 @@ function merchantCard(p) {
   return `<div class="mcard"><div class="mchd"><span class="mclogo">${logoHtml(s)}</span><div class="mcin"><b>${esc(s.store_name || 'متجر')}</b><span>${esc(sub)}</span></div><button class="btn o mcgo" onclick="openStore('${esc(s.id)}')">المتجر</button></div>` +
     `<div class="mcst"><div><b>${rs.length ? avg.toFixed(1) : '—'}</b><span>تقييم المتجر${rs.length ? ' (' + numAr(rs.length) + ')' : ''}</span></div>` +
     `<div><b>${numAr(views)}</b><span>مشاهدة</span></div>` +
-    `<div><b>${numAr(prods.length)}</b><span>منتج</span></div></div>` +
+    `<div><b>${numAr(prods.length)}</b><span>منتج</span></div>` +
+    (DB.folCntMissing ? '' : `<div><b>${numAr(folCount(s.id))}</b><span>متابع</span></div>`) + `</div>` +
     `<div class="mcln">${wa ? `<a href="tel:${esc(wa)}">📞 ${esc(wa)}</a><i class="mcdt"></i><a target="_blank" rel="noopener" href="https://wa.me/${esc(wa)}">💬 واتساب</a><i class="mcdt"></i>` : ''}${DB.folMissing ? '' : `<button class="mcf${isFollowing(s.id) ? ' on' : ''}" onclick="toggleFollow('${esc(s.id)}')">${isFollowing(s.id) ? '✓ بتتابع' : '＋ تابع'}</button>`}</div>` +
     `</div>`;
 }
