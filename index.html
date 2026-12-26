@@ -263,20 +263,20 @@ a.post{display:block;color:inherit;text-decoration:none;-webkit-tap-highlight-co
 .ptop .pname{flex:1 1 auto;min-width:0;margin:0;font-size:20px;line-height:1.3;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .ptop .prow{flex:none;flex-wrap:nowrap;margin:0}
 .mcard{margin-top:16px;border:1px solid var(--line);border-radius:16px;background:var(--card);padding:12px}
-.mh{display:flex;align-items:center;gap:10px}
-.mav{width:44px;height:44px;border-radius:13px;background:var(--bg);border:1px solid var(--line);display:flex;align-items:center;justify-content:center;overflow:hidden;flex:none;font-family:Cairo;font-weight:800;font-size:18px;color:var(--g)}
-.mav img{width:100%;height:100%;object-fit:cover}
-.mi{flex:1 1 auto;min-width:0;display:flex;flex-direction:column;gap:2px}
-.mi b{font-family:Cairo;font-size:15px;font-weight:800;color:var(--ink);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.mi span{font-size:12px;color:var(--mut);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.mgo{flex:none;height:32px;padding:0 12px;font-size:12.5px;border-radius:10px}
-.ms{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin-top:12px;padding-top:12px;border-top:1px solid var(--line)}
-.ms>div{display:flex;flex-direction:column;align-items:center;gap:2px;text-align:center}
-.ms b{font-family:Cairo;font-size:16px;font-weight:800;color:var(--g)}
-.ms span{font-size:11px;color:var(--mut)}
-.mr{display:flex;align-items:center;justify-content:center;gap:10px;flex-wrap:wrap;margin-top:12px;padding-top:10px;border-top:1px solid var(--line);font-size:13px}
-.mr a{color:var(--g);text-decoration:none;font-weight:700}
-.mdot{width:3px;height:3px;border-radius:50%;background:var(--mut);display:block}
+.mchd{display:flex;align-items:center;gap:10px}
+.mclogo{width:44px;height:44px;border-radius:13px;background:var(--bg);border:1px solid var(--line);display:flex;align-items:center;justify-content:center;overflow:hidden;flex:none;font-family:Cairo;font-weight:800;font-size:18px;color:var(--g)}
+.mclogo img{width:100%;height:100%;object-fit:cover}
+.mcin{flex:1 1 auto;min-width:0;display:flex;flex-direction:column;gap:2px}
+.mcin b{font-family:Cairo;font-size:15px;font-weight:800;color:var(--ink);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.mcin span{font-size:12px;color:var(--mut);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.mcgo{flex:none;height:32px;padding:0 12px;font-size:12.5px;border-radius:10px}
+.mcst{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin-top:12px;padding-top:12px;border-top:1px solid var(--line)}
+.mcst>div{display:flex;flex-direction:column;align-items:center;gap:2px;text-align:center}
+.mcst b{font-family:Cairo;font-size:16px;font-weight:800;color:var(--g)}
+.mcst span{font-size:11px;color:var(--mut)}
+.mcln{display:flex;align-items:center;justify-content:center;gap:10px;flex-wrap:wrap;margin-top:12px;padding-top:10px;border-top:1px solid var(--line);font-size:13px}
+.mcln a{color:var(--g);text-decoration:none;font-weight:700}
+.mcdt{width:3px;height:3px;border-radius:50%;background:var(--mut);display:block}
 .pacts{display:flex;gap:10px;flex-wrap:nowrap;margin-top:14px}
 .pacts .btn{flex:1 1 0;min-width:0;height:48px;display:flex;align-items:center;justify-content:center;gap:5px;font-size:14.5px;padding:0 6px;white-space:nowrap}
 .pmini{flex:none;height:38px;min-width:42px;padding:0 10px;font-size:16px;line-height:1;border-radius:12px}
@@ -1501,11 +1501,11 @@ function merchantCard(p) {
   const loc = [s.governorate, s.center].filter(Boolean).join(' - ');
   const addr = String(s.address || '').trim();
   const sub = addr ? (loc ? loc + ' — ' + addr : addr) : (loc || 'بائع على سوق بلس');
-  return `<div class="mcard"><div class="mh"><span class="mav">${logoHtml(s)}</span><div class="mi"><b>${esc(s.store_name || 'متجر')}</b><span>${esc(sub)}</span></div><button class="btn o mgo" onclick="openStore('${esc(s.id)}')">المتجر</button></div>` +
-    `<div class="ms"><div><b>${rs.length ? avg.toFixed(1) : '—'}</b><span>تقييم المتجر${rs.length ? ' (' + numAr(rs.length) + ')' : ''}</span></div>` +
+  return `<div class="mcard"><div class="mchd"><span class="mclogo">${logoHtml(s)}</span><div class="mcin"><b>${esc(s.store_name || 'متجر')}</b><span>${esc(sub)}</span></div><button class="btn o mcgo" onclick="openStore('${esc(s.id)}')">المتجر</button></div>` +
+    `<div class="mcst"><div><b>${rs.length ? avg.toFixed(1) : '—'}</b><span>تقييم المتجر${rs.length ? ' (' + numAr(rs.length) + ')' : ''}</span></div>` +
     `<div><b>${numAr(views)}</b><span>مشاهدة</span></div>` +
     `<div><b>${numAr(prods.length)}</b><span>منتج</span></div></div>` +
-    (wa ? `<div class="mr"><a href="tel:${esc(wa)}">📞 ${esc(wa)}</a><i class="mdot"></i><a target="_blank" rel="noopener" href="https://wa.me/${esc(wa)}">💬 واتساب</a></div>` : '') +
+    (wa ? `<div class="mcln"><a href="tel:${esc(wa)}">📞 ${esc(wa)}</a><i class="mcdt"></i><a target="_blank" rel="noopener" href="https://wa.me/${esc(wa)}">💬 واتساب</a></div>` : '') +
     `</div>`;
 }
 function prodBody(p) {
