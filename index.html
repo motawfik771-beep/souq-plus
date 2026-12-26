@@ -2212,10 +2212,8 @@ function meView() {
     const hd = `<div class="row"><button class="btn o s" onclick="${tt ? `S.mt='';render()` : `go('home')`}">→</button><h2>${tt === 'info' ? 'معلوماتي' : tt === 'sec' ? 'الأمان والخروج' : 'حسابي'}</h2><span style="width:42px"></span></div>`;
     if (tt === 'info') return hd + `<div class="card"><p><span class="mut">الاسم</span><br><b>${esc(DB.me.name || '')}</b></p><p><span class="mut">البريد الإلكتروني</span><br><b>${esc(DB.me.email || '')}</b></p><p><span class="mut">الموبايل</span><br><b>${esc(DB.me.phone || '—')}</b></p><p><span class="mut">نوع الحساب</span><br><b>${role}</b></p><button class="btn" onclick="editInfo()">✏️ تعديل بياناتي</button></div>`;
     if (tt === 'sec') return hd + `<div class="card"><h3>كلمة المرور</h3><button class="btn" onclick="passForm()">تغيير كلمة المرور</button></div><div class="card"><h3>الجلسة</h3><button class="btn d" onclick="logout()">تسجيل الخروج</button></div>`;
-    const dashTab = DB.me.role === 'admin' ? 'sellers' : 'home';
     return hd + `<div class="row" style="justify-content:flex-start;gap:12px"><div class="lg" style="width:64px;height:64px;font-size:26px">${esc((DB.me.name || '?')[0])}</div><div><b>${esc(DB.me.name || '')}</b><div class="mut">${esc(DB.me.email || '')}</div><span class="tag">${role}</span></div></div>` +
       `<button class="mc" onclick="S.mt='info';render()"><span class="ic">👤</span><b>معلوماتي</b><span class="ch">‹</span></button>` +
-      `<button class="mc" onclick="go('dash','${dashTab}')"><span class="ic">📊</span><b>لوحة التحكم (${DB.me.role === 'admin' ? 'الإدارة' : 'البائع'})</b><span class="ch">‹</span></button>` +
       `<button class="mc" onclick="S.mt='sec';render()"><span class="ic">🛡️</span><b>الأمان والخروج</b><span class="ch">‹</span></button>`;
   }
   const b = DB.buyer || { id: DB.me.id, addresses: [] };
