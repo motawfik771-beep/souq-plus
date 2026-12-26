@@ -455,7 +455,7 @@ function open(h) { $('box').innerHTML = h; $('modal').classList.add('on');
 function close() { $('modal').classList.remove('on'); }
 
 /* ---------- state ---------- */
-const DB = { cats: [], plans: [], sellers: [], products: [], orders: [], ratings: [], banners: [], folCounts: {}, folCntMissing: false, banErr: null, banMissing: false, couriers: [], shipments: [], myCourier: null, rates: [], crMissing: false, shMissing: false, rateMissing: false, me: null, store: null, buyer: null, errs: [] };
+const DB = { cats: [], plans: [], sellers: [], products: [], orders: [], ratings: [], banners: [], folCounts: {}, metaMissing: false, folCntMissing: false, banErr: null, banMissing: false, couriers: [], shipments: [], myCourier: null, rates: [], crMissing: false, shMissing: false, rateMissing: false, me: null, store: null, buyer: null, errs: [] };
 const S = {
   v: 'home', cat: 'all', q: '', tab: '', st: 'home', mode: 'products', store: null, mt: '', pid: null,
   pd: 30, ps: 'rev', pm: 'rev', f: { products: {}, stores: {} }, cart: [], hist: [], done: []
@@ -911,7 +911,8 @@ async function _loadAll() {
 
   if (sess && sess.user) {
     const uid = sess.user.id;
-    const prof = await api(c.from('profiles').select('id,role,name,phone').eq('id', uid));
+    let prof = await api(c.from('profiles').select('id,role,name,phone,birthdate,governorate,country,district,gender').eq('id', uid));
+    if (prof.err) { DB.metaMissing = true; prof = await api(c.from('profiles').select('id,role,name,phone').eq('id', uid)); }
     const row = prof.data[0];
     if (!row) {
       const meta = sess.user.user_metadata || {};
@@ -924,7 +925,7 @@ async function _loadAll() {
         DB.me = { id: uid, email: sess.user.email, role: 'buyer', name: nm || sess.user.email || '' };
       }
     } else {
-      DB.me = { id: uid, email: sess.user.email, role: row.role || 'buyer', name: row.name || '', phone: row.phone || '' };
+      DB.me = { id: uid, email: sess.user.email, role: row.role || 'buyer', name: row.name || '', phone: row.phone || '', birthdate: row.birthdate || '', governorate: row.governorate || '', country: row.country || '', district: row.district || '', gender: row.gender || '' };
     }
     DB.me.metaPhone = (sess.user.user_metadata && sess.user.user_metadata.phone) || '';
     if (DB.me.role === 'buyer' && DB.sellers.some(s => s.id === uid)) DB.me.role = 'seller';
@@ -2107,6 +2108,7 @@ function regForm() {
     { k: 'email', l: 'البريد الإلكتروني', t: 'email', v: '' },
     { k: 'pass', l: 'كلمة المرور (6 أحرف على الأقل)', t: 'password', v: '' },
     { k: 'phone', l: 'رقم الهاتف', t: 'tel', v: '' },
+    ...signupMeta(),
     { k: 'wa', l: 'رقم واتساب بالصيغة الدولية (مثال 201012345678)', t: 'tel', v: '' },
     { k: 'gov', l: 'المحافظة', t: 'select', v: g0, o: Object.keys(GEO).map(x => [x, x]) },
     { k: 'center', l: 'المركز', t: 'select', v: GEO[g0][0], o: GEO[g0].map(x => [x, x]) },
@@ -2135,6 +2137,7 @@ function regForm() {
       return false;
     }
     await api(c.from('profiles').update({ phone: v.phone }).eq('id', user.id));
+    await saveMeta(c, user.id, v);
     await refresh();
     go('dash', 'home');
     setTimeout(() => toast('تم إنشاء الحساب. سيتم تفعيله بعد دفع الاشتراك.'), 80);
@@ -2175,7 +2178,7 @@ function startStore(planId) {
   }, 'متابعة');
 }
 function buyerReg() {
-  form('حساب مشتري جديد', [{ k: 'name', l: 'الاسم', v: '' }, { k: 'email', l: 'البريد الإلكتروني', t: 'email', v: '' }, { k: 'pass', l: 'كلمة المرور (6 أحرف على الأقل)', t: 'password', v: '' }, { k: 'phone', l: 'رقم الموبايل', t: 'tel', v: '' }], async v => {
+  form('حساب مشتري جديد', [{ k: 'name', l: 'الاسم', v: '' }, { k: 'email', l: 'البريد الإلكتروني', t: 'email', v: '' }, { k: 'pass', l: 'كلمة المرور (6 أحرف على الأقل)', t: 'password', v: '' }, { k: 'phone', l: 'رقم الموبايل', t: 'tel', v: '' }, ...signupMeta()], async v => {
     if (!v.name || !v.email || v.pass.length < 6) return 'اكتب الاسم والبريد وكلمة مرور 6 أحرف على الأقل.';
     let c; try { c = client(); } catch (e) { return arErr('lib'); }
     const { data, error } = await c.auth.signUp({ email: v.email, password: v.pass, options: { data: { name: v.name, role: 'buyer' } } });
@@ -2189,6 +2192,7 @@ function buyerReg() {
     }
     await api(c.from('buyers').insert({ id: user.id, addresses: [] }));
     if (v.phone) { await api(c.from('profiles').update({ phone: v.phone }).eq('id', user.id)); try { await c.auth.updateUser({ data: { phone: v.phone } }); } catch (e) {} }
+    await saveMeta(c, user.id, v);
     await refresh();
     go('home');
     setTimeout(() => toast('أهلًا ' + v.name), 80);
@@ -2210,7 +2214,7 @@ function meView() {
     const role = DB.me.role === 'admin' ? 'أدمن' : 'بائع';
     const tt = S.mt || '';
     const hd = `<div class="row"><button class="btn o s" onclick="${tt ? `S.mt='';render()` : `go('home')`}">→</button><h2>${tt === 'info' ? 'معلوماتي' : tt === 'sec' ? 'الأمان والخروج' : 'حسابي'}</h2><span style="width:42px"></span></div>`;
-    if (tt === 'info') return hd + `<div class="card"><p><span class="mut">الاسم</span><br><b>${esc(DB.me.name || '')}</b></p><p><span class="mut">البريد الإلكتروني</span><br><b>${esc(DB.me.email || '')}</b></p><p><span class="mut">الموبايل</span><br><b>${esc(DB.me.phone || '—')}</b></p><p><span class="mut">نوع الحساب</span><br><b>${role}</b></p><button class="btn" onclick="editInfo()">✏️ تعديل بياناتي</button></div>`;
+    if (tt === 'info') return hd + `<div class="card"><p><span class="mut">الاسم</span><br><b>${esc(DB.me.name || '')}</b></p><p><span class="mut">البريد الإلكتروني</span><br><b>${esc(DB.me.email || '')}</b></p><p><span class="mut">الموبايل</span><br><b>${esc(DB.me.phone || '—')}</b></p>${metaRow()}<p><span class="mut">نوع الحساب</span><br><b>${role}</b></p><button class="btn" onclick="editInfo()">✏️ تعديل بياناتي</button></div>`;
     if (tt === 'sec') return hd + `<div class="card"><h3>كلمة المرور</h3><button class="btn" onclick="passForm()">تغيير كلمة المرور</button></div><div class="card"><h3>الجلسة</h3><button class="btn d" onclick="logout()">تسجيل الخروج</button></div>`;
     return hd + `<div class="row" style="justify-content:flex-start;gap:12px"><div class="lg" style="width:64px;height:64px;font-size:26px">${esc((DB.me.name || '?')[0])}</div><div><b>${esc(DB.me.name || '')}</b><div class="mut">${esc(DB.me.email || '')}</div><span class="tag">${role}</span></div></div>` +
       `<button class="mc" onclick="S.mt='info';render()"><span class="ic">👤</span><b>معلوماتي</b><span class="ch">‹</span></button>` +
@@ -2227,7 +2231,7 @@ function meView() {
   if (t === 'ord') return ordView(head);
   if (t === 'info') {
     const myR = DB.ratings.filter(r => r.buyer_id === DB.me.id).length;
-    return head + `<div class="card"><p><span class="mut">الاسم</span><br><b>${esc(DB.me.name || '')}</b></p><p><span class="mut">البريد الإلكتروني</span><br><b>${esc(DB.me.email || '')}</b></p><p><span class="mut">الموبايل</span><br><b>${esc(DB.me.phone || '—')}</b></p><p class="mut">قيّمت ${myR} منتج</p><button class="btn" onclick="editInfo()">✏️ تعديل البيانات</button></div>`;
+    return head + `<div class="card"><p><span class="mut">الاسم</span><br><b>${esc(DB.me.name || '')}</b></p><p><span class="mut">البريد الإلكتروني</span><br><b>${esc(DB.me.email || '')}</b></p><p><span class="mut">الموبايل</span><br><b>${esc(DB.me.phone || '—')}</b></p>${metaRow()}<p class="mut">قيّمت ${myR} منتج</p><button class="btn" onclick="editInfo()">✏️ تعديل البيانات</button></div>`;
   }
   if (t === 'rates') {
     const L = DB.ratings.filter(r => r.buyer_id === DB.me.id).map(r => ({ r, p: prodById(r.product_id) })).filter(x => x.p);
@@ -2250,11 +2254,58 @@ async function saveAddresses(list, msg) {
   setTimeout(() => toast(msg || 'تم الحفظ'), 60);
   return null;
 }
+const META_OPTS = [['', '—'], ['ذكر', 'ذكر'], ['أنثى', 'أنثى']];
+const COUNTRY_OPTS = [['مصر', 'مصر'], ['السعودية', 'السعودية'], ['الإمارات', 'الإمارات'], ['غيرها', 'غيرها']];
+const GOV_OPTS = [['', '—']].concat(EG_GOVS.map(g => [g, g]));
+const signupMeta = () => DB.metaMissing ? [] : [
+  { k: 'birth', l: 'تاريخ الميلاد (اختياري)', t: 'date', v: '' },
+  { k: 'gov', l: 'المحافظة (اختياري)', t: 'select', v: '', o: GOV_OPTS },
+  { k: 'country', l: 'البلد (اختياري)', t: 'select', v: 'مصر', o: COUNTRY_OPTS },
+  { k: 'district', l: 'الحي (اختياري)', v: '' },
+  { k: 'gender', l: 'النوع (اختياري)', t: 'select', v: '', o: META_OPTS }
+];
+const metaFields = () => DB.metaMissing ? [] : [
+  { k: 'birth', l: 'تاريخ الميلاد', t: 'date', v: String((DB.me && DB.me.birthdate) || '').slice(0, 10) },
+  { k: 'gov', l: 'المحافظة', t: 'select', v: (DB.me && DB.me.governorate) || '', o: GOV_OPTS },
+  { k: 'country', l: 'البلد', t: 'select', v: (DB.me && DB.me.country) || 'مصر', o: COUNTRY_OPTS },
+  { k: 'district', l: 'الحي', v: (DB.me && DB.me.district) || '' },
+  { k: 'gender', l: 'النوع', t: 'select', v: (DB.me && DB.me.gender) || '', o: META_OPTS }
+];
+const metaRow = () => {
+  if (DB.metaMissing || !DB.me) return '';
+  const b = String(DB.me.birthdate || '').slice(0, 10);
+  return (b ? `<p><span class="mut">تاريخ الميلاد</span><br><b dir="ltr">${esc(b)}</b></p>` : '') +
+    (DB.me.governorate ? `<p><span class="mut">المحافظة</span><br><b>${esc(DB.me.governorate)}</b></p>` : '') +
+    (DB.me.country ? `<p><span class="mut">البلد</span><br><b>${esc(DB.me.country)}</b></p>` : '') +
+    (DB.me.district ? `<p><span class="mut">الحي</span><br><b>${esc(DB.me.district)}</b></p>` : '') +
+    (DB.me.gender ? `<p><span class="mut">النوع</span><br><b>${esc(DB.me.gender)}</b></p>` : '');
+};
+async function saveMeta(c, uid, v) {
+  if (DB.metaMissing) return;
+  const row = {};
+  if (v.birth) row.birthdate = v.birth;
+  if (v.gov) row.governorate = v.gov;
+  if (v.country) row.country = v.country;
+  if (v.district) row.district = v.district;
+  if (v.gender) row.gender = v.gender;
+  if (!Object.keys(row).length) return;
+  const r = await api(c.from('profiles').update(row).eq('id', uid));
+  if (r.err && /column|schema cache|PGRST204/i.test(String(r.err))) DB.metaMissing = true;
+}
 function editInfo() {
-  form('تعديل البيانات', [{ k: 'name', l: 'الاسم', v: DB.me.name || '' }, { k: 'phone', l: 'الموبايل', t: 'tel', v: DB.me.phone || '' }], async v => {
+  form('تعديل البيانات', [{ k: 'name', l: 'الاسم', v: DB.me.name || '' }, { k: 'phone', l: 'الموبايل', t: 'tel', v: DB.me.phone || '' }].concat(metaFields()), async v => {
     if (!v.name) return 'الاسم مطلوب.';
-    const r = await api(client().from('profiles').update({ name: v.name, phone: v.phone }).eq('id', DB.me.id));
+    const c = client();
+    const row = { name: v.name, phone: v.phone };
+    if (!DB.metaMissing) { if (v.birth) row.birthdate = v.birth; row.governorate = v.gov || null; row.country = v.country || null; row.district = v.district || null; row.gender = v.gender || null; }
+    let r = await api(c.from('profiles').update(row).eq('id', DB.me.id));
+    if (r.err && /column|schema cache|PGRST204/i.test(String(r.err))) {
+      DB.metaMissing = true;
+      r = await api(c.from('profiles').update({ name: v.name, phone: v.phone }).eq('id', DB.me.id));
+    }
     if (r.err) return 'تعذر الحفظ: ' + arErr(r.err);
+    DB.me.name = v.name; DB.me.phone = v.phone;
+    if (!DB.metaMissing) { DB.me.birthdate = v.birth || ''; DB.me.governorate = v.gov || ''; DB.me.country = v.country || ''; DB.me.district = v.district || ''; DB.me.gender = v.gender || ''; }
     setTimeout(() => toast('تم حفظ البيانات'), 60);
   });
 }
