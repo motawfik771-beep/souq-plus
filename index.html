@@ -2255,19 +2255,18 @@ async function saveAddresses(list, msg) {
   return null;
 }
 const META_OPTS = [['', '—'], ['ذكر', 'ذكر'], ['أنثى', 'أنثى']];
-const COUNTRY_OPTS = [['مصر', 'مصر'], ['السعودية', 'السعودية'], ['الإمارات', 'الإمارات'], ['غيرها', 'غيرها']];
 const GOV_OPTS = [['', '—']].concat(EG_GOVS.map(g => [g, g]));
 const signupMeta = () => DB.metaMissing ? [] : [
   { k: 'mbirth', l: 'تاريخ الميلاد (اختياري)', t: 'date', v: '' },
   { k: 'mgov', l: 'المحافظة (اختياري)', t: 'select', v: '', o: GOV_OPTS },
-  { k: 'mcountry', l: 'البلد (اختياري)', t: 'select', v: 'مصر', o: COUNTRY_OPTS },
+  { k: 'mcountry', l: 'المركز (اختياري)', v: '' },
   { k: 'mdistrict', l: 'الحي (اختياري)', v: '' },
   { k: 'mgender', l: 'النوع (اختياري)', t: 'select', v: '', o: META_OPTS }
 ];
 const metaFields = () => DB.metaMissing ? [] : [
   { k: 'mbirth', l: 'تاريخ الميلاد', t: 'date', v: String((DB.me && DB.me.birthdate) || '').slice(0, 10) },
   { k: 'mgov', l: 'المحافظة', t: 'select', v: (DB.me && DB.me.governorate) || '', o: GOV_OPTS },
-  { k: 'mcountry', l: 'البلد', t: 'select', v: (DB.me && DB.me.country) || 'مصر', o: COUNTRY_OPTS },
+  { k: 'mcountry', l: 'المركز', v: (DB.me && DB.me.country) || '' },
   { k: 'mdistrict', l: 'الحي', v: (DB.me && DB.me.district) || '' },
   { k: 'mgender', l: 'النوع', t: 'select', v: (DB.me && DB.me.gender) || '', o: META_OPTS }
 ];
@@ -2276,7 +2275,7 @@ const metaRow = () => {
   const b = String(DB.me.birthdate || '').slice(0, 10);
   return (b ? `<p><span class="mut">تاريخ الميلاد</span><br><b dir="ltr">${esc(b)}</b></p>` : '') +
     (DB.me.governorate ? `<p><span class="mut">المحافظة</span><br><b>${esc(DB.me.governorate)}</b></p>` : '') +
-    (DB.me.country ? `<p><span class="mut">البلد</span><br><b>${esc(DB.me.country)}</b></p>` : '') +
+    (DB.me.country ? `<p><span class="mut">المركز</span><br><b>${esc(DB.me.country)}</b></p>` : '') +
     (DB.me.district ? `<p><span class="mut">الحي</span><br><b>${esc(DB.me.district)}</b></p>` : '') +
     (DB.me.gender ? `<p><span class="mut">النوع</span><br><b>${esc(DB.me.gender)}</b></p>` : '');
 };
