@@ -1892,11 +1892,9 @@ function updNav() {
   if (e) { e.textContent = n; e.style.display = n ? '' : 'none'; }
 }
 function accGo() {
-  const r = DB.me && DB.me.role;
-  if (r === 'buyer') { S.mt = ''; go('me'); }
-  else if (r === 'seller') go('dash', 'home');
-  else if (r === 'admin') go('dash', 'sellers');
-  else loginForm();
+  if (!DB.me) return loginForm();
+  S.mt = '';
+  go('me');
 }
 function navGo(t) {
   if (t === 'more') return drawer(1);
@@ -2208,7 +2206,18 @@ async function logout() {
 /* ---------- buyer profile ---------- */
 function meView() {
   if (!DB.me) return needLogin('سجّل الدخول لعرض ملفك الشخصي.');
-  if (DB.me.role !== 'buyer') return `<div class="empty">هذا الحساب مسجّل كـ${DB.me.role === 'admin' ? 'أدمن' : 'بائع'}.<br><br><button class="btn" onclick="go('dash',${DB.me.role === 'admin' ? "'sellers'" : "'home'"})">فتح لوحة التحكم</button></div>`;
+  if (DB.me.role !== 'buyer') {
+    const role = DB.me.role === 'admin' ? 'أدمن' : 'بائع';
+    const tt = S.mt || '';
+    const hd = `<div class="row"><button class="btn o s" onclick="${tt ? `S.mt='';render()` : `go('home')`}">→</button><h2>${tt === 'info' ? 'معلوماتي' : tt === 'sec' ? 'الأمان والخروج' : 'حسابي'}</h2><span style="width:42px"></span></div>`;
+    if (tt === 'info') return hd + `<div class="card"><p><span class="mut">الاسم</span><br><b>${esc(DB.me.name || '')}</b></p><p><span class="mut">البريد الإلكتروني</span><br><b>${esc(DB.me.email || '')}</b></p><p><span class="mut">الموبايل</span><br><b>${esc(DB.me.phone || '—')}</b></p><p><span class="mut">نوع الحساب</span><br><b>${role}</b></p><button class="btn" onclick="editInfo()">✏️ تعديل بياناتي</button></div>`;
+    if (tt === 'sec') return hd + `<div class="card"><h3>كلمة المرور</h3><button class="btn" onclick="passForm()">تغيير كلمة المرور</button></div><div class="card"><h3>الجلسة</h3><button class="btn d" onclick="logout()">تسجيل الخروج</button></div>`;
+    const dashTab = DB.me.role === 'admin' ? 'sellers' : 'home';
+    return hd + `<div class="row" style="justify-content:flex-start;gap:12px"><div class="lg" style="width:64px;height:64px;font-size:26px">${esc((DB.me.name || '?')[0])}</div><div><b>${esc(DB.me.name || '')}</b><div class="mut">${esc(DB.me.email || '')}</div><span class="tag">${role}</span></div></div>` +
+      `<button class="mc" onclick="S.mt='info';render()"><span class="ic">👤</span><b>معلوماتي</b><span class="ch">‹</span></button>` +
+      `<button class="mc" onclick="go('dash','${dashTab}')"><span class="ic">📊</span><b>لوحة التحكم (${DB.me.role === 'admin' ? 'الإدارة' : 'البائع'})</b><span class="ch">‹</span></button>` +
+      `<button class="mc" onclick="S.mt='sec';render()"><span class="ic">🛡️</span><b>الأمان والخروج</b><span class="ch">‹</span></button>`;
+  }
   const b = DB.buyer || { id: DB.me.id, addresses: [] };
   const t = S.mt || '';
   const T2 = { ord: 'طلباتي', info: 'معلومات الملف الشخصي', rates: 'إدارة التقييمات', addr: 'عناوين المستخدم', sec: 'إعدادات الأمان' };
