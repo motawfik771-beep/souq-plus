@@ -262,6 +262,21 @@ a.post{display:block;color:inherit;text-decoration:none;-webkit-tap-highlight-co
 .ptop{display:flex;align-items:center;gap:10px;margin:0 0 6px}
 .ptop .pname{flex:1 1 auto;min-width:0;margin:0;font-size:20px;line-height:1.3;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .ptop .prow{flex:none;flex-wrap:nowrap;margin:0}
+.mcard{margin-top:16px;border:1px solid var(--line);border-radius:16px;background:var(--card);padding:12px}
+.mh{display:flex;align-items:center;gap:10px}
+.mav{width:44px;height:44px;border-radius:13px;background:var(--bg);border:1px solid var(--line);display:flex;align-items:center;justify-content:center;overflow:hidden;flex:none;font-family:Cairo;font-weight:800;font-size:18px;color:var(--g)}
+.mav img{width:100%;height:100%;object-fit:cover}
+.mi{flex:1 1 auto;min-width:0;display:flex;flex-direction:column;gap:2px}
+.mi b{font-family:Cairo;font-size:15px;font-weight:800;color:var(--ink);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.mi span{font-size:12px;color:var(--mut);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.mgo{flex:none;height:32px;padding:0 12px;font-size:12.5px;border-radius:10px}
+.ms{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin-top:12px;padding-top:12px;border-top:1px solid var(--line)}
+.ms>div{display:flex;flex-direction:column;align-items:center;gap:2px;text-align:center}
+.ms b{font-family:Cairo;font-size:16px;font-weight:800;color:var(--g)}
+.ms span{font-size:11px;color:var(--mut)}
+.mr{display:flex;align-items:center;justify-content:center;gap:10px;flex-wrap:wrap;margin-top:12px;padding-top:10px;border-top:1px solid var(--line);font-size:13px}
+.mr a{color:var(--g);text-decoration:none;font-weight:700}
+.mdot{width:3px;height:3px;border-radius:50%;background:var(--mut);display:block}
 .pacts{display:flex;gap:10px;flex-wrap:nowrap;margin-top:14px}
 .pacts .btn{flex:1 1 0;min-width:0;height:48px;display:flex;align-items:center;justify-content:center;gap:5px;font-size:14.5px;padding:0 6px;white-space:nowrap}
 .pmini{flex:none;height:38px;min-width:42px;padding:0 10px;font-size:16px;line-height:1;border-radius:12px}
@@ -1476,13 +1491,30 @@ function relSec(p) {
     return `<div class="rsec"><h3><i></i>منتجات ذات صلة</h3><div class="rrow">${cards}</div></div>`;
   } catch (e) { return ''; }
 }
+function merchantCard(p) {
+  const s = sellerOf(p), wa = String(s.whatsapp || '').trim();
+  const prods = (DB.products || []).filter(x => x.seller_id === s.id);
+  const views = prods.reduce((x, y) => x + (+y.views || 0), 0);
+  const ids = {}; prods.forEach(x => { ids[x.id] = 1; });
+  const rs = (DB.ratings || []).filter(r => ids[r.product_id]);
+  const avg = rs.length ? rs.reduce((x, r) => x + (+r.stars || 0), 0) / rs.length : 0;
+  const loc = [s.governorate, s.center].filter(Boolean).join(' - ');
+  const addr = String(s.address || '').trim();
+  const sub = addr ? (loc ? loc + ' — ' + addr : addr) : (loc || 'بائع على سوق بلس');
+  return `<div class="mcard"><div class="mh"><span class="mav">${logoHtml(s)}</span><div class="mi"><b>${esc(s.store_name || 'متجر')}</b><span>${esc(sub)}</span></div><button class="btn o mgo" onclick="openStore('${esc(s.id)}')">المتجر</button></div>` +
+    `<div class="ms"><div><b>${rs.length ? avg.toFixed(1) : '—'}</b><span>تقييم المتجر${rs.length ? ' (' + numAr(rs.length) + ')' : ''}</span></div>` +
+    `<div><b>${numAr(views)}</b><span>مشاهدة</span></div>` +
+    `<div><b>${numAr(prods.length)}</b><span>منتج</span></div></div>` +
+    (wa ? `<div class="mr"><a href="tel:${esc(wa)}">📞 ${esc(wa)}</a><i class="mdot"></i><a target="_blank" rel="noopener" href="https://wa.me/${esc(wa)}">💬 واتساب</a></div>` : '') +
+    `</div>`;
+}
 function prodBody(p) {
   const s = sellerOf(p), c = catById(p.category_id), a = avgOf(p), R = ratingsFor(p.id), my = myRating(p.id), wa = String(s.whatsapp || ''), pm = imgsOf(p), rv = reelOf(p), off = offerOn(p);
   const comments = R.filter(r => r.comment).slice().sort((x, y) => new Date(y.created_at) - new Date(x.created_at)).slice(0, 4);
   const gal = pm.length > 1 ? `<div class="phero pgm">${galHtml(pm)}</div>` : (pm.length ? `<div class="phero pgm"><img class="pimg on" src="${esc(pm[0].src)}" alt="" fetchpriority="high"></div>` : `<div class="big">${esc(p.icon || '📦')}</div>`);
   return gal + (rv ? `<div class="rvid"><video src="${esc(rv)}" poster="${esc(pm.length ? pm[0].src : '')}" controls playsinline preload="none"></video></div>` : '') + `<div class="ptop"><h2 class="pname" title="${esc(p.name)}">${esc(p.name)}</h2><div class="prow"><div class="price" style="font-size:20px">${money(effPrice(p))}${off ? ` <s class="mut" style="font-size:14px;font-weight:400">${money(p.price)}</s> <span class="tag off">-${p.offer_pct}%</span>` : ''}</div><button class="btn o pmini${inCart(p.id) ? ' on' : ''}" onclick="addCart('${p.id}')" aria-label="أضف إلى السلة" title="أضف إلى السلة">${inCart(p.id) ? '✓' : '🛒'}</button></div></div><p>${esc(p.description || '')}</p><p class="mut">البائع: ${esc(s.store_name || '')} — ${esc(c ? c.name : '')}</p>
 <div class="acts pacts"><button class="btn" onclick="buy('${p.id}')">🛍️ اطلب الآن</button><button class="btn o" onclick="contactSheet('${p.id}')">💬 تواصل مع البائع</button></div>
-<div style="border-top:1px solid var(--line);margin-top:14px;padding-top:10px"><p class="mut">📍 ${esc(s.governorate || '')} - ${esc(s.center || '')} · 👁 ${p.views || 0} مشاهدة · 🛍️ ${salesOf(p)} مبيعات</p><div>⭐ ${a ? a.toFixed(1) : '—'} <span class="mut">(${R.length} تقييم)</span></div>${my ? '<p class="mut">شكرًا لتقييمك</p>' : `<div style="margin-top:6px">قيّم المنتج: ${[1, 2, 3, 4, 5].map(i => `<button class="btn s o" onclick="rateIt('${p.id}',${i})">${i}★</button>`).join(' ')}</div>`}</div>` +
+${merchantCard(p)}<div style="border-top:1px solid var(--line);margin-top:14px;padding-top:10px"><div>⭐ ${a ? a.toFixed(1) : '—'} <span class="mut">(${R.length} تقييم للمنتج)</span> <span class="mut">· 👁 ${numAr(p.views || 0)} مشاهدة</span></div>${my ? '<p class="mut">شكرًا لتقييمك</p>' : `<div style="margin-top:6px">قيّم المنتج: ${[1, 2, 3, 4, 5].map(i => `<button class="btn s o" onclick="rateIt('${p.id}',${i})">${i}★</button>`).join(' ')}</div>`}</div>` +
     (comments.length ? `<div style="margin-top:10px"><b>تعليقات المشترين</b>${comments.map(r => `<div class="card" style="margin:6px 0;padding:8px 10px"><span style="color:var(--y)">${'★'.repeat(r.stars)}</span> <b>${esc(ago(r.created_at))}</b><div>${esc(r.comment)}</div></div>`).join('')}</div>` : '') + relSec(p);
 }
 function pmRatio(im) {
