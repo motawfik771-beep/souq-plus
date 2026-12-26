@@ -2258,18 +2258,18 @@ const META_OPTS = [['', '—'], ['ذكر', 'ذكر'], ['أنثى', 'أنثى']];
 const COUNTRY_OPTS = [['مصر', 'مصر'], ['السعودية', 'السعودية'], ['الإمارات', 'الإمارات'], ['غيرها', 'غيرها']];
 const GOV_OPTS = [['', '—']].concat(EG_GOVS.map(g => [g, g]));
 const signupMeta = () => DB.metaMissing ? [] : [
-  { k: 'birth', l: 'تاريخ الميلاد (اختياري)', t: 'date', v: '' },
-  { k: 'gov', l: 'المحافظة (اختياري)', t: 'select', v: '', o: GOV_OPTS },
-  { k: 'country', l: 'البلد (اختياري)', t: 'select', v: 'مصر', o: COUNTRY_OPTS },
-  { k: 'district', l: 'الحي (اختياري)', v: '' },
-  { k: 'gender', l: 'النوع (اختياري)', t: 'select', v: '', o: META_OPTS }
+  { k: 'mbirth', l: 'تاريخ الميلاد (اختياري)', t: 'date', v: '' },
+  { k: 'mgov', l: 'المحافظة (اختياري)', t: 'select', v: '', o: GOV_OPTS },
+  { k: 'mcountry', l: 'البلد (اختياري)', t: 'select', v: 'مصر', o: COUNTRY_OPTS },
+  { k: 'mdistrict', l: 'الحي (اختياري)', v: '' },
+  { k: 'mgender', l: 'النوع (اختياري)', t: 'select', v: '', o: META_OPTS }
 ];
 const metaFields = () => DB.metaMissing ? [] : [
-  { k: 'birth', l: 'تاريخ الميلاد', t: 'date', v: String((DB.me && DB.me.birthdate) || '').slice(0, 10) },
-  { k: 'gov', l: 'المحافظة', t: 'select', v: (DB.me && DB.me.governorate) || '', o: GOV_OPTS },
-  { k: 'country', l: 'البلد', t: 'select', v: (DB.me && DB.me.country) || 'مصر', o: COUNTRY_OPTS },
-  { k: 'district', l: 'الحي', v: (DB.me && DB.me.district) || '' },
-  { k: 'gender', l: 'النوع', t: 'select', v: (DB.me && DB.me.gender) || '', o: META_OPTS }
+  { k: 'mbirth', l: 'تاريخ الميلاد', t: 'date', v: String((DB.me && DB.me.birthdate) || '').slice(0, 10) },
+  { k: 'mgov', l: 'المحافظة', t: 'select', v: (DB.me && DB.me.governorate) || '', o: GOV_OPTS },
+  { k: 'mcountry', l: 'البلد', t: 'select', v: (DB.me && DB.me.country) || 'مصر', o: COUNTRY_OPTS },
+  { k: 'mdistrict', l: 'الحي', v: (DB.me && DB.me.district) || '' },
+  { k: 'mgender', l: 'النوع', t: 'select', v: (DB.me && DB.me.gender) || '', o: META_OPTS }
 ];
 const metaRow = () => {
   if (DB.metaMissing || !DB.me) return '';
@@ -2283,11 +2283,11 @@ const metaRow = () => {
 async function saveMeta(c, uid, v) {
   if (DB.metaMissing) return;
   const row = {};
-  if (v.birth) row.birthdate = v.birth;
-  if (v.gov) row.governorate = v.gov;
-  if (v.country) row.country = v.country;
-  if (v.district) row.district = v.district;
-  if (v.gender) row.gender = v.gender;
+  if (v.mbirth) row.birthdate = v.mbirth;
+  if (v.mgov) row.governorate = v.mgov;
+  if (v.mcountry) row.country = v.mcountry;
+  if (v.mdistrict) row.district = v.mdistrict;
+  if (v.mgender) row.gender = v.mgender;
   if (!Object.keys(row).length) return;
   const r = await api(c.from('profiles').update(row).eq('id', uid));
   if (r.err && /column|schema cache|PGRST204/i.test(String(r.err))) DB.metaMissing = true;
@@ -2297,7 +2297,7 @@ function editInfo() {
     if (!v.name) return 'الاسم مطلوب.';
     const c = client();
     const row = { name: v.name, phone: v.phone };
-    if (!DB.metaMissing) { if (v.birth) row.birthdate = v.birth; row.governorate = v.gov || null; row.country = v.country || null; row.district = v.district || null; row.gender = v.gender || null; }
+    if (!DB.metaMissing) { if (v.mbirth) row.birthdate = v.mbirth; row.governorate = v.mgov || null; row.country = v.mcountry || null; row.district = v.mdistrict || null; row.gender = v.mgender || null; }
     let r = await api(c.from('profiles').update(row).eq('id', DB.me.id));
     if (r.err && /column|schema cache|PGRST204/i.test(String(r.err))) {
       DB.metaMissing = true;
@@ -2305,7 +2305,7 @@ function editInfo() {
     }
     if (r.err) return 'تعذر الحفظ: ' + arErr(r.err);
     DB.me.name = v.name; DB.me.phone = v.phone;
-    if (!DB.metaMissing) { DB.me.birthdate = v.birth || ''; DB.me.governorate = v.gov || ''; DB.me.country = v.country || ''; DB.me.district = v.district || ''; DB.me.gender = v.gender || ''; }
+    if (!DB.metaMissing) { DB.me.birthdate = v.mbirth || ''; DB.me.governorate = v.mgov || ''; DB.me.country = v.mcountry || ''; DB.me.district = v.mdistrict || ''; DB.me.gender = v.mgender || ''; }
     setTimeout(() => toast('تم حفظ البيانات'), 60);
   });
 }
