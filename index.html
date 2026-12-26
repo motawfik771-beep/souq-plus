@@ -502,8 +502,10 @@ function hApply(s) {
   hRestoring = false;
 }
 window.addEventListener('popstate', e => {
-  let s = e.state;
-  if (!s) s = { v: 'home', mode: 'products', cat: 'all', q: '', f: S.f, pd: S.pd, ps: S.ps, pm: S.pm, mt: '', tab: '', st: 'home', pid: null };
+  const s = e.state;
+  // دخول صفحة منتج بالضغط على الكارت بيولّد popstate بحالة فاضية قبل hashchange —
+  // لو رجّعنا الرئيسية هنا بنكسر فتح صفحة المنتج. الـroute هو اللي بيتعامل مع الهاش.
+  if (!s) return;
   hSig = hSigOf(s);
   try { drawer(0); } catch (err) {}
   close();
