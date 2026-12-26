@@ -918,6 +918,7 @@ async function _loadAll() {
     const fo = await api(c.from('follows').select('seller_id,created_at').eq('buyer_id', uid));
     DB.follows = fo.err ? [] : (fo.data || []);
     DB.folMissing = !!(fo.err && miss(fo.err));
+    try { if (!localStorage.getItem('souq_fol_seen')) localStorage.setItem('souq_fol_seen', String(Date.now())); } catch (e) {}
     DB.acc = []; DB.accErr = null; DB.accMissing = false;
     if (DB.me.role === 'admin') {
       const ra = await api(c.rpc('admin_list_accounts'));
