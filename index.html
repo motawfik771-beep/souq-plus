@@ -331,34 +331,34 @@ a.post{display:block;color:inherit;text-decoration:none;-webkit-tap-highlight-co
 :root[data-theme="dark"] .warn{background:#3a2f12;color:#f6d98a}
 :root[data-theme="dark"] .pgo,:root[data-theme="dark"] .pchip .pav,:root[data-theme="dark"] .rstore .pav{background:#e8edf8;color:#0E1A24}
 
-/* ===== موبايل: شبكة منتجات 2×2 بدل كارت واحد كبير ===== */
+/* ===== موبايل: شبكة 2×2 بارتفاع بيظبط نفسه على الشاشة ===== */
 @media(max-width:560px){
   .feed{display:grid;grid-template-columns:1fr 1fr;gap:10px;align-items:start}
-  .post.g{border-radius:14px}
-  .phero{height:172px}
-  .pico{font-size:44px}
+  .post.g{display:flex;flex-direction:column;background:#fff;border-radius:14px;height:calc((100vh - 166px)/2);height:calc((100dvh - 166px)/2)}
+  .phero{display:flex;flex-direction:column;height:100%;flex:1 1 auto;min-height:0;background:#0f1c26}
+  .phero .pimg{flex:1 1 auto;min-height:0;height:auto;width:100%;object-fit:cover}
+  .pgal{position:relative;flex:1 1 auto;min-height:0;height:auto}
+  .pgal .pimg{position:absolute;inset:0;width:100%;height:100%}
+  .pico{flex:1 1 auto;font-size:44px}
   .pchip{display:none}
   .pbadge{top:7px;left:7px;right:auto;font-size:9px;padding:2px 6px}
   .pheart{top:7px;right:7px;width:26px;height:26px;font-size:13px}
   .pcart{top:39px;right:7px;height:26px;min-width:26px;width:26px;padding:0;border-radius:13px;font-size:12px;overflow:hidden;white-space:nowrap}
   .pcart.on{font-size:0}
   .pcart.on::after{content:"\2713";font-size:12px}
-  .preel{top:auto;bottom:70px;left:7px;padding:3px 7px;font-size:9.5px}
-  .pov{left:0;right:0;bottom:0;padding:20px 8px 9px;background:linear-gradient(to top,rgba(6,14,20,.95) 44%,rgba(6,14,20,.62) 76%,rgba(6,14,20,0))}
-  .pov h3{font-size:12.5px;line-height:1.4;white-space:normal;display:-webkit-box;-webkit-line-clamp:1;-webkit-box-orient:vertical;overflow:hidden;padding-bottom:1px}
+  .preel{top:39px;left:7px;bottom:auto;padding:3px 7px;font-size:9.5px}
+  .pov{position:static;left:auto;right:auto;bottom:auto;flex:none;background:#fff;color:#10203a;padding:8px 9px 10px;z-index:1}
+  .pov h3{font-size:12.5px;line-height:1.4;white-space:normal;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;padding-bottom:1px}
   .ppr{gap:4px;margin-top:2px}
   .ppr b{font-size:16px}
   .ppr s{font-size:10px}
   .pcur{font-size:9px}
-  .pm2{font-size:9.5px;gap:4px;margin-top:2px}
+  .pm2{font-size:9.5px;gap:4px;margin-top:2px;color:#5a6b85}
   .pmv,.pgo2,.ploc,.pvf{display:none}
+  .pmsep{background:rgba(16,32,58,.4)}
   .pm2b{font-size:9px;padding:1px 5px}
   .pnb{width:26px;height:26px;font-size:14px}
   .pdots{display:none}
-  /* النص فوق الصورة أبيض دايمًا في الكارت الصغير (التدرّج غامق) */
-  .post.g.lt .pov h3,.post.g.lt .ppr b,.post.g.lt .pcur,.post.g.lt .ppr s,.post.g.lt .pm2,.post.g.lt .pgo2{color:#fff}
-  .post.g.lt .pmsep{background:rgba(255,255,255,.62)}
-  .pov h3,.ppr b,.pcur,.pm2{text-shadow:0 1px 3px rgba(0,0,0,.55)}
 }
 </style>
 <script>
