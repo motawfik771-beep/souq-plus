@@ -553,7 +553,9 @@ const waOrder = o => {
 const newOrders = () => (DB.store ? DB.orders.filter(o => o.seller_id === DB.store.id && o.status === 'جديد') : []);
 const orderErr = m => {
   const s = String(m || '');
-  if (s.indexOf('OUT_OF_STOCK') >= 0 || s.indexOf('نفد') >= 0) return 'نفد المخزون قبل إتمام الطلب. جرّب كمية أقل أو منتجًا آخر.';
+  const k = s.indexOf('OUT_OF_STOCK');
+  if (k >= 0) { const t = s.slice(k + 12).replace(/^[:\s-]+/, '').trim(); return t || 'المخزون مش كافي لتأكيد الطلب ده.'; }
+  if (s.indexOf('نفد') >= 0) return 'المخزون مش كافي. جرّب كمية أقل أو منتجًا آخر.';
   return arErr(m);
 };
 let orderPollT = null;
@@ -1284,7 +1286,7 @@ function feedHtml(l, emptyMsg) {
 function priceHtml(p) {
   const o = offerOn(p);
   return `<span class="price">${money(effPrice(p))}</span>` + (o ? ` <s class="mut">${money(p.price)}</s> <span class="tag off">-${p.offer_pct}%</span> <span class="cd" data-end="${new Date(p.offer_end).getTime()}"></span>` : '') +
-    (p.stock === 0 ? ' <span class="tag bad">نفد</span>' : (p.stock > 0 && p.stock <= 3 ? ` <span class="tag bad">متبقي ${p.stock}</span>` : ''));
+    (p.stock === 0 ? ' <span class="tag bad">خلص من المخزون</span>' : (p.stock > 0 && p.stock <= 3 ? ` <span class="tag bad">متبقي ${p.stock}</span>` : ''));
 }
 function mediaOf(p) {
   const L = [];
@@ -1412,7 +1414,7 @@ function post(p, idx) {
   const eager = !idx || idx < 2;
   const hero = imgs.length ? (imgs.length > 1 ? galHtml(imgs) : `<img class="pimg" src="${esc(cover)}" alt="" width="390" height="340" ${eager ? 'fetchpriority="high"' : 'loading="lazy" decoding="async"'}>`) : `<div class="pico">${esc(p.icon || '📦')}</div>`;
   const loc = [s.governorate, s.center].filter(Boolean).join(' - ') + (c ? ' · ' + c.name : '');
-  const stock = p.stock === 0 ? '<span class="pm2b out">نفد</span>' : (p.stock > 0 && p.stock <= 3 ? `<span class="pm2b low">متبقي ${p.stock}</span>` : (p.stock == null ? '' : '<span class="pm2b ok">متوفر</span>'));
+  const stock = p.stock === 0 ? '<span class="pm2b out">خلص من المخزون</span>' : (p.stock > 0 && p.stock <= 3 ? `<span class="pm2b low">متبقي ${p.stock}</span>` : (p.stock == null ? '' : '<span class="pm2b ok">متوفر</span>'));
   const fresh = p.created_at && (Date.now() - new Date(p.created_at).getTime()) < 6048e5;
   const badge = o ? `<span class="pbadge off">-${p.offer_pct}%</span>` : (fresh ? '<span class="pbadge new">جديد</span>' : '');
   const sep = '<i class="pmsep"></i>';
@@ -1598,7 +1600,7 @@ function prodBody(p) {
   const s = sellerOf(p), c = catById(p.category_id), a = avgOf(p), R = ratingsFor(p.id), my = myRating(p.id), wa = String(s.whatsapp || ''), pm = imgsOf(p), rv = reelOf(p), off = offerOn(p);
   const comments = R.filter(r => r.comment).slice().sort((x, y) => new Date(y.created_at) - new Date(x.created_at)).slice(0, 4);
   const gal = pm.length > 1 ? `<div class="phero pgm">${galHtml(pm)}</div>` : (pm.length ? `<div class="phero pgm"><img class="pimg on" src="${esc(pm[0].src)}" alt="" fetchpriority="high"></div>` : `<div class="big">${esc(p.icon || '📦')}</div>`);
-  return gal + (rv ? `<button class="preel st" onclick="openReel('${p.id}')" aria-label="شوف ريل المنتج">🎬 ريلز</button>` : '') + `<div class="ptop"><h2 class="pname" title="${esc(p.name)}">${esc(p.name)}</h2><div class="prow"><div class="price" style="font-size:20px">${money(effPrice(p))}${off ? ` <s class="mut" style="font-size:14px;font-weight:400">${money(p.price)}</s> <span class="tag off">-${p.offer_pct}%</span>` : ''}</div><button class="btn o pmini${inCart(p.id) ? ' on' : ''}" onclick="addCart('${p.id}')" aria-label="أضف إلى السلة" title="أضف إلى السلة">${inCart(p.id) ? '✓' : '🛒'}</button></div></div><div class="acts pacts"><button class="btn" onclick="buy('${p.id}')">🛍️ اطلب الآن</button><button class="btn o" onclick="contactSheet('${p.id}')">💬 تواصل مع البائع</button></div>
+  return gal + (rv ? `<button class="preel st" onclick="openReel('${p.id}')" aria-label="شوف ريل المنتج">🎬 ريلز</button>` : '') + `<div class="ptop"><h2 class="pname" title="${esc(p.name)}">${esc(p.name)}</h2><div class="prow"><div class="price" style="font-size:20px">${money(effPrice(p))}${off ? ` <s class="mut" style="font-size:14px;font-weight:400">${money(p.price)}</s> <span class="tag off">-${p.offer_pct}%</span>` : ''}</div><button class="btn o pmini${inCart(p.id) ? ' on' : ''}" onclick="addCart('${p.id}')" aria-label="أضف إلى السلة" title="أضف إلى السلة">${inCart(p.id) ? '✓' : '🛒'}</button></div></div>${p.stock === 0 ? '<div class="tag bad" style="margin:8px 0 0">خلص من المخزون</div>' : (p.stock != null && p.stock <= 3 ? `<div class="tag bad" style="margin:8px 0 0">متبقي ${p.stock} فقط</div>` : '')}<div class="acts pacts">${p.stock === 0 ? '<button class="btn" disabled style="opacity:.55;cursor:not-allowed">خلص من المخزون</button>' : `<button class="btn" onclick="buy('${p.id}')">🛍️ اطلب الآن</button>`}<button class="btn o" onclick="contactSheet('${p.id}')">💬 تواصل مع البائع</button></div>
 <p style="margin-top:14px">${esc(p.description || '')}</p><p class="mut">البائع: ${esc(s.store_name || '')} — ${esc(c ? c.name : '')}</p>
 <div style="border-top:1px solid var(--line);margin-top:14px;padding-top:10px"><div>⭐ ${a ? a.toFixed(1) : '—'} <span class="mut">(${R.length} تقييم للمنتج)</span> <span class="mut">· 👁 ${numAr(p.views || 0)} مشاهدة</span></div>${my ? '<p class="mut">شكرًا لتقييمك</p>' : `<div style="margin-top:6px">قيّم المنتج: ${[1, 2, 3, 4, 5].map(i => `<button class="btn s o" onclick="rateIt('${p.id}',${i})">${i}★</button>`).join(' ')}</div>`}</div>` +
     (comments.length ? `<div style="margin-top:10px"><b>تعليقات المشترين</b>${comments.map(r => `<div class="card" style="margin:6px 0;padding:8px 10px"><span style="color:var(--y)">${'★'.repeat(r.stars)}</span> <b>${esc(ago(r.created_at))}</b><div>${esc(r.comment)}</div></div>`).join('')}</div>` : '') + merchantCard(p) + relSec(p);
@@ -1673,7 +1675,7 @@ function cartList() { return S.cart; }
 const inCart = id => (S.cart || []).some(i => i.pid === id);
 function addCart(id) {
   const p = prodById(id); if (!p) return;
-  if (p.stock === 0) return toast('نفد المخزون');
+  if (p.stock === 0) return toast('خلص من المخزون');
   const x = S.cart.find(i => i.pid === id);
   if (x) { if (p.stock != null && x.q >= p.stock) return toast('المتوفر ' + p.stock + ' فقط'); x.q++; }
   else S.cart.push({ pid: id, q: 1 });
@@ -1682,6 +1684,8 @@ function addCart(id) {
 }
 function cq(id, d) {
   const i = S.cart.findIndex(x => x.pid === id); if (i < 0) return;
+  const pp = prodById(id);
+  if (d > 0 && pp && pp.stock != null && S.cart[i].q + d > pp.stock) return toast(pp.stock === 0 ? 'خلص من المخزون' : 'المتوفر ' + pp.stock + ' فقط');
   S.cart[i].q += d;
   if (S.cart[i].q <= 0) S.cart.splice(i, 1);
   saveCart(); render();
@@ -1751,7 +1755,7 @@ function cartView() {
   const tot = c.reduce((a, i) => a + i.q * effPrice(prodById(i.pid)), 0);
   return `<h2 style="margin-bottom:10px">🛒 السلة</h2>` + (c.length ? c.map(i => {
     const p = prodById(i.pid), s = sellerOf(p);
-    return `<div class="card row"><div style="flex:1"><b>${esc(p.icon || '')} ${esc(p.name)}</b><div class="mut">${esc(s.store_name || '')}</div><div class="price">${money(effPrice(p) * i.q)}</div></div><div><button class="btn s o" onclick="cq('${p.id}',-1)">−</button> <b>${i.q}</b> <button class="btn s o" onclick="cq('${p.id}',1)">+</button> <button class="btn s d" onclick="cq('${p.id}',-99)">حذف</button></div></div>`;
+    return `<div class="card row"><div style="flex:1"><b>${esc(p.icon || '')} ${esc(p.name)}</b><div class="mut">${esc(s.store_name || '')}</div>${p.stock === 0 ? '<div class="tag bad">خلص من المخزون</div>' : (p.stock != null && p.stock < i.q ? `<div class="tag bad">المتوفر ${p.stock} فقط</div>` : '')}<div class="price">${money(effPrice(p) * i.q)}</div></div><div><button class="btn s o" onclick="cq('${p.id}',-1)">−</button> <b>${i.q}</b> <button class="btn s o" onclick="cq('${p.id}',1)">+</button> <button class="btn s d" onclick="cq('${p.id}',-99)">حذف</button></div></div>`;
   }).join('') + `<div class="card row"><b>الإجمالي: ${money(tot)}</b><button class="btn" onclick="checkout()">إتمام الطلب</button></div><p class="mut">سعر التوصيل بيتحدد حسب محافظتك في الخطوة الجاية. الدفع عند الاستلام.</p>` : `<div class="empty">السلة فارغة.<br><br><button class="btn" onclick="go('home')">تصفح المنتجات</button></div>`);
 }
 async function insertOrders(rows) {
@@ -1767,6 +1771,8 @@ const setGov = g => { try { localStorage.setItem('souq_gov', g); } catch (e) {} 
 async function checkout() {
   const c = S.cart.filter(i => prodById(i.pid)); if (!c.length) return;
   if (!DB.me) { toast('سجّل الدخول لإتمام الطلب'); return loginForm(); }
+  const outNow = c.find(i => { const pp = prodById(i.pid); return pp.stock === 0 || (pp.stock != null && i.q > pp.stock); });
+  if (outNow) { const pp = prodById(outNow.pid); toast(pp.stock === 0 ? ('«' + pp.name + '» خلص من المخزون') : ('المتوفر من ' + pp.name + ': ' + pp.stock + ' فقط')); return; }
   await ensureRates();
   const b = DB.buyer;
   form('إتمام طلب السلة', [
@@ -1815,7 +1821,7 @@ function orderDoneView() {
 async function buy(id) {
   const p = prodById(id); if (!p) return;
   if (!DB.me) { toast('سجّل الدخول لإتمام الطلب'); return loginForm(); }
-  if (p.stock === 0) return toast('نفد المخزون');
+  if (p.stock === 0) return toast('خلص من المخزون');
   await ensureRates();
   window._buyPid = p.id;
   const b = DB.buyer;
@@ -2290,8 +2296,9 @@ function orderRows(list, adm) {
 }
 async function setSt(id, v) {
   const r = await api(client().from('orders').update({ status: v }).eq('id', id));
-  if (r.err) return toast(arErr(r.err));
+  if (r.err) { toast(orderErr(r.err)); try { render(); } catch (e) {} return; }
   const o = DB.orders.find(x => x.id === id); if (o) o.status = v;
+  try { const pr = await api(client().from('products').select('id,name,stock')); if (!pr.err) pr.data.forEach(x => { const pp = DB.products.find(q => q.id === x.id); if (pp) pp.stock = x.stock; }); } catch (e) {}
   toast('تم تحديث الحالة');
 }
 
@@ -2367,7 +2374,7 @@ async function shipConfirm() {
   DB.shipments = [(r.data && r.data[0]) || row, ...DB.shipments];
   try { client().from('couriers').update({ shipments_count: (c.shipments_count || 0) + 1 }).eq('id', c.id).then(() => {}).catch(() => {}); } catch (e) {}
   c.shipments_count = (c.shipments_count || 0) + 1;
-  if (o.status === 'جديد') { try { const u = await api(client().from('orders').update({ status: 'قيد التجهيز' }).eq('id', o.id)); if (!u.err) o.status = 'قيد التجهيز'; } catch (e) {} }
+  if (o.status === 'جديد') { try { const u = await api(client().from('orders').update({ status: 'قيد التجهيز' }).eq('id', o.id)); if (!u.err) o.status = 'قيد التجهيز'; else toast(orderErr(u.err)); } catch (e) {} }
   close(); render(); toast('تم تسجيل الشحنة مع ' + c.name);
 }
 async function shipSetStatus(sid, v) {
