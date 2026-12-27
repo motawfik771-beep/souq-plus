@@ -1921,8 +1921,8 @@ function orderPrefill() {
   const gov = govSaved || lastGov();
   const saved = (b.addresses && b.addresses[0]) || '';
   const parts = [];
-  if (me.country) parts.push('المركز: ' + me.country);
-  if (me.district) parts.push('الحي: ' + me.district);
+  if (me.country) parts.push(String(me.country).trim());
+  if (me.district) parts.push(String(me.district).trim());
   const addr = String(saved || parts.join(' — ') || '').trim();
   return { name, phone, gov, addr };
 }
