@@ -557,7 +557,8 @@ const sellerById = id => DB.sellers.find(s => s.id === id);
 const planById = id => DB.plans.find(p => p.id === id);
 const catById = id => DB.cats.find(c => c.id === id);
 const prodById = id => DB.products.find(p => p.id === id);
-const isLive = s => !!(s && s.active && s.subscription_end && String(s.subscription_end).slice(0, 10) >= today());
+const isClosed = s => !!(s && s.on_vacation);
+const isLive = s => !!(s && s.active && !s.on_vacation && s.subscription_end && String(s.subscription_end).slice(0, 10) >= today());
 const sellerOf = p => sellerById(p && p.seller_id) || {};
 const storeCat = s => { const p = DB.products.find(x => x.seller_id === s.id); return p ? p.category_id : ''; };
 const ratingsFor = pid => DB.ratings.filter(r => r.product_id === pid);
@@ -927,11 +928,15 @@ async function _loadAll() {
   const [cats, plans, sellers, products, ratings, banners] = await Promise.all([
     api(c.from('categories').select('id,name,icon').order('name')),
     api(c.from('plans').select('id,name,price,max_products,description').order('price')),
-    api(c.from('sellers').select('id,store_name,whatsapp,governorate,center,plan_id,subscription_end,active,logo_url,cover_url')),
+    api(c.from('sellers').select('id,store_name,whatsapp,governorate,center,plan_id,subscription_end,active,on_vacation,logo_url,cover_url')),
     api(c.from('products').select('id,seller_id,category_id,name,price,stock,description,icon,image_url,media,offer_pct,offer_end,views,created_at').order('created_at', { ascending: false })),
     api(c.from('ratings').select('id,product_id,buyer_id,stars,comment,created_at')),
     api(c.from('banners').select('id,title,subtitle,image_url,link_url,sort_order,active,created_at').order('sort_order').order('created_at'))
   ]);
+  if (sellers.err && /on_vacation|column/i.test(String(sellers.err))) {
+    const s2 = await api(c.from('sellers').select('id,store_name,whatsapp,governorate,center,plan_id,subscription_end,active,logo_url,cover_url'));
+    if (!s2.err) { sellers.err = null; sellers.data = s2.data || []; }
+  }
   DB.cats = cats.data; DB.plans = plans.data; DB.sellers = sellers.data; DB.products = products.data; DB.ratings = ratings.data;
   DB.banners = banners.data || [];
   DB.banErr = banners.err ? arErr(banners.err) : null;
@@ -1598,7 +1603,7 @@ function profHead(s) {
 }
 function profile(s) {
   const all = DB.products.filter(p => p.seller_id === s.id);
-  return `<div class="row"><button class="btn o s" onclick="S.store=null;render()">← كل المتاجر</button></div>` + profHead(s) + `<h3 style="margin:6px 0 10px">منتجات المتجر</h3>` + feedHtml(isLive(s) ? all : []) + reportBtn('store', s.id, 'إبلاغ عن المتجر');
+  return `<div class="row"><button class="btn o s" onclick="S.store=null;render()">← كل المتاجر</button></div>` + profHead(s) + (isClosed(s) ? `<div class="warn" style="margin:0 0 10px">🏪 المتجر مغلق مؤقتًا — مش بيستقبل طلبات دلوقتي. تقدر تتواصل مع البائع على واتساب.</div>` : '') + `<h3 style="margin:6px 0 10px">منتجات المتجر</h3>` + feedHtml(isLive(s) ? all : []) + reportBtn('store', s.id, 'إبلاغ عن المتجر');
 }
 function openStore(id) { close(); S.q = ''; const q = $('q'); if (q) q.value = ''; S.v = 'home'; S.mode = 'stores'; S.store = id; render(); try { scrollTo(0, 0); } catch (e) {} }
 
@@ -1691,9 +1696,10 @@ function pquick(p, rv) {
 }
 function prodBody(p) {
   const s = sellerOf(p), c = catById(p.category_id), a = avgOf(p), R = ratingsFor(p.id), my = myRating(p.id), wa = String(s.whatsapp || ''), pm = imgsOf(p), rv = reelOf(p), off = offerOn(p);
+  const closed = isClosed(s);
   const comments = R.filter(r => r.comment).slice().sort((x, y) => new Date(y.created_at) - new Date(x.created_at)).slice(0, 4);
   const gal = pm.length > 1 ? `<div class="phero pgm">${galHtml(pm)}</div>` : (pm.length ? `<div class="phero pgm"><img class="pimg on" src="${esc(pm[0].src)}" alt="" fetchpriority="high"></div>` : `<div class="big">${esc(p.icon || '📦')}</div>`);
-  return gal + pquick(p, rv) + `<div class="ptop"><h2 class="pname" title="${esc(p.name)}">${esc(p.name)}</h2><div class="prow"><div class="price" style="font-size:20px">${money(effPrice(p))}${off ? ` <s class="mut" style="font-size:14px;font-weight:400">${money(p.price)}</s> <span class="tag off">-${p.offer_pct}%</span>` : ''}</div></div></div>${p.stock === 0 ? '<div class="tag bad" style="margin:8px 0 0">خلص من المخزون</div>' : (p.stock != null && p.stock <= 3 ? `<div class="tag bad" style="margin:8px 0 0">متبقي ${p.stock} فقط</div>` : '')}<div class="acts pacts">${p.stock === 0 ? '<button class="btn" disabled style="opacity:.55;cursor:not-allowed">خلص من المخزون</button>' : `<button class="btn" onclick="buy('${p.id}')">🛍️ اطلب الآن</button>`}<button class="btn o" onclick="contactSheet('${p.id}')">💬 تواصل مع البائع</button></div>
+  return gal + pquick(p, rv) + `<div class="ptop"><h2 class="pname" title="${esc(p.name)}">${esc(p.name)}</h2><div class="prow"><div class="price" style="font-size:20px">${money(effPrice(p))}${off ? ` <s class="mut" style="font-size:14px;font-weight:400">${money(p.price)}</s> <span class="tag off">-${p.offer_pct}%</span>` : ''}</div></div></div>${p.stock === 0 ? '<div class="tag bad" style="margin:8px 0 0">خلص من المخزون</div>' : (p.stock != null && p.stock <= 3 ? `<div class="tag bad" style="margin:8px 0 0">متبقي ${p.stock} فقط</div>` : '')}${closed ? '<div class="warn" style="margin:10px 0 0">🏪 المتجر مغلق مؤقتًا — مش بيستقبل طلبات دلوقتي.</div>' : ''}<div class="acts pacts">${closed ? '<button class="btn" disabled style="opacity:.55;cursor:not-allowed">المتجر مغلق مؤقتًا</button>' : (p.stock === 0 ? '<button class="btn" disabled style="opacity:.55;cursor:not-allowed">خلص من المخزون</button>' : `<button class="btn" onclick="buy('${p.id}')">🛍️ اطلب الآن</button>`)}<button class="btn o" onclick="contactSheet('${p.id}')">💬 تواصل مع البائع</button></div>
 <p style="margin-top:14px">${esc(p.description || '')}</p>${c ? `<p class="mut">القسم: ${esc(c.name)}</p>` : ''}
 <div style="border-top:1px solid var(--line);margin-top:14px;padding-top:10px">${my ? '<p class="mut">شكرًا لتقييمك</p>' : `<div style="margin-top:6px">قيّم المنتج: ${[1, 2, 3, 4, 5].map(i => `<button class="btn s o" onclick="rateIt('${p.id}',${i})">${i}★</button>`).join(' ')}</div>`}</div>` +
     (comments.length ? `<div style="margin-top:10px"><b>تعليقات المشترين</b>${comments.map(r => `<div class="card" style="margin:6px 0;padding:8px 10px"><span style="color:var(--y)">${'★'.repeat(r.stars)}</span> <b>${esc(ago(r.created_at))}</b><div>${esc(r.comment)}</div></div>`).join('')}</div>` : '') + merchantCard(p) + relSec(p) + reportBtn('product', p.id, 'إبلاغ عن المنشور');
@@ -1947,6 +1953,8 @@ async function checkout() {
   if (!DB.me) { toast('سجّل الدخول لإتمام الطلب'); return loginForm(); }
   const outNow = c.find(i => { const pp = prodById(i.pid); return pp.stock === 0 || (pp.stock != null && i.q > pp.stock); });
   if (outNow) { const pp = prodById(outNow.pid); toast(pp.stock === 0 ? ('«' + pp.name + '» خلص من المخزون') : ('المتوفر من ' + pp.name + ': ' + pp.stock + ' فقط')); return; }
+  const clNow = c.find(i => { const pp = prodById(i.pid); return isClosed(sellerById(pp.seller_id)); });
+  if (clNow) { const pp = prodById(clNow.pid); toast('«' + pp.name + '» من متجر مغلق مؤقتًا — شيله من السلة الأول'); return; }
   await ensureRates();
   const pf = orderPrefill();
   form('إتمام طلب السلة', [
@@ -2353,9 +2361,42 @@ async function makeStore(planId, phone) {
 function startStoreFlow() {
   if (!DB.me) { toast('سجّل الدخول الأول عشان تفتح متجرك'); return loginForm(); }
   if (DB.me.role === 'seller' && DB.store && DB.store.id) {
-    return open(`<h2>متجري</h2><p style="font-size:15px;line-height:1.9;margin:0 0 10px">${esc(DB.store.store_name || '')}</p><div class="acts"><button class="btn" onclick="close();openStore('${DB.store.id}')">افتح متجري</button><button class="btn o" onclick="close();storeCreateForm('${DB.store.id}')">تعديل بيانات المتجر</button></div>`);
+    const s = DB.store, cl = isClosed(s), lv = isLive(s);
+    const st = cl ? '<div class="warn" style="margin:0 0 10px">متجرك مغلق حاليًا — مخفي عن المشترين ومش بيستقبل طلبات. منتجاتك وطلباتك القديمة محفوظة.</div>'
+      : (lv ? '' : '<div class="warn" style="margin:0 0 10px">اشتراكك مش ساري — منتجاتك مخفية عن المشترين لحد ما تجدد من «الاشتراك».</div>');
+    return open(`<h2>متجري</h2><p style="font-size:15px;line-height:1.9;margin:0 0 10px">${esc(s.store_name || '')}</p>` + st + `<div class="acts"><button class="btn" onclick="close();openStore('${s.id}')">افتح متجري</button><button class="btn o" onclick="close();storeCreateForm('${s.id}')">تعديل بيانات المتجر</button>` + (cl ? `<button class="btn y" onclick="storeConfirm('open')">✅ إعادة فتح المتجر</button>` : `<button class="btn o" onclick="storeConfirm('close')">🚪 إغلاق المتجر</button>`) + `</div>`);
   }
   return storeCreateForm(null);
+}
+
+/* ---------- إغلاق المتجر / إعادة فتحه ---------- */
+function storeConfirm(kind) {
+  const s = DB.store; if (!s) return;
+  const closing = kind === 'close';
+  const subOk = !!(s.active && s.subscription_end && String(s.subscription_end).slice(0, 10) >= today());
+  const head = `<h2>${closing ? 'إغلاق المتجر' : 'إعادة فتح المتجر'}</h2><p style="font-size:15px;line-height:1.9;margin:0 0 10px">${esc(s.store_name || '')}</p>`;
+  const body = closing
+    ? `<div class="warn" style="line-height:2">لو قفلت المتجر:<br>• منتجاتك هتختفي من السوق ومن صفحة متجرك<br>• مش هيوصلك طلبات جديدة<br>• <b>منتجاتك وطلباتك القديمة مش هتتمسح</b><br>• تقدر تفتح المتجر تاني في أي وقت من «متجري»</div>`
+    : `<div class="warn" style="line-height:2">${subOk ? 'اشتراكك ساري — المتجر هيرجع يظهر للمشترين على طول.' : 'اشتراكك مش ساري حاليًا — المتجر هيرجع مخفي عن المشترين لحد ما تجدد الاشتراك.'}</div>`;
+  open(head + body + `<div class="acts"><button class="btn ${closing ? 'd' : 'y'}" id="sbtn" onclick="storeToggle(${closing})">${closing ? 'نعم، اقفل المتجر' : 'نعم، افتح المتجر'}</button><button class="btn o" onclick="close()">إلغاء</button></div>`);
+}
+async function storeToggle(closing) {
+  const s = DB.store; if (!s) return;
+  const b = $('sbtn'); if (b) b.disabled = true;
+  let r;
+  try { r = await api(client().from('sellers').update({ on_vacation: closing }).eq('id', s.id)); }
+  catch (e) { r = { err: e && e.message ? e.message : String(e) }; }
+  if (r.err) { if (b) b.disabled = false; return toast('تعذر الحفظ: ' + arErr(r.err)); }
+  s.on_vacation = closing;
+  const sv = (DB.sellers || []).find(x => x.id === s.id); if (sv) sv.on_vacation = closing;
+  close();
+  if (closing) { toast('تم إغلاق متجرك — منتجاتك وطلباتك محفوظة'); }
+  else {
+    const lv = isLive(s);
+    toast(lv ? 'تم فتح متجرك — ظاهر للمشترين تاني' : 'تم فتح المتجر — محتاج تجديد الاشتراك عشان يظهر للمشترين');
+    if (!lv) { try { S.st = 'sub'; } catch (e) {} }
+  }
+  render();
 }
 function storeCreateForm(id) {
   const s = (id && DB.store && DB.store.id === id) ? DB.store : {};
@@ -2917,8 +2958,9 @@ function sellerView() {
   const s = DB.store;
   if (!s) return `<h2>لوحة البائع</h2><div class="warn">حسابك مسجّل كبائع لكن لا يوجد متجر مرتبط به بعد.</div><button class="btn" onclick="storeForm()">إنشاء ملف المتجر</button>`;
   const t = S.st || 'home';
-  let h = `<div class="row"><h2>${esc(s.store_name)}</h2><span class="tag ${isLive(s) ? '' : 'bad'}">${isLive(s) ? 'اشتراك حتى ' + String(s.subscription_end).slice(0, 10) : 'الاشتراك غير فعّال'}</span></div>`;
-  if (!isLive(s)) h += `<div class="warn">منتجاتك مخفية عن المشترين حاليًا. جدّد اشتراكك من «الاشتراك» أو تواصل مع الإدارة لتفعيله.</div>`;
+  let h = `<div class="row"><h2>${esc(s.store_name)}</h2><span class="tag ${isLive(s) ? '' : 'bad'}">${isLive(s) ? 'اشتراك حتى ' + String(s.subscription_end).slice(0, 10) : (isClosed(s) ? 'مغلق' : 'الاشتراك غير فعّال')}</span></div>`;
+  if (isClosed(s)) h += `<div class="warn">متجرك مغلق — منتجاتك مخفية عن المشترين ومش بتوصلك طلبات جديدة. منتجاتك وطلباتك محفوظة. <button class="btn s y" onclick="storeConfirm('open')" style="margin-inline-start:6px">إعادة فتح المتجر</button></div>`;
+  else if (!isLive(s)) h += `<div class="warn">منتجاتك مخفية عن المشترين حاليًا. جدّد اشتراكك من «الاشتراك» أو تواصل مع الإدارة لتفعيله.</div>`;
   if (t === 'home') return h + homeDash(s);
   return h + `<div class="row"><button class="btn o s" onclick="S.st='home';render()">→ لوحة التحكم</button><h3>${STT[t] || ''}</h3><span style="width:60px"></span></div>` + (ST[t] ? ST[t](s) : '');
 }
@@ -3123,7 +3165,7 @@ function adminView() {
   let h = `<div class="row" style="margin:0 0 4px"><h2>لوحة الإدارة</h2><button class="btn s y" onclick="S.tab='banners';render()">📢 الإعلانات</button></div>` + tabs([['reports', 'الإبلاغات'], ['sellers', 'البائعون'], ['shipdef', 'الشحن الافتراضي'], ['acc', 'الحسابات'], ['plans', 'الباقات'], ['cats', 'الأقسام'], ['products', 'كل المنتجات'], ['banners', 'الإعلانات'], ['orders', 'الطلبات'], ['couriers', 'المندوبون'], ['set', 'الإعدادات']]);
   const t = S.tab || 'sellers';
   if (t === 'shipdef') h += shipDefView();
-  if (t === 'sellers') h += `<div class="row"><span class="mut">${DB.sellers.length} بائع</span></div>` + tbl(['المتجر', 'الباقة', 'ينتهي', 'الحالة', ''], DB.sellers.map(s => `<tr><td>${esc(s.store_name)}<br><span class="mut">${esc(s.whatsapp || '')} — ${esc(s.governorate || '')} / ${esc(s.center || '')}</span></td><td>${esc((planById(s.plan_id) || {}).name || '-')}</td><td>${esc(String(s.subscription_end || '—').slice(0, 10))}</td><td><span class="tag ${isLive(s) ? '' : 'bad'}">${isLive(s) ? 'فعّال' : (s.active ? 'منتهي' : 'موقوف')}</span></td><td><button class="btn s y" onclick="renew('${s.id}')">تفعيل/تجديد +30 يوم</button><button class="btn s" onclick="sellerForm('${s.id}')">تعديل</button><button class="btn s o" onclick="toggleSeller('${s.id}')">${s.active ? 'إيقاف' : 'تشغيل'}</button></td></tr>`));
+  if (t === 'sellers') h += `<div class="row"><span class="mut">${DB.sellers.length} بائع</span></div>` + tbl(['المتجر', 'الباقة', 'ينتهي', 'الحالة', ''], DB.sellers.map(s => `<tr><td>${esc(s.store_name)}<br><span class="mut">${esc(s.whatsapp || '')} — ${esc(s.governorate || '')} / ${esc(s.center || '')}</span></td><td>${esc((planById(s.plan_id) || {}).name || '-')}</td><td>${esc(String(s.subscription_end || '—').slice(0, 10))}</td><td><span class="tag ${isLive(s) ? '' : 'bad'}">${isLive(s) ? 'فعّال' : (isClosed(s) ? 'مغلق' : (s.active ? 'منتهي' : 'موقوف'))}</span></td><td><button class="btn s y" onclick="renew('${s.id}')">تفعيل/تجديد +30 يوم</button><button class="btn s" onclick="sellerForm('${s.id}')">تعديل</button><button class="btn s o" onclick="toggleSeller('${s.id}')">${s.active ? 'إيقاف' : 'تشغيل'}</button></td></tr>`));
   if (t === 'plans') h += `<div class="row"><span class="mut">تتحكم هنا في سعر كل باقة وعدد المنتجات المسموح</span><button class="btn" onclick="planForm()">+ باقة جديدة</button></div>` + tbl(['الباقة', 'السعر الشهري', 'الحد الأقصى للمنتجات', 'الوصف', 'البائعون', ''], DB.plans.map(p => `<tr><td>${esc(p.name)}</td><td>${money(p.price)}</td><td>${p.max_products}</td><td>${esc(p.description || '')}</td><td>${DB.sellers.filter(s => s.plan_id === p.id).length}</td><td><button class="btn s" onclick="planForm('${p.id}')">تعديل</button><button class="btn s d" onclick="delPlan('${p.id}')">حذف</button></td></tr>`));
   if (t === 'cats') h += `<div class="row"><span class="mut">أقسام التطبيق</span><button class="btn" onclick="catForm()">+ قسم جديد</button></div>` + tbl(['الرمز', 'القسم', 'المنتجات', ''], DB.cats.map(c => `<tr><td style="font-size:24px">${esc(c.icon || '')}</td><td>${esc(c.name)}</td><td>${DB.products.filter(p => p.category_id === c.id).length}</td><td><button class="btn s" onclick="catForm('${c.id}')">تعديل</button><button class="btn s d" onclick="delCat('${c.id}')">حذف</button></td></tr>`));
   if (t === 'products') h += tbl(['المنتج', 'البائع', 'القسم', 'السعر', ''], DB.products.map(p => `<tr><td>${esc(p.icon || '')} ${esc(p.name)}</td><td>${esc((sellerById(p.seller_id) || {}).store_name || '-')}</td><td>${esc((catById(p.category_id) || {}).name || '-')}</td><td>${money(effPrice(p))}</td><td><button class="btn s" onclick="prodForm('${p.id}')">تعديل</button><button class="btn s d" onclick="delProdAsk('${p.id}')">حذف</button></td></tr>`));
