@@ -1028,6 +1028,7 @@ async function _loadAll() {
     if (DB.me.role === 'buyer' && DB.sellers.some(s => s.id === uid)) DB.me.role = 'seller';
     if (DB.me.role === 'seller') {
       DB.store = DB.sellers.find(s => s.id === uid) || null;
+  storeLiveMark();
       if (!DB.store) DB.errs.push('حسابك مسجّل كبائع لكن لا يوجد متجر مرتبط به بعد. أنشئ ملف المتجر من لوحة التحكم.');
     }
     if (DB.me.role === 'buyer') {
@@ -2418,6 +2419,22 @@ function storeConfirm(kind) {
     : `<div class="warn" style="line-height:2">${subOk ? 'اشتراكك ساري — المتجر هيرجع يظهر للمشترين على طول.' : 'اشتراكك مش ساري حاليًا — المتجر هيرجع مخفي عن المشترين لحد ما تجدد الاشتراك.'}</div>`;
   open(head + body + `<div class="acts"><button class="btn ${closing ? 'd' : 'y'}" id="sbtn" onclick="storeToggle(${closing})">${closing ? 'نعم، اقفل المتجر' : 'نعم، افتح المتجر'}</button><button class="btn o" onclick="mclose()">إلغاء</button></div>`);
 }
+const LIVE_KEY = 'souq_store_live';
+function activatedModal(s) {
+  if (!s) return;
+  open(`<h2>✅ تم تفعيل متجرك</h2><p style="font-size:15px;line-height:1.9;margin:0 0 10px"><b>${esc(s.store_name || '')}</b> بقى ظاهر للمشترين في السوق، ويستقبل طلبات.</p><div class="warn" style="line-height:2">الاشتراك ساري حتى <b>${esc(String(s.subscription_end || '').slice(0, 10))}</b><br>منتجاتك ظاهرة دلوقتي لكل الزوار.</div><div class="acts"><button class="btn" onclick="mclose()">تمام</button></div>`);
+}
+function storeLiveMark() {
+  try {
+    const s = DB.store; if (!s) return;
+    const live = isLive(s), was = localStorage.getItem(LIVE_KEY);
+    if (was === null) { localStorage.setItem(LIVE_KEY, live ? '1' : '0'); return; }
+    if (live && was !== '1') {
+      localStorage.setItem(LIVE_KEY, '1');
+      if (!window.__liveShown) { window.__liveShown = 1; setTimeout(() => activatedModal(s), 350); }
+    } else if (!live && was === '1') { localStorage.setItem(LIVE_KEY, '0'); }
+  } catch (e) {}
+}
 async function storeToggle(closing) {
   const s = DB.store; if (!s) return;
   const b = $('sbtn'); if (b) b.disabled = true;
@@ -3515,12 +3532,16 @@ async function renew(id) {
   const r = await api(client().from('sellers').update({ subscription_end: addDays(base, 30), active: true }).eq('id', id));
   if (r.err) return toast(arErr(r.err));
   await refresh(); toast('تم التفعيل حتى ' + addDays(base, 30));
+  const s2 = sellerById(id) || s; setTimeout(() => activatedModal(s2), 120);
 }
 async function toggleSeller(id) {
   const s = sellerById(id); if (!s) return;
   const r = await api(client().from('sellers').update({ active: !s.active }).eq('id', id));
   if (r.err) return toast(arErr(r.err));
   await refresh();
+  const s2 = sellerById(id) || s;
+  toast(s2.active ? 'تم تشغيل المتجر ✅' : 'تم إيقاف المتجر');
+  if (s2.active && isLive(s2)) setTimeout(() => activatedModal(s2), 120);
 }
 function sellerForm(id) {
   const s = sellerById(id) || {};
@@ -3532,9 +3553,10 @@ function sellerForm(id) {
     { k: 'act', l: 'الحالة', t: 'select', v: s.active ? '1' : '0', o: [['1', 'مفعّل'], ['0', 'موقوف']] }
   ], async v => {
     if (!v.name) return 'اسم المتجر مطلوب.';
+    const was = !!s.active;
     const r = await api(client().from('sellers').update({ store_name: v.name, whatsapp: v.wa, plan_id: v.plan || null, subscription_end: v.end || null, active: v.act === '1' }).eq('id', id));
     if (r.err) return 'تعذر الحفظ: ' + arErr(r.err);
-    setTimeout(() => toast('تم الحفظ'), 60);
+    setTimeout(() => toast(!was && v.act === '1' ? 'تم تفعيل المتجر ✅' : 'تم الحفظ'), 60);
   });
 }
 function planForm(id) {
