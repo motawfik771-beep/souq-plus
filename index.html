@@ -126,7 +126,7 @@ body{padding-bottom:calc(84px + env(safe-area-inset-bottom,0px));overflow-x:hidd
 #bn2 .ic{width:42px;height:42px;display:flex;align-items:center;justify-content:center;border-radius:50%;transition:transform .2s,background .2s}
 #bn2 svg{width:24px;height:24px;stroke:currentColor;fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
 #bn2 button.on{color:var(--g);font-weight:700}#bn2 button.on .ic{background:var(--g);color:#fff;transform:translateY(-14px);box-shadow:0 0 0 5px var(--card),0 4px 10px rgba(0,0,0,.22)}#bn2 button.on .lb{margin-top:-12px}
-#bn2 .plus{color:var(--g)}#bn2 .plus svg{width:32px;height:32px}
+#bn2 .plus{color:var(--g)}#bn2 .plus svg{width:32px;height:32px}#bn2 .plus .lb{font-size:10.5px;white-space:nowrap;letter-spacing:-.2px}
 #bn2 .cb{position:absolute;top:0;left:calc(50% + 4px);background:var(--r);color:#fff;border-radius:99px;font-size:11px;font-weight:700;padding:0 6px;line-height:17px}
 .ct{display:grid;grid-template-columns:repeat(auto-fill,minmax(104px,1fr));gap:18px}.ct button{background:none;border:0;cursor:pointer;font:inherit;color:var(--ink);text-align:center}.ct i{display:flex;width:86px;height:86px;margin:0 auto 6px;border-radius:50%;background:var(--gl);align-items:center;justify-content:center;font-size:38px;font-style:normal}.ct span{display:block;font-weight:500}.ct small{color:var(--mut)}
 .pa{grid-template-columns:repeat(4,1fr)}.pa button,.pa a{font-size:13px}
@@ -436,7 +436,7 @@ Resources:`;for(let t of c){if(!t||typeof t!=`string`)throw Error(`@supabase/aut
 <div id="modal"><div class="box" id="box"></div></div>
 <audio id="chimeAudio" preload="none" playsinline src="/chime.wav"></audio>
 <div id="toast"></div>
-<nav id="bn2"><button data-t="home" onclick="navGo('home')" aria-label="الرئيسية"><span class="ic"><svg viewBox="0 0 24 24"><path d="M3 11l9-8 9 8"/><path d="M5 10v10h5v-6h4v6h5V10"/></svg></span><span class="lb">الرئيسية</span></button><button data-t="cats" onclick="navGo('cats')" aria-label="الأقسام"><span class="ic"><svg viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7" rx="2"/><rect x="14" y="3" width="7" height="7" rx="2"/><rect x="3" y="14" width="7" height="7" rx="2"/><rect x="14" y="14" width="7" height="7" rx="2"/></svg></span><span class="lb">الأقسام</span></button><button data-t="add" class="plus" onclick="navGo('add')" aria-label="إضافة"><span class="ic"><svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg></span><span class="lb">إضافة</span></button><button data-t="cart" onclick="navGo('cart')" aria-label="السلة"><span class="ic"><svg viewBox="0 0 24 24"><circle cx="9" cy="20" r="1.5"/><circle cx="18" cy="20" r="1.5"/><path d="M2 3h3l2.6 12.4a1 1 0 0 0 1 .8h9.2a1 1 0 0 0 1-.8L21 7H6"/></svg></span><span class="lb">السلة</span><span class="cb" id="cb" style="display:none"></span></button><button data-t="reels" onclick="navGo('reels')" aria-label="ريلز"><span class="ic"><svg viewBox="0 0 24 24"><rect x="2" y="4" width="20" height="16" rx="3"/><path d="M10 9l5 3-5 3z" fill="currentColor" stroke="none"/></svg></span><span class="lb">ريلز</span></button></nav>
+<nav id="bn2"><button data-t="home" onclick="navGo('home')" aria-label="الرئيسية"><span class="ic"><svg viewBox="0 0 24 24"><path d="M3 11l9-8 9 8"/><path d="M5 10v10h5v-6h4v6h5V10"/></svg></span><span class="lb">الرئيسية</span></button><button data-t="cats" onclick="navGo('cats')" aria-label="الأقسام"><span class="ic"><svg viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7" rx="2"/><rect x="14" y="3" width="7" height="7" rx="2"/><rect x="3" y="14" width="7" height="7" rx="2"/><rect x="14" y="14" width="7" height="7" rx="2"/></svg></span><span class="lb">الأقسام</span></button><button data-t="add" class="plus" onclick="navGo('add')" aria-label="إضافة منتج"><span class="ic"><svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg></span><span class="lb">إضافة منتج</span></button><button data-t="cart" onclick="navGo('cart')" aria-label="السلة"><span class="ic"><svg viewBox="0 0 24 24"><circle cx="9" cy="20" r="1.5"/><circle cx="18" cy="20" r="1.5"/><path d="M2 3h3l2.6 12.4a1 1 0 0 0 1 .8h9.2a1 1 0 0 0 1-.8L21 7H6"/></svg></span><span class="lb">السلة</span><span class="cb" id="cb" style="display:none"></span></button><button data-t="reels" onclick="navGo('reels')" aria-label="ريلز"><span class="ic"><svg viewBox="0 0 24 24"><rect x="2" y="4" width="20" height="16" rx="3"/><path d="M10 9l5 3-5 3z" fill="currentColor" stroke="none"/></svg></span><span class="lb">ريلز</span></button></nav>
 <script>
 /* ============================================================
    سوق بلس — نسخة Supabase (auth + data)
@@ -2071,16 +2071,21 @@ function navGo(t) {
 }
 function addAction() {
   const r = DB.me && DB.me.role;
+  if (!DB.me) {
+    return open(`<h2>إضافة منتج</h2><p style="font-size:15px;line-height:1.9;margin:0 0 6px">عشان تضيف منتجك، سجّل الدخول الأول.</p><p class="mut" style="font-size:13.5px;margin:0">لو معندكش حساب، اعمل حساب بائع في دقيقة.</p><div class="acts"><button class="btn" onclick="close();loginForm()">تسجيل الدخول</button><button class="btn o" onclick="close();go('win')">اعرف أكتر عن البيع</button></div>`);
+  }
   if (r === 'seller') {
     const s = DB.store, pl = planById(s && s.plan_id), n = s ? DB.products.filter(p => p.seller_id === s.id).length : 0, mx = pl ? pl.max_products : 0;
     if (s && n >= mx) {
       return open(`<h2>وصلت للحد الأقصى</h2><p class="mut">باقة ${esc(pl.name)} تسمح بـ ${mx} منتج، ومتجرك فيه ${n} منتج. للترقية تواصل مع إدارة سوق بلس.</p><div class="acts"><button class="btn" onclick="close();go('dash','home')">لوحة التحكم</button><button class="btn o" onclick="close()">إغلاق</button></div>`);
     }
-    if (!s) return toast('أنشئ ملف متجرك أولًا من لوحة التحكم');
+    if (!s) {
+      return open(`<h2>إضافة منتج</h2><p style="font-size:15px;line-height:1.9;margin:0 0 6px">لسه مفتحتش ملف متجر على سوق بلس.</p><p class="mut" style="font-size:13.5px;margin:0">افتح ملف متجرك الأول، وبعدها تقدر تضيف منتجاتك من هنا على طول.</p><div class="acts"><button class="btn" onclick="close();go('dash','home')">افتح متجر</button><button class="btn o" onclick="close()">إغلاق</button></div>`);
+    }
     return prodForm(null);
   }
   if (r === 'admin') return go('dash', 'sellers');
-  go('win');
+  return open(`<h2>إضافة منتج</h2><p style="font-size:15px;line-height:1.9;margin:0 0 6px">أنت غير مسجل حساب بائع.</p><p class="mut" style="font-size:13.5px;margin:0">لو عندك محل أو خدمة، افتح متجر على سوق بلس وابدأ تضيف منتجاتك من الزرار ده.</p><div class="acts"><button class="btn" onclick="close();go('win')">افتح متجر</button><button class="btn o" onclick="close()">إغلاق</button></div>`);
 }
 
 /* ---------- generic form ---------- */
