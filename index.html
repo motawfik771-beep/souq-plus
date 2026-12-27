@@ -294,9 +294,6 @@ a.post{display:block;color:inherit;text-decoration:none;-webkit-tap-highlight-co
 .pq:active{background:rgba(9,20,28,.78);transform:scale(.94)}
 .pq.on{background:#fff;color:#0B5D5E;border-color:#fff}
 .pq.fav.on{color:#e11d48}
-.pqm{display:flex;align-items:center;gap:7px;margin-inline-start:2px;background:#fff;border:1px solid var(--line);border-radius:999px;padding:7px 12px;font-size:12.5px;font-weight:700;color:var(--ink);box-shadow:0 1px 3px rgba(0,0,0,.06);white-space:nowrap}
-.pqm i{width:1px;height:12px;background:var(--line);display:block}
-@media (max-width:600px){.pqm{font-size:11.5px;padding:6px 10px;gap:6px}}
 @media (max-width:600px){.pq{width:38px;height:38px;font-size:16px}}
 .csbtn{display:flex;align-items:center;justify-content:center;gap:8px;height:50px;font-size:16px;border-radius:14px}
 .pback.st{position:static;background:var(--bg);border:1px solid var(--line);box-shadow:none;color:var(--ink);width:34px;height:34px;font-size:18px}
@@ -1665,13 +1662,12 @@ const PQ_SHARE = '<svg viewBox="0 0 24 24" width="20" height="20" fill="none" st
 const PQ_REEL = '<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="display:block"><rect x="3" y="4" width="18" height="16" rx="4"/><path d="M10 9v6l5-3z" fill="currentColor" stroke="none"/></svg>';
 const PQ_CART = '<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="display:block"><path d="M3 4h2l2.4 11h11L21 7H6"/><circle cx="9.5" cy="19" r="1.5" fill="currentColor" stroke="none"/><circle cx="17.5" cy="19" r="1.5" fill="currentColor" stroke="none"/></svg>';
 function pquick(p, rv) {
-  const inc = inCart(p.id), fav = isFav(p.id), a = avgOf(p), vw = p.views || 0;
+  const inc = inCart(p.id), fav = isFav(p.id);
   return `<div class="pquick">` +
     (rv ? `<button class="pq" onclick="openReel('${p.id}')" aria-label="شوف ريل المنتج" title="ريلز">${PQ_REEL}</button>` : '') +
     `<button class="pq" onclick="shareProduct('${p.id}')" aria-label="شير المنتج" title="شير المنتج">${PQ_SHARE}</button>` +
     `<button class="pq${inc ? ' on' : ''}" onclick="addCart('${p.id}')" aria-label="أضف إلى السلة" title="أضف إلى السلة">${inc ? '✓' : PQ_CART}</button>` +
     `<button class="pq fav${fav ? ' on' : ''}" onclick="favT(this,'${p.id}')" aria-label="حفظ في المفضلة" title="المفضلة">${fav ? '\u2665' : '\u2661'}</button>` +
-    `<span class="pqm"><b>⭐ ${a ? a.toFixed(1) : '٠'}</b><i></i><span>👁 ${numAr(vw)}</span></span>` +
     `</div>`;
 }
 function prodBody(p) {
