@@ -1638,7 +1638,7 @@ function prodView() {
   const p = prodById(S.pid);
   if (!p) return `<div class="empty">المنتج غير موجود أو اتحذف.<div style="margin-top:10px"><button class="btn" onclick="go('home')">رجوع للقائمة</button></div></div>`;
   const bk = `<button class="pback" onclick="backFromProd()" aria-label="رجوع" title="رجوع">‹</button>`;
-  const sh = `<button class="pheart pshare" onclick="shareProduct('${p.id}')" aria-label="شير المنتج" title="شير المنتج">📤</button>`;
+  const sh = `<button class="pheart pshare" onclick="shareProduct('${p.id}')" aria-label="شير المنتج" title="شير المنتج"><svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" style="display:block"><path d="M12 16V4"/><path d="m7 9 5-5 5 5"/><path d="M5 14v4a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-4"/></svg></button>`;
   const body = prodBody(p), hero = '<div class="phero pgm">';
   if (body.indexOf(hero) === 0) return `<div class="pwrap">${hero}${bk}${sh}${body.slice(hero.length)}</div>`;
   return `<div class="pwrap"><div class="pbar">${bk.replace('pback', 'pback st')}<button class="btn o s" onclick="shareProduct('${p.id}')">📤 شير</button></div>${body}</div>`;
