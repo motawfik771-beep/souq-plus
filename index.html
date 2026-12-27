@@ -287,6 +287,11 @@ a.post{display:block;color:inherit;text-decoration:none;-webkit-tap-highlight-co
 .pacts .btn{flex:1 1 0;min-width:0;height:48px;display:flex;align-items:center;justify-content:center;gap:5px;font-size:14.5px;padding:0 6px;white-space:nowrap}
 .pmini{flex:none;height:38px;min-width:42px;padding:0 10px;font-size:16px;line-height:1;border-radius:12px}
 .pmini.on{background:var(--g);color:var(--on);box-shadow:none}
+.pquick{display:flex;align-items:center;gap:8px;margin:10px 0 4px;padding:0 2px}
+.pq{width:42px;height:42px;border-radius:50%;background:rgba(9,20,28,.68);border:1px solid rgba(255,255,255,.55);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);box-shadow:0 3px 12px rgba(0,0,0,.42),0 0 0 1px rgba(0,0,0,.18);color:#fff;font-size:17px;line-height:1;display:flex;align-items:center;justify-content:center;cursor:pointer;padding:0;-webkit-tap-highlight-color:transparent}
+.pq:active{background:rgba(9,20,28,.78);transform:scale(.94)}
+.pq.on{background:#fff;color:#0B5D5E;border-color:#fff}
+@media (max-width:600px){.pq{width:38px;height:38px;font-size:16px}}
 .csbtn{display:flex;align-items:center;justify-content:center;gap:8px;height:50px;font-size:16px;border-radius:14px}
 .pback.st{position:static;background:var(--bg);border:1px solid var(--line);box-shadow:none;color:var(--ink);width:34px;height:34px;font-size:18px}
 .phero.pgm{background:var(--bg);cursor:default;border-radius:0;overflow:hidden;height:auto;max-height:none;margin:-14px -14px 12px;width:calc(100% + 28px)}
@@ -1611,11 +1616,22 @@ function merchantCard(p) {
     `<div class="mcln">${wa ? `<a href="tel:${esc(wa)}">📞 ${esc(wa)}</a><i class="mcdt"></i><a target="_blank" rel="noopener" href="https://wa.me/${esc(wa)}">💬 واتساب</a><i class="mcdt"></i>` : ''}${DB.folMissing ? '' : `<button class="mcf${isFollowing(s.id) ? ' on' : ''}" onclick="toggleFollow('${esc(s.id)}')">${isFollowing(s.id) ? '✓ بتتابع' : '＋ تابع'}</button>`}</div>` +
     `</div>`;
 }
+const PQ_SHARE = '<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" style="display:block"><path d="M12 16V4"/><path d="m7 9 5-5 5 5"/><path d="M5 14v4a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-4"/></svg>';
+const PQ_REEL = '<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="display:block"><rect x="3" y="4" width="18" height="16" rx="4"/><path d="M10 9v6l5-3z" fill="currentColor" stroke="none"/></svg>';
+const PQ_CART = '<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="display:block"><path d="M3 4h2l2.4 11h11L21 7H6"/><circle cx="9.5" cy="19" r="1.5" fill="currentColor" stroke="none"/><circle cx="17.5" cy="19" r="1.5" fill="currentColor" stroke="none"/></svg>';
+function pquick(p, rv) {
+  const inc = inCart(p.id);
+  return `<div class="pquick">` +
+    (rv ? `<button class="pq" onclick="openReel('${p.id}')" aria-label="شوف ريل المنتج" title="ريلز">${PQ_REEL}</button>` : '') +
+    `<button class="pq" onclick="shareProduct('${p.id}')" aria-label="شير المنتج" title="شير المنتج">${PQ_SHARE}</button>` +
+    `<button class="pq${inc ? ' on' : ''}" onclick="addCart('${p.id}')" aria-label="أضف إلى السلة" title="أضف إلى السلة">${inc ? '✓' : PQ_CART}</button>` +
+    `</div>`;
+}
 function prodBody(p) {
   const s = sellerOf(p), c = catById(p.category_id), a = avgOf(p), R = ratingsFor(p.id), my = myRating(p.id), wa = String(s.whatsapp || ''), pm = imgsOf(p), rv = reelOf(p), off = offerOn(p);
   const comments = R.filter(r => r.comment).slice().sort((x, y) => new Date(y.created_at) - new Date(x.created_at)).slice(0, 4);
   const gal = pm.length > 1 ? `<div class="phero pgm">${galHtml(pm)}</div>` : (pm.length ? `<div class="phero pgm"><img class="pimg on" src="${esc(pm[0].src)}" alt="" fetchpriority="high"></div>` : `<div class="big">${esc(p.icon || '📦')}</div>`);
-  return gal + (rv ? `<button class="preel st" onclick="openReel('${p.id}')" aria-label="شوف ريل المنتج">🎬 ريلز</button>` : '') + `<div class="ptop"><h2 class="pname" title="${esc(p.name)}">${esc(p.name)}</h2><div class="prow"><div class="price" style="font-size:20px">${money(effPrice(p))}${off ? ` <s class="mut" style="font-size:14px;font-weight:400">${money(p.price)}</s> <span class="tag off">-${p.offer_pct}%</span>` : ''}</div><button class="btn o pmini${inCart(p.id) ? ' on' : ''}" onclick="addCart('${p.id}')" aria-label="أضف إلى السلة" title="أضف إلى السلة">${inCart(p.id) ? '✓' : '🛒'}</button></div></div>${p.stock === 0 ? '<div class="tag bad" style="margin:8px 0 0">خلص من المخزون</div>' : (p.stock != null && p.stock <= 3 ? `<div class="tag bad" style="margin:8px 0 0">متبقي ${p.stock} فقط</div>` : '')}<div class="acts pacts">${p.stock === 0 ? '<button class="btn" disabled style="opacity:.55;cursor:not-allowed">خلص من المخزون</button>' : `<button class="btn" onclick="buy('${p.id}')">🛍️ اطلب الآن</button>`}<button class="btn o" onclick="contactSheet('${p.id}')">💬 تواصل مع البائع</button></div>
+  return gal + pquick(p, rv) + `<div class="ptop"><h2 class="pname" title="${esc(p.name)}">${esc(p.name)}</h2><div class="prow"><div class="price" style="font-size:20px">${money(effPrice(p))}${off ? ` <s class="mut" style="font-size:14px;font-weight:400">${money(p.price)}</s> <span class="tag off">-${p.offer_pct}%</span>` : ''}</div></div></div>${p.stock === 0 ? '<div class="tag bad" style="margin:8px 0 0">خلص من المخزون</div>' : (p.stock != null && p.stock <= 3 ? `<div class="tag bad" style="margin:8px 0 0">متبقي ${p.stock} فقط</div>` : '')}<div class="acts pacts">${p.stock === 0 ? '<button class="btn" disabled style="opacity:.55;cursor:not-allowed">خلص من المخزون</button>' : `<button class="btn" onclick="buy('${p.id}')">🛍️ اطلب الآن</button>`}<button class="btn o" onclick="contactSheet('${p.id}')">💬 تواصل مع البائع</button></div>
 <p style="margin-top:14px">${esc(p.description || '')}</p><p class="mut">البائع: ${esc(s.store_name || '')} — ${esc(c ? c.name : '')}</p>
 <div style="border-top:1px solid var(--line);margin-top:14px;padding-top:10px"><div>⭐ ${a ? a.toFixed(1) : '—'} <span class="mut">(${R.length} تقييم للمنتج)</span> <span class="mut">· 👁 ${numAr(p.views || 0)} مشاهدة</span></div>${my ? '<p class="mut">شكرًا لتقييمك</p>' : `<div style="margin-top:6px">قيّم المنتج: ${[1, 2, 3, 4, 5].map(i => `<button class="btn s o" onclick="rateIt('${p.id}',${i})">${i}★</button>`).join(' ')}</div>`}</div>` +
     (comments.length ? `<div style="margin-top:10px"><b>تعليقات المشترين</b>${comments.map(r => `<div class="card" style="margin:6px 0;padding:8px 10px"><span style="color:var(--y)">${'★'.repeat(r.stars)}</span> <b>${esc(ago(r.created_at))}</b><div>${esc(r.comment)}</div></div>`).join('')}</div>` : '') + merchantCard(p) + relSec(p) + reportBtn('product', p.id, 'إبلاغ عن المنشور');
@@ -1639,10 +1655,9 @@ function prodView() {
   const p = prodById(S.pid);
   if (!p) return `<div class="empty">المنتج غير موجود أو اتحذف.<div style="margin-top:10px"><button class="btn" onclick="go('home')">رجوع للقائمة</button></div></div>`;
   const bk = `<button class="pback" onclick="backFromProd()" aria-label="رجوع" title="رجوع">‹</button>`;
-  const sh = `<button class="pheart pshare" onclick="shareProduct('${p.id}')" aria-label="شير المنتج" title="شير المنتج"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" style="display:block"><path d="M12 16V4"/><path d="m7 9 5-5 5 5"/><path d="M5 14v4a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-4"/></svg></button>`;
   const body = prodBody(p), hero = '<div class="phero pgm">';
-  if (body.indexOf(hero) === 0) return `<div class="pwrap">${hero}${bk}${sh}${body.slice(hero.length)}</div>`;
-  return `<div class="pwrap"><div class="pbar">${bk.replace('pback', 'pback st')}<button class="btn o s" onclick="shareProduct('${p.id}')">📤 شير</button></div>${body}</div>`;
+  if (body.indexOf(hero) === 0) return `<div class="pwrap">${hero}${bk}${body.slice(hero.length)}</div>`;
+  return `<div class="pwrap"><div class="pbar">${bk.replace('pback', 'pback st')}</div>${body}</div>`;
 }
 const shareUrlOf = id => location.origin + '/#p-' + id;
 async function shareProduct(id) {
