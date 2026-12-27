@@ -36,6 +36,8 @@ main{max-width:1100px;margin:auto;padding:14px}
 .chip.on{background:var(--g);color:var(--on);border-color:var(--g)}
 .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(165px,1fr));gap:12px}
 .pc{background:var(--card);border:1px solid var(--line);border-radius:10px;overflow:hidden;cursor:pointer}
+.favdel{position:absolute;top:8px;left:8px;z-index:3;width:28px;height:28px;border-radius:50%;background:rgba(9,20,28,.72);color:#fff;border:1px solid rgba(255,255,255,.5);font-size:13px;line-height:1;display:flex;align-items:center;justify-content:center;cursor:pointer;padding:0;-webkit-tap-highlight-color:transparent}
+.favdel:active{transform:scale(.9)}
 .pi{height:130px;display:flex;align-items:center;justify-content:center;font-size:56px;background:var(--gl)}
 .pi img{width:100%;height:100%;object-fit:cover}
 .pc div.t{padding:9px 11px}.pc b{display:block}.price{color:var(--g);font-weight:800}
@@ -424,7 +426,7 @@ Resources:`;for(let t of c){if(!t||typeof t!=`string`)throw Error(`@supabase/aut
 <main id="app"><div class="empty">جارٍ تحميل البيانات…</div></main>
 <footer><a onclick="info('privacy')">سياسة الخصوصية</a><a onclick="info('terms')">شروط الاستخدام</a><a onclick="info('about')">من نحن</a><a onclick="info('contact')">تواصل معنا</a><span>جميع الحقوق محفوظة 2026</span></footer>
 <div id="dr" onclick="if(event.target==this)drawer(0)"><nav><b style="font-family:Cairo;font-size:18px">القائمة</b>
-<button onclick="drawer(0);go('win')">💼 اربح مع سوق بلس</button><button onclick="drawer(0);go('hist')">🕘 سجل التصفح</button><button onclick="drawer(0);go('fav')">❤️ المفضلة</button><button onclick="theme()">🌓 الوضع الليلي / النهاري</button><button onclick="toast('اللغة العربية فقط حاليًا')">🌐 اللغة</button><button onclick="drawer(0);accGo()">👤 حسابي</button><button onclick="drawer(0);navGo('cart')">🛒 السلة</button><button id="dCourier" onclick="drawer(0);courierGo()">🛵 انضم كمندوب</button><button id="dDash" style="display:none" onclick="drawer(0);go('dash',DB.me.role==='admin'?'sellers':'home')">📊 لوحتي</button><button id="dOut" style="display:none" onclick="drawer(0);logout()">🚪 خروج</button></nav></div>
+<button onclick="drawer(0);go('win')">💼 اربح مع سوق بلس</button><button onclick="drawer(0);go('hist')">🕘 سجل التصفح</button><button onclick="drawer(0);go('fav')">🔖 المحفوظات</button><button onclick="theme()">🌓 الوضع الليلي / النهاري</button><button onclick="toast('اللغة العربية فقط حاليًا')">🌐 اللغة</button><button onclick="drawer(0);accGo()">👤 حسابي</button><button onclick="drawer(0);navGo('cart')">🛒 السلة</button><button id="dCourier" onclick="drawer(0);courierGo()">🛵 انضم كمندوب</button><button id="dDash" style="display:none" onclick="drawer(0);go('dash',DB.me.role==='admin'?'sellers':'home')">📊 لوحتي</button><button id="dOut" style="display:none" onclick="drawer(0);logout()">🚪 خروج</button></nav></div>
 <div id="modal"><div class="box" id="box"></div></div>
 <audio id="chimeAudio" preload="none" playsinline src="/chime.wav"></audio>
 <div id="toast"></div>
@@ -467,7 +469,7 @@ function open(h) { $('box').innerHTML = h; $('modal').classList.add('on');
 function close() { $('modal').classList.remove('on'); }
 
 /* ---------- state ---------- */
-const DB = { cats: [], plans: [], sellers: [], products: [], orders: [], ratings: [], banners: [], reports: [], repMissing: false, folCounts: {}, metaMissing: false, folCntMissing: false, banErr: null, banMissing: false, couriers: [], shipments: [], myCourier: null, rates: [], crMissing: false, shMissing: false, rateMissing: false, me: null, store: null, buyer: null, errs: [] };
+const DB = { cats: [], plans: [], sellers: [], products: [], orders: [], ratings: [], banners: [], reports: [], repMissing: false, favs: [], favMissing: false, folCounts: {}, metaMissing: false, folCntMissing: false, banErr: null, banMissing: false, couriers: [], shipments: [], myCourier: null, rates: [], crMissing: false, shMissing: false, rateMissing: false, me: null, store: null, buyer: null, errs: [] };
 const S = {
   v: 'home', cat: 'all', q: '', tab: '', st: 'home', mode: 'products', store: null, mt: '', pid: null,
   pd: 30, ps: 'rev', pm: 'rev', f: { products: {}, stores: {} }, cart: [], hist: [], done: []
@@ -478,10 +480,25 @@ try { S.fav = JSON.parse(localStorage.getItem('souq_fav') || '[]') || []; } catc
 const saveFav = () => { try { localStorage.setItem('souq_fav', JSON.stringify(S.fav)); } catch (e) {} };
 const isFav = id => (S.fav || []).indexOf(id) >= 0;
 function favT(btn, id) {
-  const i = S.fav.indexOf(id);
-  if (i < 0) { S.fav.unshift(id); S.fav = S.fav.slice(0, 60); btn.classList.add('on'); btn.textContent = '\u2665'; toast('اتحفظ في المفضلة'); }
-  else { S.fav.splice(i, 1); btn.classList.remove('on'); btn.textContent = '\u2661'; toast('اتشال من المفضلة'); }
+  const i = S.fav.indexOf(id), add = i < 0;
+  if (add) { S.fav.unshift(id); S.fav = S.fav.slice(0, 200); if (btn) { btn.classList.add('on'); btn.textContent = '\u2665'; } toast('اتحفظ في المحفوظات \u2764'); }
+  else { S.fav.splice(i, 1); if (btn) { btn.classList.remove('on'); btn.textContent = '\u2661'; } toast('اتشال من المحفوظات'); }
   saveFav();
+  try {
+    if (DB.me && DB.me.id) {
+      if (DB.favMissing) { toast('المحفوظات محتاجة سطر SQL في سوبا بيس'); }
+      else {
+        const c = client();
+        const p = add ? api(c.from('favorites').insert({ buyer_id: DB.me.id, product_id: id }))
+                      : api(c.from('favorites').delete().eq('buyer_id', DB.me.id).eq('product_id', id));
+        Promise.resolve(p).then(r => {
+          if (r && r.err && !/duplicate|23505/i.test(String(r.err))) toast(arErr(r.err));
+          else { DB.favs = (DB.favs || []).filter(x => String(x.product_id) !== String(id)); if (add) DB.favs.unshift({ product_id: id, created_at: new Date().toISOString() }); }
+        });
+      }
+    }
+  } catch (e) {}
+  if (S.v === 'fav') setTimeout(() => { try { render(); } catch (e) {} }, 220);
 }
 const saveCart = () => { try { localStorage.setItem('souq_cart', JSON.stringify(S.cart)); } catch (e) {} };
 const saveHist = () => { try { localStorage.setItem('souq_hist', JSON.stringify(S.hist)); } catch (e) {} };
@@ -997,6 +1014,22 @@ async function _loadAll() {
     const fo = await api(c.from('follows').select('seller_id,created_at').eq('buyer_id', uid));
     DB.follows = fo.err ? [] : (fo.data || []);
     DB.folMissing = !!(fo.err && miss(fo.err));
+    const fv = await api(c.from('favorites').select('product_id,created_at').eq('buyer_id', uid).order('created_at', { ascending: false }));
+    DB.favs = fv.err ? [] : (fv.data || []);
+    DB.favMissing = !!(fv.err && miss(fv.err));
+    if (!DB.favMissing) {
+      try {
+        const have = DB.favs.map(r => String(r.product_id));
+        const add = (S.fav || []).filter(id => have.indexOf(String(id)) < 0);
+        if (add.length) {
+          await api(c.from('favorites').upsert(add.map(id => ({ buyer_id: uid, product_id: id })), { onConflict: 'buyer_id,product_id', ignoreDuplicates: true }));
+          const fv2 = await api(c.from('favorites').select('product_id,created_at').eq('buyer_id', uid).order('created_at', { ascending: false }));
+          if (!fv2.err) DB.favs = fv2.data || [];
+        }
+        S.fav = DB.favs.map(r => String(r.product_id));
+        saveFav();
+      } catch (e) {}
+    }
     try { if (!localStorage.getItem('souq_fol_seen')) localStorage.setItem('souq_fol_seen', String(Date.now())); } catch (e) {}
     DB.acc = []; DB.accErr = null; DB.accMissing = false;
     if (DB.me.role === 'admin') {
@@ -1995,7 +2028,11 @@ function histView() {
 }
 function favView() {
   const l = (S.fav || []).map(i => visibleProducts().find(p => p.id === i)).filter(Boolean);
-  return `<h2 style="margin-bottom:10px">المفضلة</h2>` + (l.length ? `<div class="grid">${l.map(p => `<div class="pc" onclick="prod('${p.id}')"><div class="pi">${p.image_url ? `<img src="${esc(p.image_url)}" alt="">` : esc(p.icon || '📦')}</div><div class="t"><b>${esc(p.name)}</b><span class="price">${money(effPrice(p))}</span><div class="mut">${esc(sellerOf(p).store_name || '')}</div></div></div>`).join('')}</div>` : '<div class="empty">مفيش منتجات في المفضلة لحد الآن.</div>');
+  const synced = !!(DB.me && DB.me.id && !DB.favMissing);
+  const note = synced ? '' : `<div style="font-size:13px;line-height:1.9;background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:10px 12px;margin:0 0 12px">${DB.me && DB.me.id ? 'المحفوظات محتاجة سطر SQL في سوبا بيس — لحد ساعتها محفوظة على الجهاز ده بس.' : 'محفوظاتك محفوظة على الجهاز ده بس. سجّل دخول عشان تتزامن مع حسابك وتلاقيها من أي جهاز.'}</div>`;
+  const head = `<div class="row" style="margin:0 0 10px"><h2 style="margin:0">المحفوظات</h2><span class="mut">${numAr(l.length)} منتج</span></div>`;
+  if (!l.length) return head + note + `<div class="empty">مفيش حاجة محفوظة لسه.<br><span class="mut">دوس ♡ على أي منتج وهتلاقيه هنا.</span><div style="margin-top:12px"><button class="btn" onclick="go('home')">تصفح المنتجات</button></div></div>`;
+  return head + note + `<div class="grid">${l.map(p => `<div class="pc" style="position:relative" onclick="prod('${p.id}')"><button class="favdel" onclick="event.stopPropagation();favT(null,'${p.id}')" aria-label="شيل من المحفوظات" title="شيل من المحفوظات">✕</button><div class="pi">${p.image_url ? `<img src="${esc(p.image_url)}" alt="">` : esc(p.icon || '📦')}</div><div class="t"><b>${esc(p.name)}</b><span class="price">${money(effPrice(p))}</span><div class="mut">${esc(sellerOf(p).store_name || '')}</div></div></div>`).join('')}</div>`;
 }
 function updNav() {
   const a = S.v === 'cats' ? 'cats' : S.v === 'cart' ? 'cart' : S.v === 'home' ? 'home' : S.v === 'reels' ? 'reels' : '';
@@ -2337,7 +2374,7 @@ function meView() {
   const head = `<div class="row"><button class="btn o s" onclick="${t ? `S.mt='';render()` : `go('home')`}">→</button><h2>${t ? T2[t] : 'الملف الشخصي'}</h2><span style="width:42px"></span></div>`;
   if (!t) {
     return head + `<div class="row" style="justify-content:flex-start;gap:12px"><div class="lg" style="width:64px;height:64px;font-size:26px">${esc((DB.me.name || '?')[0])}</div><div><b>${esc(DB.me.name || '')}</b><div class="mut">${esc(DB.me.email || '')}</div></div></div>` +
-      [['info', '👤', 'معلومات الملف الشخصي'], ['rates', '⭐', 'إدارة التقييمات'], ['addr', '📍', 'عناوين المستخدم'], ['ord', '🧾', 'طلباتي'], ['sec', '🛡️', 'إعدادات الأمان']].map(x => `<button class="mc" onclick="S.mt='${x[0]}';render()"><span class="ic">${x[1]}</span><b>${x[2]}</b><span class="ch">‹</span></button>`).join('');
+      [['info', '👤', 'معلومات الملف الشخصي'], ['rates', '⭐', 'إدارة التقييمات'], ['addr', '📍', 'عناوين المستخدم'], ['ord', '🧾', 'طلباتي'], ['fav', '🔖', 'المحفوظات'], ['sec', '🛡️', 'إعدادات الأمان']].map(x => `<button class="mc" onclick="${x[0] === 'fav' ? `go('fav')` : `S.mt='${x[0]}';render()`}"><span class="ic">${x[1]}</span><b>${x[2]}</b><span class="ch">‹</span></button>`).join('');
   }
   if (t === 'ord') return ordView(head);
   if (t === 'info') {
