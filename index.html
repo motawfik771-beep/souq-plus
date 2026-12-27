@@ -480,6 +480,39 @@ function open(h) { $('box').innerHTML = h; $('modal').classList.add('on');
 function close() { $('modal').classList.remove('on'); }
 function mclose() { close(); }
 
+/* ---------- الإشعارات ---------- */
+const NOTIF_KEY = 'souq_notif';
+const notifSupported = () => { try { return typeof Notification !== 'undefined'; } catch (e) { return false; } };
+const notifState = () => { try { return notifSupported() ? Notification.permission : 'unsupported'; } catch (e) { return 'unsupported'; } };
+const notifMark = v => { try { localStorage.setItem(NOTIF_KEY, v); } catch (e) {} };
+const isIOSNoPWA = () => { try { return /iPhone|iPad|iPod/.test(navigator.userAgent) && !(navigator.standalone === true); } catch (e) { return false; } };
+function notifAsk() {
+  const st = notifState();
+  let body = '', act = '';
+  if (st === 'granted') body = 'الإشعارات مفعّلة على الجهاز ده ✅ هنبلغك أول ما يحصل جديد يهمك.';
+  else if (st === 'denied') body = 'الإشعارات متقفلة من إعدادات المتصفح. عشان تفتحها: دوس على علامة القفل جنب لينك الموقع ← «الإشعارات» ← «السماح»، وبعدها افتح الصفحة دي تاني.';
+  else if (st === 'unsupported') body = isIOSNoPWA() ? 'على الآيفون: دوس زرار المشاركة ⬆️ ← «إضافة إلى الشاشة الرئيسية»، وبعدها افتح سوق بلس من الأيقونة اللي على الشاشة — ساعتها تقدر تفعّل الإشعارات.' : 'المتصفح ده مش بيدعم الإشعارات. جرّب من كروم على الأندرويد أو من المتصفح على الكمبيوتر.';
+  else { body = 'عشان يوصلك على طول: طلبات جديدة على متجرك، رد على رسالتك، وعروض على اللي بتتابعه — من غير ما تفضل فاتح الموقع.'; act = `<button class="btn" onclick="notifEnable()">🔔 فعّل الإشعارات</button>`; }
+  open(`<h2>🔔 الإشعارات</h2><p style="font-size:15px;line-height:1.9;margin:0 0 12px">${body}</p><div class="acts">${act}<button class="btn ${act ? 'o' : ''}" onclick="mclose()">${act ? 'مش دلوقتي' : 'تمام'}</button></div>`);
+}
+async function notifEnable() {
+  if (!notifSupported()) { notifAsk(); return; }
+  let res = 'default';
+  try { res = await Notification.requestPermission(); } catch (e) { res = 'default'; }
+  notifMark(res);
+  if (res === 'granted') {
+    try { new Notification('سوق بلس', { body: 'تم تفعيل الإشعارات ✅ هنبلغك أول ما يحصل جديد.' }); } catch (e) {}
+    mclose(); setTimeout(() => toast('تم تفعيل الإشعارات ✅'), 80);
+  } else if (res === 'denied') { notifAsk(); }
+  else { mclose(); setTimeout(() => toast('معلش — تقدر تفعّل الإشعارات في أي وقت من «حسابي»'), 80); }
+}
+function notifRow() {
+  const st = notifState();
+  const lbl = st === 'granted' ? 'مفعّلة ✅' : st === 'denied' ? 'مقفلة من إعدادات المتصفح' : st === 'unsupported' ? (isIOSNoPWA() ? 'محتاجة تضيف الموقع للشاشة الرئيسية' : 'المتصفح مش بيدعمها') : 'مقفلة';
+  const act = (st === 'default') ? `<button class="btn s" onclick="notifEnable()">فعّل</button>` : `<button class="btn s o" onclick="notifAsk()">تفاصيل</button>`;
+  return `<div class="card row"><div><b>🔔 الإشعارات</b><div class="mut">${lbl}</div></div><div>${act}</div></div>`;
+}
+
 /* ---------- state ---------- */
 const DB = { cats: [], plans: [], sellers: [], products: [], orders: [], ratings: [], banners: [], reports: [], repMissing: false, favs: [], favMissing: false, folCounts: {}, metaMissing: false, folCntMissing: false, banErr: null, banMissing: false, couriers: [], shipments: [], myCourier: null, rates: [], crMissing: false, shMissing: false, rateMissing: false, me: null, store: null, buyer: null, errs: [] };
 const S = {
@@ -2308,7 +2341,8 @@ function regForm() {
     { k: 'wa', l: 'رقم واتساب بالصيغة الدولية (مثال 201012345678)', t: 'tel', v: '' },
     { k: 'gov', l: 'المحافظة', t: 'select', v: g0, o: Object.keys(GEO).map(x => [x, x]) },
     { k: 'center', l: 'المركز', t: 'select', v: GEO[g0][0], o: GEO[g0].map(x => [x, x]) },
-    { k: 'plan', l: 'الباقة', t: 'select', v: (DB.plans[0] || {}).id || '', o: DB.plans.map(p => [p.id, `${p.name} — ${money(p.price)} شهريًا (${p.description || ''})`]) }
+    { k: 'plan', l: 'الباقة', t: 'select', v: (DB.plans[0] || {}).id || '', o: DB.plans.map(p => [p.id, `${p.name} — ${money(p.price)} شهريًا (${p.description || ''})`]) },
+    { k: 'nn', t: 'note', v: '🔔 بعد إنشاء الحساب هنسألك تفعّل الإشعارات عشان يوصلك كل جديد على طول (اختياري).' }
   ], async v => {
     if (!v.store || !v.email || !v.pass || !v.phone || !v.wa) return 'من فضلك املأ كل الحقول.';
     if (v.pass.length < 6) return 'كلمة المرور 6 أحرف على الأقل.';
@@ -2336,7 +2370,7 @@ function regForm() {
     await saveMeta(c, user.id, v);
     await refresh();
     go('dash', 'home');
-    setTimeout(() => toast('تم إنشاء الحساب. سيتم تفعيله بعد دفع الاشتراك.'), 80);
+    setTimeout(() => { toast('تم إنشاء الحساب. سيتم تفعيله بعد دفع الاشتراك.'); notifAsk(); }, 150);
   }, 'إنشاء الحساب');
 }
 /* ---------- open a store on the account already signed in ---------- */
@@ -2459,7 +2493,7 @@ function startStore(planId) {
   }, 'متابعة');
 }
 function buyerReg() {
-  form('حساب مشتري جديد', [{ k: 'name', l: 'الاسم', v: '' }, { k: 'email', l: 'البريد الإلكتروني', t: 'email', v: '' }, { k: 'pass', l: 'كلمة المرور (6 أحرف على الأقل)', t: 'password', v: '' }, { k: 'phone', l: 'رقم الموبايل', t: 'tel', v: '' }, ...signupMeta()], async v => {
+  form('حساب مشتري جديد', [{ k: 'name', l: 'الاسم', v: '' }, { k: 'email', l: 'البريد الإلكتروني', t: 'email', v: '' }, { k: 'pass', l: 'كلمة المرور (6 أحرف على الأقل)', t: 'password', v: '' }, { k: 'phone', l: 'رقم الموبايل', t: 'tel', v: '' }, ...signupMeta(), { k: 'nn', t: 'note', v: '🔔 بعد إنشاء الحساب هنسألك تفعّل الإشعارات عشان يوصلك كل جديد على طول (اختياري).' }], async v => {
     if (!v.name || !v.email || v.pass.length < 6) return 'اكتب الاسم والبريد وكلمة مرور 6 أحرف على الأقل.';
     let c; try { c = client(); } catch (e) { return arErr('lib'); }
     const { data, error } = await c.auth.signUp({ email: v.email, password: v.pass, options: { data: { name: v.name, role: 'buyer' } } });
@@ -2476,7 +2510,7 @@ function buyerReg() {
     await saveMeta(c, user.id, v);
     await refresh();
     go('home');
-    setTimeout(() => toast('أهلًا ' + v.name), 80);
+    setTimeout(() => { toast('أهلًا ' + v.name); notifAsk(); }, 150);
   }, 'إنشاء الحساب');
   mountOAuth();
 }
@@ -2494,21 +2528,24 @@ function meView() {
   if (DB.me.role !== 'buyer') {
     const role = DB.me.role === 'admin' ? 'أدمن' : 'بائع';
     const tt = S.mt || '';
-    const hd = `<div class="row"><button class="btn o s" onclick="${tt ? `S.mt='';render()` : `go('home')`}">→</button><h2>${tt === 'info' ? 'معلوماتي' : tt === 'sec' ? 'الأمان والخروج' : 'حسابي'}</h2><span style="width:42px"></span></div>`;
+    const hd = `<div class="row"><button class="btn o s" onclick="${tt ? `S.mt='';render()` : `go('home')`}">→</button><h2>${tt === 'info' ? 'معلوماتي' : tt === 'sec' ? 'الأمان والخروج' : tt === 'notif' ? 'الإشعارات' : 'حسابي'}</h2><span style="width:42px"></span></div>`;
     if (tt === 'info') return hd + `<div class="card"><p><span class="mut">الاسم</span><br><b>${esc(DB.me.name || '')}</b></p><p><span class="mut">البريد الإلكتروني</span><br><b>${esc(DB.me.email || '')}</b></p><p><span class="mut">الموبايل</span><br><b>${esc(DB.me.phone || '—')}</b></p>${metaRow()}<p><span class="mut">نوع الحساب</span><br><b>${role}</b></p><button class="btn" onclick="editInfo()">✏️ تعديل بياناتي</button></div>`;
+    if (tt === 'notif') return hd + notifRow() + `<p class="mut" style="font-size:13px;line-height:1.9">لما تفعّل الإشعارات هيوصلك تنبيه أول ما ييجي طلب جديد على متجرك أو عميل يبعتلك رسالة.</p>`;
     if (tt === 'sec') return hd + `<div class="card"><h3>كلمة المرور</h3><button class="btn" onclick="passForm()">تغيير كلمة المرور</button></div><div class="card"><h3>الجلسة</h3><button class="btn d" onclick="logout()">تسجيل الخروج</button></div>`;
     return hd + `<div class="row" style="justify-content:flex-start;gap:12px"><div class="lg" style="width:64px;height:64px;font-size:26px">${esc((DB.me.name || '?')[0])}</div><div><b>${esc(DB.me.name || '')}</b><div class="mut">${esc(DB.me.email || '')}</div><span class="tag">${role}</span></div></div>` +
       `<button class="mc" onclick="S.mt='info';render()"><span class="ic">👤</span><b>معلوماتي</b><span class="ch">‹</span></button>` +
+      `<button class="mc" onclick="S.mt='notif';render()"><span class="ic">🔔</span><b>الإشعارات</b><span class="ch">‹</span></button>` +
       `<button class="mc" onclick="S.mt='sec';render()"><span class="ic">🛡️</span><b>الأمان والخروج</b><span class="ch">‹</span></button>`;
   }
   const b = DB.buyer || { id: DB.me.id, addresses: [] };
   const t = S.mt || '';
-  const T2 = { ord: 'طلباتي', info: 'معلومات الملف الشخصي', rates: 'إدارة التقييمات', addr: 'عناوين المستخدم', sec: 'إعدادات الأمان' };
+  const T2 = { ord: 'طلباتي', info: 'معلومات الملف الشخصي', rates: 'إدارة التقييمات', addr: 'عناوين المستخدم', notif: 'الإشعارات', sec: 'إعدادات الأمان' };
   const head = `<div class="row"><button class="btn o s" onclick="${t ? `S.mt='';render()` : `go('home')`}">→</button><h2>${t ? T2[t] : 'الملف الشخصي'}</h2><span style="width:42px"></span></div>`;
   if (!t) {
     return head + `<div class="row" style="justify-content:flex-start;gap:12px"><div class="lg" style="width:64px;height:64px;font-size:26px">${esc((DB.me.name || '?')[0])}</div><div><b>${esc(DB.me.name || '')}</b><div class="mut">${esc(DB.me.email || '')}</div></div></div>` +
-      [['info', '👤', 'معلومات الملف الشخصي'], ['rates', '⭐', 'إدارة التقييمات'], ['addr', '📍', 'عناوين المستخدم'], ['ord', '🧾', 'طلباتي'], ['fav', '🔖', 'المحفوظات'], ['sec', '🛡️', 'إعدادات الأمان']].map(x => `<button class="mc" onclick="${x[0] === 'fav' ? `go('fav')` : `S.mt='${x[0]}';render()`}"><span class="ic">${x[1]}</span><b>${x[2]}</b><span class="ch">‹</span></button>`).join('');
+      [['info', '👤', 'معلومات الملف الشخصي'], ['rates', '⭐', 'إدارة التقييمات'], ['addr', '📍', 'عناوين المستخدم'], ['ord', '🧾', 'طلباتي'], ['fav', '🔖', 'المحفوظات'], ['notif', '🔔', 'الإشعارات'], ['sec', '🛡️', 'إعدادات الأمان']].map(x => `<button class="mc" onclick="${x[0] === 'fav' ? `go('fav')` : `S.mt='${x[0]}';render()`}"><span class="ic">${x[1]}</span><b>${x[2]}</b><span class="ch">‹</span></button>`).join('');
   }
+  if (t === 'notif') return head + notifRow() + `<p class="mut" style="font-size:13px;line-height:1.9">الإشعارات بتخليك تعرف أول ما يحصل حاجة تهمك: رد على رسالتك، تغيّر حالة طلبك، وعروض على اللي بتتابعه.</p>`;
   if (t === 'ord') return ordView(head);
   if (t === 'info') {
     const myR = DB.ratings.filter(r => r.buyer_id === DB.me.id).length;
