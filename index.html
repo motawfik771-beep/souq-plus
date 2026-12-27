@@ -455,7 +455,7 @@ function open(h) { $('box').innerHTML = h; $('modal').classList.add('on');
 function close() { $('modal').classList.remove('on'); }
 
 /* ---------- state ---------- */
-const DB = { cats: [], plans: [], sellers: [], products: [], orders: [], ratings: [], banners: [], folCounts: {}, metaMissing: false, folCntMissing: false, banErr: null, banMissing: false, couriers: [], shipments: [], myCourier: null, rates: [], crMissing: false, shMissing: false, rateMissing: false, me: null, store: null, buyer: null, errs: [] };
+const DB = { cats: [], plans: [], sellers: [], products: [], orders: [], ratings: [], banners: [], reports: [], repMissing: false, folCounts: {}, metaMissing: false, folCntMissing: false, banErr: null, banMissing: false, couriers: [], shipments: [], myCourier: null, rates: [], crMissing: false, shMissing: false, rateMissing: false, me: null, store: null, buyer: null, errs: [] };
 const S = {
   v: 'home', cat: 'all', q: '', tab: '', st: 'home', mode: 'products', store: null, mt: '', pid: null,
   pd: 30, ps: 'rev', pm: 'rev', f: { products: {}, stores: {} }, cart: [], hist: [], done: []
@@ -898,6 +898,14 @@ async function _loadAll() {
   DB.banMissing = !!(banners.err && /does not exist|schema cache|42P01|not find the table/i.test(String(banners.err)));
   [[cats, 'الأقسام'], [plans, 'الباقات'], [sellers, 'المتاجر'], [products, 'المنتجات'], [ratings, 'التقييمات']]
     .forEach(([r, n]) => { if (r.err) DB.errs.push('تعذر قراءة ' + n + ': ' + arErr(r.err)); });
+
+  // الإبلاغات — بتظهر للأدمن بس (RLS بتسمح له)
+  DB.reports = []; DB.repMissing = false;
+  try {
+    const rp = await api(c.from('reports').select('id,created_at,kind,product_name,store_name,reason,note,status,reporter_email').order('created_at', { ascending: false }).limit(300));
+    if (rp.err) DB.repMissing = /does not exist|schema cache|42P01|not find the table/i.test(String(rp.err));
+    else DB.reports = rp.data || [];
+  } catch (e) { DB.repMissing = true; }
 
   // عدد متابعين كل متجر (إجمالي) — محتاج دالة seller_follow_counts في قاعدة البيانات
   try {
@@ -1525,7 +1533,7 @@ function profHead(s) {
 }
 function profile(s) {
   const all = DB.products.filter(p => p.seller_id === s.id);
-  return `<div class="row"><button class="btn o s" onclick="S.store=null;render()">← كل المتاجر</button></div>` + profHead(s) + `<h3 style="margin:6px 0 10px">منتجات المتجر</h3>` + feedHtml(isLive(s) ? all : []);
+  return `<div class="row"><button class="btn o s" onclick="S.store=null;render()">← كل المتاجر</button></div>` + profHead(s) + `<h3 style="margin:6px 0 10px">منتجات المتجر</h3>` + feedHtml(isLive(s) ? all : []) + reportBtn('store', s.id, 'إبلاغ عن المتجر');
 }
 function openStore(id) { close(); S.q = ''; const q = $('q'); if (q) q.value = ''; S.v = 'home'; S.mode = 'stores'; S.store = id; render(); try { scrollTo(0, 0); } catch (e) {} }
 
@@ -1607,7 +1615,7 @@ function prodBody(p) {
   return gal + (rv ? `<button class="preel st" onclick="openReel('${p.id}')" aria-label="شوف ريل المنتج">🎬 ريلز</button>` : '') + `<div class="ptop"><h2 class="pname" title="${esc(p.name)}">${esc(p.name)}</h2><div class="prow"><div class="price" style="font-size:20px">${money(effPrice(p))}${off ? ` <s class="mut" style="font-size:14px;font-weight:400">${money(p.price)}</s> <span class="tag off">-${p.offer_pct}%</span>` : ''}</div><button class="btn o pmini${inCart(p.id) ? ' on' : ''}" onclick="addCart('${p.id}')" aria-label="أضف إلى السلة" title="أضف إلى السلة">${inCart(p.id) ? '✓' : '🛒'}</button></div></div>${p.stock === 0 ? '<div class="tag bad" style="margin:8px 0 0">خلص من المخزون</div>' : (p.stock != null && p.stock <= 3 ? `<div class="tag bad" style="margin:8px 0 0">متبقي ${p.stock} فقط</div>` : '')}<div class="acts pacts">${p.stock === 0 ? '<button class="btn" disabled style="opacity:.55;cursor:not-allowed">خلص من المخزون</button>' : `<button class="btn" onclick="buy('${p.id}')">🛍️ اطلب الآن</button>`}<button class="btn o" onclick="contactSheet('${p.id}')">💬 تواصل مع البائع</button></div>
 <p style="margin-top:14px">${esc(p.description || '')}</p><p class="mut">البائع: ${esc(s.store_name || '')} — ${esc(c ? c.name : '')}</p>
 <div style="border-top:1px solid var(--line);margin-top:14px;padding-top:10px"><div>⭐ ${a ? a.toFixed(1) : '—'} <span class="mut">(${R.length} تقييم للمنتج)</span> <span class="mut">· 👁 ${numAr(p.views || 0)} مشاهدة</span></div>${my ? '<p class="mut">شكرًا لتقييمك</p>' : `<div style="margin-top:6px">قيّم المنتج: ${[1, 2, 3, 4, 5].map(i => `<button class="btn s o" onclick="rateIt('${p.id}',${i})">${i}★</button>`).join(' ')}</div>`}</div>` +
-    (comments.length ? `<div style="margin-top:10px"><b>تعليقات المشترين</b>${comments.map(r => `<div class="card" style="margin:6px 0;padding:8px 10px"><span style="color:var(--y)">${'★'.repeat(r.stars)}</span> <b>${esc(ago(r.created_at))}</b><div>${esc(r.comment)}</div></div>`).join('')}</div>` : '') + merchantCard(p) + relSec(p);
+    (comments.length ? `<div style="margin-top:10px"><b>تعليقات المشترين</b>${comments.map(r => `<div class="card" style="margin:6px 0;padding:8px 10px"><span style="color:var(--y)">${'★'.repeat(r.stars)}</span> <b>${esc(ago(r.created_at))}</b><div>${esc(r.comment)}</div></div>`).join('')}</div>` : '') + merchantCard(p) + relSec(p) + reportBtn('product', p.id, 'إبلاغ عن المنشور');
 }
 function pmRatio(im) {
   try {
@@ -1632,6 +1640,35 @@ function prodView() {
   if (body.indexOf(hero) === 0) return `<div class="pwrap">${hero}${bk}${body.slice(hero.length)}</div>`;
   return `<div class="pwrap"><div class="pbar">${bk.replace('pback', 'pback st')}</div>${body}</div>`;
 }
+const REPORT_REASONS = ['منتج مخالف', 'محتوى غير لائق', 'احتيال أو نصب', 'سعر مضلل', 'متجر وهمي', 'حاجة تانية'];
+function reportForm(kind, id) {
+  const isP = kind === 'product';
+  const p = isP ? prodById(id) : null;
+  const s = isP ? sellerOf(p || {}) : (sellerById(id) || {});
+  const title = isP ? 'إبلاغ عن المنشور' : 'إبلاغ عن المتجر';
+  form(title, [
+    { k: 'reason', l: 'سبب الإبلاغ', t: 'select', v: '', o: [['', '— اختار السبب —']].concat(REPORT_REASONS.map(r => [r, r])) },
+    { k: 'note', l: 'ملاحظة إضافية (اختياري)', t: 'area', v: '' }
+  ], async v => {
+    if (!v.reason) return 'اختار سبب الإبلاغ الأول.';
+    const row = {
+      kind: kind,
+      product_id: isP ? (p && p.id) || null : null,
+      seller_id: (isP ? (p && p.seller_id) : s && s.id) || null,
+      product_name: isP ? ((p && p.name) || '') : '',
+      store_name: (s && s.store_name) || '',
+      reason: v.reason,
+      note: (v.note || '').trim() || null,
+      reporter_id: (DB.me && DB.me.id) || null,
+      reporter_email: (DB.me && DB.me.email) || null
+    };
+    const r = await api(client().from('reports').insert(row));
+    if (r.err) return 'تعذر إرسال الإبلاغ: ' + arErr(r.err);
+    close();
+    setTimeout(() => toast('تم إرسال الإبلاغ — شكرًا لمساعدتك 🙏'), 80);
+  }, 'إرسال الإبلاغ');
+}
+const reportBtn = (kind, id, label) => `<div style="text-align:center;margin:16px 0 6px"><button onclick="reportForm('${kind}','${id}')" style="background:none;border:0;color:var(--mut);font:inherit;font-size:12.5px;text-decoration:underline;cursor:pointer;padding:6px 10px">⚑ ${label}</button></div>`;
 function contactSheet(id) {
   const p = prodById(id); if (!p) return;
   const s = sellerOf(p), wa = String(s.whatsapp || '');
@@ -2876,19 +2913,43 @@ function shipDefForm() {
 
 /* ---------- admin ---------- */
 function adminView() {
-  let h = `<div class="row" style="margin:0 0 4px"><h2>لوحة الإدارة</h2><button class="btn s y" onclick="S.tab='banners';render()">📢 الإعلانات</button></div>` + tabs([['sellers', 'البائعون'], ['shipdef', 'الشحن الافتراضي'], ['acc', 'الحسابات'], ['plans', 'الباقات'], ['cats', 'الأقسام'], ['products', 'كل المنتجات'], ['banners', 'الإعلانات'], ['orders', 'الطلبات'], ['couriers', 'المندوبون'], ['set', 'الإعدادات']]);
+  let h = `<div class="row" style="margin:0 0 4px"><h2>لوحة الإدارة</h2><button class="btn s y" onclick="S.tab='banners';render()">📢 الإعلانات</button></div>` + tabs([['reports', 'الإبلاغات'], ['sellers', 'البائعون'], ['shipdef', 'الشحن الافتراضي'], ['acc', 'الحسابات'], ['plans', 'الباقات'], ['cats', 'الأقسام'], ['products', 'كل المنتجات'], ['banners', 'الإعلانات'], ['orders', 'الطلبات'], ['couriers', 'المندوبون'], ['set', 'الإعدادات']]);
   const t = S.tab || 'sellers';
   if (t === 'shipdef') h += shipDefView();
   if (t === 'sellers') h += `<div class="row"><span class="mut">${DB.sellers.length} بائع</span></div>` + tbl(['المتجر', 'الباقة', 'ينتهي', 'الحالة', ''], DB.sellers.map(s => `<tr><td>${esc(s.store_name)}<br><span class="mut">${esc(s.whatsapp || '')} — ${esc(s.governorate || '')} / ${esc(s.center || '')}</span></td><td>${esc((planById(s.plan_id) || {}).name || '-')}</td><td>${esc(String(s.subscription_end || '—').slice(0, 10))}</td><td><span class="tag ${isLive(s) ? '' : 'bad'}">${isLive(s) ? 'فعّال' : (s.active ? 'منتهي' : 'موقوف')}</span></td><td><button class="btn s y" onclick="renew('${s.id}')">تفعيل/تجديد +30 يوم</button><button class="btn s" onclick="sellerForm('${s.id}')">تعديل</button><button class="btn s o" onclick="toggleSeller('${s.id}')">${s.active ? 'إيقاف' : 'تشغيل'}</button></td></tr>`));
   if (t === 'plans') h += `<div class="row"><span class="mut">تتحكم هنا في سعر كل باقة وعدد المنتجات المسموح</span><button class="btn" onclick="planForm()">+ باقة جديدة</button></div>` + tbl(['الباقة', 'السعر الشهري', 'الحد الأقصى للمنتجات', 'الوصف', 'البائعون', ''], DB.plans.map(p => `<tr><td>${esc(p.name)}</td><td>${money(p.price)}</td><td>${p.max_products}</td><td>${esc(p.description || '')}</td><td>${DB.sellers.filter(s => s.plan_id === p.id).length}</td><td><button class="btn s" onclick="planForm('${p.id}')">تعديل</button><button class="btn s d" onclick="delPlan('${p.id}')">حذف</button></td></tr>`));
   if (t === 'cats') h += `<div class="row"><span class="mut">أقسام التطبيق</span><button class="btn" onclick="catForm()">+ قسم جديد</button></div>` + tbl(['الرمز', 'القسم', 'المنتجات', ''], DB.cats.map(c => `<tr><td style="font-size:24px">${esc(c.icon || '')}</td><td>${esc(c.name)}</td><td>${DB.products.filter(p => p.category_id === c.id).length}</td><td><button class="btn s" onclick="catForm('${c.id}')">تعديل</button><button class="btn s d" onclick="delCat('${c.id}')">حذف</button></td></tr>`));
   if (t === 'products') h += tbl(['المنتج', 'البائع', 'القسم', 'السعر', ''], DB.products.map(p => `<tr><td>${esc(p.icon || '')} ${esc(p.name)}</td><td>${esc((sellerById(p.seller_id) || {}).store_name || '-')}</td><td>${esc((catById(p.category_id) || {}).name || '-')}</td><td>${money(effPrice(p))}</td><td><button class="btn s" onclick="prodForm('${p.id}')">تعديل</button><button class="btn s d" onclick="delProdAsk('${p.id}')">حذف</button></td></tr>`));
+  if (t === 'reports') h += reportsAdmin();
   if (t === 'acc') h += accountsAdmin();
   if (t === 'banners') h += bannersAdmin();
   if (t === 'orders') h += tbl(['التاريخ', 'المنتج', 'الإجمالي', 'العميل', 'البائع', 'الحالة'], orderRows(DB.orders, true));
   if (t === 'couriers') h += couriersAdmin();
   if (t === 'set') h += `<div class="tbl" style="padding:14px"><p>حساب الأدمن الحالي: <b>${esc(DB.me.email || '')}</b></p><p class="mut">الاسم في الملف الشخصي: ${esc(DB.me.name || '—')}</p><p class="mut">عدد البائعين: ${DB.sellers.length} · عدد المنتجات: ${DB.products.length} · عدد الطلبات: ${DB.orders.length}</p><p class="mut">إعدادات إضافية (الدعم، العمولة) غير موجودة في جداول قاعدة البيانات الحالية، فلم تُضمَّن في هذه النسخة. الإعلانات تُدار من تبويب «الإعلانات».</p><button class="btn" onclick="go('home')">عرض المتجر</button> <button class="btn d" onclick="logout()">تسجيل الخروج</button></div>`;
   return h;
+}
+/* ---------- admin: reports ---------- */
+const REP_STATUS = ['جديد', 'قيد المراجعة', 'تم اتخاذ إجراء', 'مرفوض'];
+function reportsAdmin() {
+  const L = DB.reports || [];
+  if (DB.repMissing) return `<div class="warn">جدول الإبلاغات مش موجود في قاعدة البيانات لسه. شغّل كود SQL اللي بعته لك عشان يتفعّل.</div>`;
+  const nw = L.filter(r => r.status === 'جديد').length;
+  const head = `<div class="row"><span class="mut">${L.length} إبلاغ${nw ? ' — ' + nw + ' جديد' : ''}</span></div>`;
+  if (!L.length) return head + `<div class="empty">مفيش إبلاغات لسه.</div>`;
+  return head + L.map(r => {
+    const nm = r.kind === 'product' ? (r.product_name || 'منتج') : (r.store_name || 'متجر');
+    const kindLbl = r.kind === 'product' ? 'منشور' : 'متجر';
+    return `<div class="card" style="margin:0 0 12px">
+<div class="row" style="margin:0 0 6px"><b>⚑ ${esc(kindLbl)}: ${esc(nm)}</b><span class="tag ${r.status === 'جديد' ? 'bad' : ''}">${esc(r.status || 'جديد')}</span></div>
+<div class="mut" style="font-size:13px;line-height:1.8">السبب: <b>${esc(r.reason || '')}</b>${r.note ? '<br>ملاحظة: ' + esc(r.note) : ''}<br>المتجر: ${esc(r.store_name || '—')}${r.reporter_email ? '<br>المُبلِّغ: ' + esc(r.reporter_email) : '<br>المُبلِّغ: زائر'}<br>${esc(String(r.created_at || '').slice(0, 16).replace('T', ' '))}</div>
+<div style="margin-top:8px"><select onchange="repSetStatus('${r.id}',this.value)" style="padding:5px">${REP_STATUS.map(x => `<option ${x === (r.status || 'جديد') ? 'selected' : ''}>${x}</option>`).join('')}</select></div></div>`;
+  }).join('');
+}
+async function repSetStatus(id, v) {
+  const r = await api(client().from('reports').update({ status: v }).eq('id', id));
+  if (r.err) return toast(arErr(r.err));
+  const x = (DB.reports || []).find(y => y.id === id); if (x) x.status = v;
+  toast('تم تحديث حالة الإبلاغ');
 }
 /* ---------- admin: accounts (حذف أي حساب) ---------- */
 const ACCOUNT_SQL = `-- حذف أي حساب من لوحة الإدارة: بيمسح الحساب من auth مش البروفايل بس
