@@ -919,6 +919,14 @@ async function _loadAll() {
     else DB.reports = rp.data || [];
   } catch (e) { DB.repMissing = true; }
 
+  // لينك ماسنجر للبائع — خانة اختيارية، الزرار بيظهر بس لو موجودة
+  DB.msgMissing = false;
+  try {
+    const mg = await api(c.from('sellers').select('id,messenger'));
+    if (mg.err) DB.msgMissing = /does not exist|schema cache|42P01|not find|column/i.test(String(mg.err));
+    else (mg.data || []).forEach(r => { const sv = (DB.sellers || []).find(x => x.id === r.id); if (sv) sv.messenger = r.messenger; });
+  } catch (e) { DB.msgMissing = true; }
+
   // عدد متابعين كل متجر (إجمالي) — محتاج دالة seller_follow_counts في قاعدة البيانات
   try {
     const fc = await api(c.rpc('seller_follow_counts'));
@@ -1617,7 +1625,7 @@ function merchantCard(p) {
     `<div><b>${numAr(views)}</b><span>مشاهدة</span></div>` +
     `<div><b>${numAr(prods.length)}</b><span>منتج</span></div>` +
     (DB.folCntMissing ? '' : (() => { const fn = folCount(s.id); return `<div><b>${numAr(fn)}</b><span>${folWord(fn)}</span></div>`; })()) + `</div>` +
-    `<div class="mcln">${wa ? `<a href="tel:${esc(wa)}">📞 ${esc(wa)}</a><i class="mcdt"></i><a target="_blank" rel="noopener" href="https://wa.me/${esc(wa)}">💬 واتساب</a><i class="mcdt"></i>` : ''}${DB.folMissing ? '' : `<button class="mcf${isFollowing(s.id) ? ' on' : ''}" onclick="toggleFollow('${esc(s.id)}')">${isFollowing(s.id) ? '✓ بتتابع' : '＋ تابع'}</button>`}</div>` +
+    `<div class="mcln">${wa ? `<a href="tel:${esc(wa)}">📞 ${esc(wa)}</a><i class="mcdt"></i><a target="_blank" rel="noopener" href="https://wa.me/${esc(wa)}">💬 واتساب</a><i class="mcdt"></i>` : ''}${msgLinkOf(s) ? `<a target="_blank" rel="noopener" href="${esc(msgLinkOf(s))}">📨 ماسنجر</a><i class="mcdt"></i>` : ''}${DB.folMissing ? '' : `<button class="mcf${isFollowing(s.id) ? ' on' : ''}" onclick="toggleFollow('${esc(s.id)}')">${isFollowing(s.id) ? '✓ بتتابع' : '＋ تابع'}</button>`}</div>` +
     `</div>`;
 }
 const PQ_SHARE = '<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" style="display:block"><path d="M12 16V4"/><path d="m7 9 5-5 5 5"/><path d="M5 14v4a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-4"/></svg>';
@@ -1725,11 +1733,19 @@ function reportForm(kind, id) {
   }, 'إرسال الإبلاغ');
 }
 const reportBtn = (kind, id, label) => `<div style="text-align:center;margin:16px 0 6px"><button onclick="reportForm('${kind}','${id}')" style="background:none;border:0;color:var(--mut);font:inherit;font-size:12.5px;text-decoration:underline;cursor:pointer;padding:6px 10px">⚑ ${label}</button></div>`;
+const msgLinkOf = s => {
+  const raw = String((s && s.messenger) || '').trim();
+  if (!raw) return '';
+  if (/^https?:\/\//i.test(raw)) return raw;
+  if (/^(m\.me|www\.facebook\.com|facebook\.com|fb\.com|fb\.me|web\.facebook\.com)\//i.test(raw)) return 'https://' + raw;
+  return 'https://m.me/' + raw.replace(/^@+/, '').replace(/^\/+/, '');
+};
 function contactSheet(id) {
   const p = prodById(id); if (!p) return;
   const s = sellerOf(p), wa = String(s.whatsapp || '');
+  const mlink = msgLinkOf(s);
   const msg = encodeURIComponent('مرحبًا، أريد الاستفسار عن: ' + p.name);
-  open(`<h2 style="margin:0 0 4px">تواصل مع البائع</h2><p class="mut" style="margin:0 0 4px">${esc(s.store_name || '')}</p><div class="acts" style="flex-direction:column"><a class="btn y csbtn" target="_blank" rel="noopener" href="https://wa.me/${esc(wa)}?text=${msg}">💬 واتساب</a><a class="btn o csbtn" href="tel:${esc(wa)}">📞 تليفون ${esc(wa)}</a><button class="btn o csbtn" onclick="close()">إلغاء</button></div>`);
+  open(`<h2 style="margin:0 0 4px">تواصل مع البائع</h2><p class="mut" style="margin:0 0 4px">${esc(s.store_name || '')}</p><div class="acts" style="flex-direction:column"><a class="btn y csbtn" target="_blank" rel="noopener" href="https://wa.me/${esc(wa)}?text=${msg}">💬 واتساب</a>${mlink ? `<a class="btn o csbtn" target="_blank" rel="noopener" href="${esc(mlink)}">📨 ماسنجر</a>` : ''}<a class="btn o csbtn" href="tel:${esc(wa)}">📞 تليفون ${esc(wa)}</a><button class="btn o csbtn" onclick="close()">إلغاء</button></div>`);
 }
 function backFromProd() {
   try { if (window.__prodBackOk) { history.back(); return; } } catch (e) {}
@@ -2728,6 +2744,8 @@ function storeForm() {
   form(DB.store ? 'بيانات المتجر' : 'إنشاء ملف المتجر', [
     { k: 'store', l: 'اسم المتجر', v: s.store_name || (DB.me && DB.me.name) || '' },
     { k: 'wa', l: 'رقم واتساب بالصيغة الدولية', t: 'tel', v: s.whatsapp || '' },
+    { k: 'mess', l: 'لينك ماسنجر أو صفحة فيسبوك (اختياري)', t: 'url', v: s.messenger || '' },
+    { k: 'messhint', t: 'note', v: 'اكتب اسم صفحتك على فيسبوك زي <b>mypage</b>، أو الصق اللينك كامل. الزرار بيظهر للمشتري في «تواصل مع البائع».' },
     { k: 'gov', l: 'المحافظة', t: 'select', v: s.governorate || g0, o: Object.keys(GEO).map(x => [x, x]) },
     { k: 'center', l: 'المركز', t: 'select', v: s.center || GEO[g0][0], o: GEO[s.governorate || g0].map(x => [x, x]) },
     { k: 'logo', l: 'شعار المتجر — صورة مربعة (اختياري)', t: 'file', w: 320 },
@@ -2743,9 +2761,16 @@ function storeForm() {
     else if (v.logourl) media.logo_url = v.logourl;
     if (v.cover) media.cover_url = (await storeImage(v.cover, sid, 'cover')) || v.cover;
     else if (v.coverurl) media.cover_url = v.coverurl;
-    const r = DB.store
-      ? await api(c.from('sellers').update(Object.assign({ store_name: v.store, whatsapp: v.wa, governorate: v.gov, center: v.center }, media)).eq('id', DB.me.id))
-      : await api(c.from('sellers').insert(Object.assign({ id: DB.me.id, store_name: v.store, whatsapp: v.wa, governorate: v.gov, center: v.center, plan_id: (DB.plans[0] || {}).id || null, subscription_end: today(), active: false }, media)));
+    const row = Object.assign({ store_name: v.store, whatsapp: v.wa, governorate: v.gov, center: v.center, messenger: String(v.mess || '').trim() }, media);
+    const doSave = DB.store
+      ? row2 => api(c.from('sellers').update(row2).eq('id', DB.me.id))
+      : row2 => api(c.from('sellers').insert(Object.assign({ id: DB.me.id, plan_id: (DB.plans[0] || {}).id || null, subscription_end: today(), active: false }, row2)));
+    let r = await doSave(row);
+    if (r.err && /messenger/i.test(String(r.err))) {
+      const row2 = Object.assign({}, row); delete row2.messenger;
+      r = await doSave(row2);
+      if (!r.err) { DB.msgMissing = true; setTimeout(() => toast('خانة الماسنجر هتشتغل بعد تفعيلها من الإدارة'), 500); }
+    }
     if (r.err) return 'تعذر الحفظ: ' + arErr(r.err);
     setTimeout(() => toast('تم حفظ بيانات المتجر'), 60);
   });
