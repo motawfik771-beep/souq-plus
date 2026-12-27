@@ -478,6 +478,7 @@ function open(h) { $('box').innerHTML = h; $('modal').classList.add('on');
   try { if (!hRestoring) { const s = hSnap(); hSig = hSigOf(s); history.pushState(Object.assign({}, s, { m: 1 }), ''); } } catch (e) {}
 }
 function close() { $('modal').classList.remove('on'); }
+function mclose() { close(); }
 
 /* ---------- state ---------- */
 const DB = { cats: [], plans: [], sellers: [], products: [], orders: [], ratings: [], banners: [], reports: [], repMissing: false, favs: [], favMissing: false, folCounts: {}, metaMissing: false, folCntMissing: false, banErr: null, banMissing: false, couriers: [], shipments: [], myCourier: null, rates: [], crMissing: false, shMissing: false, rateMissing: false, me: null, store: null, buyer: null, errs: [] };
@@ -811,7 +812,7 @@ async function enablePush() {
   }
 }
 function pushIosHelp() {
-  open(`<h2>\u062a\u0634\u063a\u064a\u0644 \u0627\u0644\u0625\u0634\u0639\u0627\u0631\u0627\u062a \u0639\u0644\u0649 \u0627\u0644\u0622\u064a\u0641\u0648\u0646</h2><p class="mut">\u0627\u0644\u0622\u064a\u0641\u0648\u0646 \u0645\u0634 \u0628\u064a\u0633\u0645\u062d \u0628\u0627\u0644\u0625\u0634\u0639\u0627\u0631\u0627\u062a \u0645\u0646 \u0627\u0644\u0645\u062a\u0635\u0641\u062d \u0645\u0628\u0627\u0634\u0631\u0629. \u0627\u0639\u0645\u0644 \u0627\u0644\u062e\u0637\u0648\u0627\u062a \u062f\u064a \u0645\u0631\u0629 \u0648\u0627\u062d\u062f\u0629:</p><ol style="line-height:2"><li>\u062f\u0648\u0633 \u0639\u0644\u0649 \u0632\u0631\u0627\u0631 \u0627\u0644\u0645\u0634\u0627\u0631\u0643\u0629 \u0641\u064a \u0633\u0641\u0627\u0631\u064a.</li><li>\u0627\u062e\u062a\u0627\u0631 \u00ab\u0625\u0636\u0627\u0641\u0629 \u0625\u0644\u0649 \u0627\u0644\u0634\u0627\u0634\u0629 \u0627\u0644\u0631\u0626\u064a\u0633\u064a\u0629\u00bb.</li><li>\u0627\u0641\u062a\u062d \u00ab\u0633\u0648\u0642 \u0628\u0644\u0633\u00bb \u0645\u0646 \u0627\u0644\u0623\u064a\u0642\u0648\u0646\u0629 \u0627\u0644\u062c\u062f\u064a\u062f\u0629\u060c \u0648\u0627\u062f\u062e\u0644 \u0644\u0648\u062d\u0629 \u0627\u0644\u0628\u0627\u0626\u0639\u060c \u0648\u062f\u0648\u0633 \u00ab\u0641\u0639\u0651\u0644 \u0627\u0644\u0625\u0634\u0639\u0627\u0631\u0627\u062a\u00bb.</li></ol><div class="acts"><button class="btn" onclick="close()">\u062a\u0645\u0627\u0645</button></div>`);
+  open(`<h2>\u062a\u0634\u063a\u064a\u0644 \u0627\u0644\u0625\u0634\u0639\u0627\u0631\u0627\u062a \u0639\u0644\u0649 \u0627\u0644\u0622\u064a\u0641\u0648\u0646</h2><p class="mut">\u0627\u0644\u0622\u064a\u0641\u0648\u0646 \u0645\u0634 \u0628\u064a\u0633\u0645\u062d \u0628\u0627\u0644\u0625\u0634\u0639\u0627\u0631\u0627\u062a \u0645\u0646 \u0627\u0644\u0645\u062a\u0635\u0641\u062d \u0645\u0628\u0627\u0634\u0631\u0629. \u0627\u0639\u0645\u0644 \u0627\u0644\u062e\u0637\u0648\u0627\u062a \u062f\u064a \u0645\u0631\u0629 \u0648\u0627\u062d\u062f\u0629:</p><ol style="line-height:2"><li>\u062f\u0648\u0633 \u0639\u0644\u0649 \u0632\u0631\u0627\u0631 \u0627\u0644\u0645\u0634\u0627\u0631\u0643\u0629 \u0641\u064a \u0633\u0641\u0627\u0631\u064a.</li><li>\u0627\u062e\u062a\u0627\u0631 \u00ab\u0625\u0636\u0627\u0641\u0629 \u0625\u0644\u0649 \u0627\u0644\u0634\u0627\u0634\u0629 \u0627\u0644\u0631\u0626\u064a\u0633\u064a\u0629\u00bb.</li><li>\u0627\u0641\u062a\u062d \u00ab\u0633\u0648\u0642 \u0628\u0644\u0633\u00bb \u0645\u0646 \u0627\u0644\u0623\u064a\u0642\u0648\u0646\u0629 \u0627\u0644\u062c\u062f\u064a\u062f\u0629\u060c \u0648\u0627\u062f\u062e\u0644 \u0644\u0648\u062d\u0629 \u0627\u0644\u0628\u0627\u0626\u0639\u060c \u0648\u062f\u0648\u0633 \u00ab\u0641\u0639\u0651\u0644 \u0627\u0644\u0625\u0634\u0639\u0627\u0631\u0627\u062a\u00bb.</li></ol><div class="acts"><button class="btn" onclick="mclose()">\u062a\u0645\u0627\u0645</button></div>`);
 }
 function pushCard() {
   if (!DB.store) return '';
@@ -1097,7 +1098,7 @@ const T = {
   about: ['من نحن', 'سوق بلس منصة تجمع التجار والعملاء في مكان واحد. (نص مؤقت)'],
   contact: ['تواصل معنا', 'واتساب وهاتف الإدارة هنا. (ضع بياناتك الحقيقية)']
 };
-function info(k) { open(`<h2>${T[k][0]}</h2><p>${T[k][1]}</p><div class="acts"><button class="btn" onclick="close()">تم</button></div>`); }
+function info(k) { open(`<h2>${T[k][0]}</h2><p>${T[k][1]}</p><div class="acts"><button class="btn" onclick="mclose()">تم</button></div>`); }
 
 function render() {
   window.__booted = true;
@@ -1747,7 +1748,7 @@ function shareSheet(id, url, text) {
     <a class="btn o" target="_blank" rel="noopener" href="https://www.facebook.com/sharer/sharer.php?u=${u}">📘 فيسبوك</a>
     <a class="btn o" target="_blank" rel="noopener" href="https://t.me/share/url?url=${u}&text=${t2}">✈️ تليجرام</a>
     <button class="btn o" onclick="copyShare('${url}')">🔗 نسخ الرابط</button>
-  </div><div class="acts" style="margin-top:8px"><button class="btn o" onclick="close()">إلغاء</button></div>`);
+  </div><div class="acts" style="margin-top:8px"><button class="btn o" onclick="mclose()">إلغاء</button></div>`);
 }
 async function copyShare(url) {
   try { await navigator.clipboard.writeText(url); close(); setTimeout(() => toast('تم نسخ رابط المنتج'), 60); return; }
@@ -1799,7 +1800,7 @@ function contactSheet(id) {
   const s = sellerOf(p), wa = String(s.whatsapp || '');
   const mlink = msgLinkOf(s);
   const msg = encodeURIComponent('مرحبًا، أريد الاستفسار عن: ' + p.name);
-  open(`<h2 style="margin:0 0 4px">تواصل مع البائع</h2><p class="mut" style="margin:0 0 4px">${esc(s.store_name || '')}</p><div class="acts" style="flex-direction:column"><a class="btn y csbtn" target="_blank" rel="noopener" href="https://wa.me/${esc(wa)}?text=${msg}">💬 واتساب</a>${mlink ? `<a class="btn o csbtn" target="_blank" rel="noopener" href="${esc(mlink)}">📨 ماسنجر</a>` : ''}<a class="btn o csbtn" href="tel:${esc(wa)}">📞 تليفون ${esc(wa)}</a><button class="btn o csbtn" onclick="close()">إلغاء</button></div>`);
+  open(`<h2 style="margin:0 0 4px">تواصل مع البائع</h2><p class="mut" style="margin:0 0 4px">${esc(s.store_name || '')}</p><div class="acts" style="flex-direction:column"><a class="btn y csbtn" target="_blank" rel="noopener" href="https://wa.me/${esc(wa)}?text=${msg}">💬 واتساب</a>${mlink ? `<a class="btn o csbtn" target="_blank" rel="noopener" href="${esc(mlink)}">📨 ماسنجر</a>` : ''}<a class="btn o csbtn" href="tel:${esc(wa)}">📞 تليفون ${esc(wa)}</a><button class="btn o csbtn" onclick="mclose()">إلغاء</button></div>`);
 }
 function backFromProd() {
   try { if (window.__prodBackOk) { history.back(); return; } } catch (e) {}
@@ -1818,7 +1819,7 @@ function prod(id) {
 function rateModal(id) {
   const p = prodById(id); if (!p) return;
   const my = myRating(id) || 0, a = avgOf(p), n = ratingsFor(id).length, row = myRatingRow(id);
-  open(`<h2>قيّم المنتج</h2><p>${esc(p.name)}</p><textarea id="rc" rows="2" placeholder="اكتب تعليقك أولًا (اختياري) ثم اضغط عدد النجوم">${esc((row && row.comment) || '')}</textarea><div class="stars">${[1, 2, 3, 4, 5].map(i => `<button class="st ${i <= my ? 'on' : ''}" onclick="rateIt('${id}',${i})" aria-label="${i} من 5">★</button>`).join('')}</div><p class="mut" style="text-align:center">${my ? 'تقييمك الحالي ' + my + ' من 5. اضغط نجمة لتغييره.' : 'اضغط على عدد النجوم الذي تراه مناسبًا.'}<br>المتوسط: ${a ? a.toFixed(1) : '—'} من ${n} تقييم</p><div class="acts"><button class="btn o" onclick="close()">إغلاق</button></div>`);
+  open(`<h2>قيّم المنتج</h2><p>${esc(p.name)}</p><textarea id="rc" rows="2" placeholder="اكتب تعليقك أولًا (اختياري) ثم اضغط عدد النجوم">${esc((row && row.comment) || '')}</textarea><div class="stars">${[1, 2, 3, 4, 5].map(i => `<button class="st ${i <= my ? 'on' : ''}" onclick="rateIt('${id}',${i})" aria-label="${i} من 5">★</button>`).join('')}</div><p class="mut" style="text-align:center">${my ? 'تقييمك الحالي ' + my + ' من 5. اضغط نجمة لتغييره.' : 'اضغط على عدد النجوم الذي تراه مناسبًا.'}<br>المتوسط: ${a ? a.toFixed(1) : '—'} من ${n} تقييم</p><div class="acts"><button class="btn o" onclick="mclose()">إغلاق</button></div>`);
 }
 async function rateIt(id, n) {
   if (!DB.me) { toast('سجّل الدخول لتقييم المنتج'); return loginForm(); }
@@ -2089,20 +2090,20 @@ function navGo(t) {
 function addAction() {
   const r = DB.me && DB.me.role;
   if (!DB.me) {
-    return open(`<h2>إضافة منتج</h2><p style="font-size:15px;line-height:1.9;margin:0 0 6px">عشان تضيف منتجك، سجّل الدخول الأول.</p><p class="mut" style="font-size:13.5px;margin:0">لو معندكش حساب، اعمل حساب بائع في دقيقة.</p><div class="acts"><button class="btn" onclick="close();loginForm()">تسجيل الدخول</button><button class="btn o" onclick="close();go('win')">اعرف أكتر عن البيع</button></div>`);
+    return open(`<h2>إضافة منتج</h2><p style="font-size:15px;line-height:1.9;margin:0 0 6px">عشان تضيف منتجك، سجّل الدخول الأول.</p><p class="mut" style="font-size:13.5px;margin:0">لو معندكش حساب، اعمل حساب بائع في دقيقة.</p><div class="acts"><button class="btn" onclick="mclose();loginForm()">تسجيل الدخول</button><button class="btn o" onclick="mclose();go('win')">اعرف أكتر عن البيع</button></div>`);
   }
   if (r === 'seller') {
     const s = DB.store, pl = planById(s && s.plan_id), n = s ? DB.products.filter(p => p.seller_id === s.id).length : 0, mx = pl ? pl.max_products : 0;
     if (s && n >= mx) {
-      return open(`<h2>وصلت للحد الأقصى</h2><p class="mut">باقة ${esc(pl.name)} تسمح بـ ${mx} منتج، ومتجرك فيه ${n} منتج. للترقية تواصل مع إدارة سوق بلس.</p><div class="acts"><button class="btn" onclick="close();go('dash','home')">لوحة التحكم</button><button class="btn o" onclick="close()">إغلاق</button></div>`);
+      return open(`<h2>وصلت للحد الأقصى</h2><p class="mut">باقة ${esc(pl.name)} تسمح بـ ${mx} منتج، ومتجرك فيه ${n} منتج. للترقية تواصل مع إدارة سوق بلس.</p><div class="acts"><button class="btn" onclick="mclose();go('dash','home')">لوحة التحكم</button><button class="btn o" onclick="mclose()">إغلاق</button></div>`);
     }
     if (!s) {
-      return open(`<h2>إضافة منتج</h2><p style="font-size:15px;line-height:1.9;margin:0 0 6px">لسه مفتحتش ملف متجر على سوق بلس.</p><p class="mut" style="font-size:13.5px;margin:0">افتح ملف متجرك الأول، وبعدها تقدر تضيف منتجاتك من هنا على طول.</p><div class="acts"><button class="btn" onclick="close();go('dash','home')">افتح متجر</button><button class="btn o" onclick="close()">إغلاق</button></div>`);
+      return open(`<h2>إضافة منتج</h2><p style="font-size:15px;line-height:1.9;margin:0 0 6px">لسه مفتحتش ملف متجر على سوق بلس.</p><p class="mut" style="font-size:13.5px;margin:0">افتح ملف متجرك الأول، وبعدها تقدر تضيف منتجاتك من هنا على طول.</p><div class="acts"><button class="btn" onclick="mclose();startStoreFlow()">افتح متجر</button><button class="btn o" onclick="mclose()">إغلاق</button></div>`);
     }
     return prodForm(null);
   }
   if (r === 'admin') return go('dash', 'sellers');
-  return open(`<h2>إضافة منتج</h2><p style="font-size:15px;line-height:1.9;margin:0 0 6px">أنت غير مسجل حساب بائع.</p><p class="mut" style="font-size:13.5px;margin:0">لو عندك محل أو خدمة، افتح متجر على سوق بلس وابدأ تضيف منتجاتك من الزرار ده.</p><div class="acts"><button class="btn" onclick="close();go('win')">افتح متجر</button><button class="btn o" onclick="close()">إغلاق</button></div>`);
+  return open(`<h2>إضافة منتج</h2><p style="font-size:15px;line-height:1.9;margin:0 0 6px">أنت غير مسجل حساب بائع.</p><p class="mut" style="font-size:13.5px;margin:0">لو عندك محل أو خدمة، افتح متجر على سوق بلس وابدأ تضيف منتجاتك من الزرار ده.</p><div class="acts"><button class="btn" onclick="mclose();startStoreFlow()">افتح متجر</button><button class="btn o" onclick="mclose()">إغلاق</button></div>`);
 }
 
 /* ---------- generic form ---------- */
@@ -2124,7 +2125,7 @@ function form(title, fields, cb, btn = 'حفظ') {
     if (f.t === 'vid') return lab + `<input id="f_${f.k}" type="file" accept="video/*">` + `<div class="mut" style="font-size:13px;margin-top:2px">${esc(f.hint || 'اختار فيديو قصير من معرض الموبايل — من ٥ لـ ٢٠ ثانية')}</div>` + `<div class="mut" id="vvt_${f.k}" style="font-size:12.5px"></div>` + `<div class="vprev" id="pv_${f.k}" style="${f.v ? '' : 'display:none'}"><video id="vv_${f.k}" controls playsinline preload="metadata" src="${f.v ? esc(f.v) : ''}"></video><button type="button" class="mthx" onclick="vidClear('${f.k}')" aria-label="حذف الفيديو">✕</button></div>`;
     if (f.t === 'bimg') return lab + `<input id="f_${f.k}" type="file" accept="image/*">` + (f.hint ? `<div class="mut" style="font-size:13px;margin-top:2px">${esc(f.hint)}</div>` : '') + `<div class="ipv" id="pv_${f.k}" style="${f.v ? '' : 'display:none'}">${f.v ? `<img src="${esc(f.v)}" alt="">` : ''}<span id="pvt_${f.k}"></span></div>`;
     return lab + `<input id="f_${f.k}" type="${f.t || 'text'}" value="${esc(f.v)}" ${f.t === 'number' ? 'step="any"' : ''}${f.t === 'url' ? ' dir="ltr" style="text-align:left"' : ''}>`;
-  }).join('') + `<div id="ferr" class="warn" style="display:none"></div><div class="acts"><button class="btn" id="fbtn" onclick="submitForm()">${esc(btn)}</button><button class="btn o" onclick="close()">إلغاء</button></div>`);
+  }).join('') + `<div id="ferr" class="warn" style="display:none"></div><div class="acts"><button class="btn" id="fbtn" onclick="submitForm()">${esc(btn)}</button><button class="btn o" onclick="mclose()">إلغاء</button></div>`);
   const gs = $('f_gov');
   if (gs) gs.onchange = () => { const c = $('f_center'); if (c) c.innerHTML = (GEO[gs.value] || []).map(x => `<option>${x}</option>`).join(''); };
   (fields || []).forEach(f => {
@@ -2224,7 +2225,7 @@ async function submitForm() {
 }
 function ask(msg, fn) {
   window._ask = fn;
-  open(`<h2>تأكيد</h2><p>${esc(msg)}</p><div class="acts"><button class="btn d" onclick="close();_ask()">نعم، نفّذ</button><button class="btn o" onclick="close()">إلغاء</button></div>`);
+  open(`<h2>تأكيد</h2><p>${esc(msg)}</p><div class="acts"><button class="btn d" onclick="mclose();_ask()">نعم، نفّذ</button><button class="btn o" onclick="mclose()">إلغاء</button></div>`);
 }
 
 /* ---------- auth ---------- */
@@ -2274,7 +2275,7 @@ function forgotForm() {
     const redirectTo = location.origin + location.pathname;
     const { error } = await c.auth.resetPasswordForEmail(v.email, { redirectTo });
     if (error) return arErr(error.message);
-    open(`<h2>بعتنالك لينك ✅</h2><p>بعتنالك لينك على إيميلك، افتحه وظبط باسورد جديد.<br><span class="mut">لو مش لاقي الرسالة، بص في مجلد الـSpam أو انتظر دقيقة وجرّب تاني.</span></p><div class="acts"><button class="btn" onclick="close()">تمام</button></div>`);
+    open(`<h2>بعتنالك لينك ✅</h2><p>بعتنالك لينك على إيميلك، افتحه وظبط باسورد جديد.<br><span class="mut">لو مش لاقي الرسالة، بص في مجلد الـSpam أو انتظر دقيقة وجرّب تاني.</span></p><div class="acts"><button class="btn" onclick="mclose()">تمام</button></div>`);
     return false;
   }, 'ابعت اللينك');
 }
@@ -2318,7 +2319,7 @@ function regForm() {
     if (!user) return 'تعذر إنشاء الحساب. حاول مرة أخرى.';
     if (!data.session) {
       close();
-      open(`<h2>تم إنشاء الحساب</h2><p>أرسلنا رسالة تأكيد إلى <b>${esc(v.email)}</b>. افتح الرسالة واضغط الرابط، ثم سجّل الدخول من زر «دخول».</p><div class="acts"><button class="btn" onclick="close()">تم</button></div>`);
+      open(`<h2>تم إنشاء الحساب</h2><p>أرسلنا رسالة تأكيد إلى <b>${esc(v.email)}</b>. افتح الرسالة واضغط الرابط، ثم سجّل الدخول من زر «دخول».</p><div class="acts"><button class="btn" onclick="mclose()">تم</button></div>`);
       return false;
     }
     const r = await api(c.from('sellers').insert({
@@ -2328,7 +2329,7 @@ function regForm() {
     if (r.err) {
       await refresh();
       go('dash', 'home');
-      open(`<h2>تم إنشاء الحساب</h2><p>تعذر إنشاء ملف المتجر: ${esc(arErr(r.err))}</p><p class="mut">من لوحة التحكم اضغط «إنشاء ملف المتجر» لإعادة المحاولة، أو تواصل مع الإدارة.</p><div class="acts"><button class="btn" onclick="close()">تم</button></div>`);
+      open(`<h2>تم إنشاء الحساب</h2><p>تعذر إنشاء ملف المتجر: ${esc(arErr(r.err))}</p><p class="mut">من لوحة التحكم اضغط «إنشاء ملف المتجر» لإعادة المحاولة، أو تواصل مع الإدارة.</p><div class="acts"><button class="btn" onclick="mclose()">تم</button></div>`);
       return false;
     }
     await api(c.from('profiles').update({ phone: v.phone }).eq('id', user.id));
@@ -2365,8 +2366,8 @@ function startStoreFlow() {
     const st = cl ? '<div class="warn" style="margin:0 0 10px">متجرك مغلق حاليًا — مخفي عن المشترين ومش بيستقبل طلبات. منتجاتك وطلباتك القديمة محفوظة.</div>'
       : (lv ? '' : '<div class="warn" style="margin:0 0 10px">اشتراكك مش ساري — منتجاتك مخفية عن المشترين لحد ما تجدد من «الاشتراك».</div>');
     const btns = cl
-      ? `<div style="display:grid;gap:8px;margin-top:2px"><button class="btn" onclick="close();openStore('${s.id}')">افتح متجري</button><button class="btn o" onclick="close();storeCreateForm('${s.id}')">تعديل بيانات المتجر</button><button class="btn y" onclick="storeConfirm('open')">إعادة فتح المتجر</button></div>`
-      : `<div style="display:grid;gap:8px;margin-top:2px"><button class="btn" onclick="close();openStore('${s.id}')">افتح متجري</button><div style="display:grid;grid-template-columns:1fr 1fr;gap:8px"><button class="btn o" onclick="close();storeCreateForm('${s.id}')">تعديل بيانات المتجر</button><button class="btn o" onclick="storeConfirm('close')">إغلاق المتجر</button></div></div>`;
+      ? `<div style="display:grid;gap:8px;margin-top:2px"><button class="btn" onclick="mclose();openStore('${s.id}')">افتح متجري</button><button class="btn o" onclick="mclose();storeCreateForm('${s.id}')">تعديل بيانات المتجر</button><button class="btn y" onclick="storeConfirm('open')">إعادة فتح المتجر</button></div>`
+      : `<div style="display:grid;gap:8px;margin-top:2px"><button class="btn" onclick="mclose();openStore('${s.id}')">افتح متجري</button><div style="display:grid;grid-template-columns:1fr 1fr;gap:8px"><button class="btn o" onclick="mclose();storeCreateForm('${s.id}')">تعديل بيانات المتجر</button><button class="btn o" onclick="storeConfirm('close')">إغلاق المتجر</button></div></div>`;
     return open(`<h2>متجري</h2><p style="font-size:15px;line-height:1.9;margin:0 0 10px">${esc(s.store_name || '')}</p>` + st + btns);
   }
   return storeCreateForm(null);
@@ -2381,7 +2382,7 @@ function storeConfirm(kind) {
   const body = closing
     ? `<div class="warn" style="line-height:2">لو قفلت المتجر:<br>• منتجاتك هتختفي من السوق ومن صفحة متجرك<br>• مش هيوصلك طلبات جديدة<br>• <b>منتجاتك وطلباتك القديمة مش هتتمسح</b><br>• تقدر تفتح المتجر تاني في أي وقت من «متجري»</div>`
     : `<div class="warn" style="line-height:2">${subOk ? 'اشتراكك ساري — المتجر هيرجع يظهر للمشترين على طول.' : 'اشتراكك مش ساري حاليًا — المتجر هيرجع مخفي عن المشترين لحد ما تجدد الاشتراك.'}</div>`;
-  open(head + body + `<div class="acts"><button class="btn ${closing ? 'd' : 'y'}" id="sbtn" onclick="storeToggle(${closing})">${closing ? 'نعم، اقفل المتجر' : 'نعم، افتح المتجر'}</button><button class="btn o" onclick="close()">إلغاء</button></div>`);
+  open(head + body + `<div class="acts"><button class="btn ${closing ? 'd' : 'y'}" id="sbtn" onclick="storeToggle(${closing})">${closing ? 'نعم، اقفل المتجر' : 'نعم، افتح المتجر'}</button><button class="btn o" onclick="mclose()">إلغاء</button></div>`);
 }
 async function storeToggle(closing) {
   const s = DB.store; if (!s) return;
@@ -2453,7 +2454,7 @@ function startStore(planId) {
     close();
     const ok = await makeStore(planId, v.wa);
     if (ok === true) return false;
-    open(`<h2>تعذر إنشاء المتجر</h2><p>${esc(ok)}</p><div class="acts"><button class="btn" onclick="close()">تم</button></div>`);
+    open(`<h2>تعذر إنشاء المتجر</h2><p>${esc(ok)}</p><div class="acts"><button class="btn" onclick="mclose()">تم</button></div>`);
     return false;
   }, 'متابعة');
 }
@@ -2467,7 +2468,7 @@ function buyerReg() {
     if (!user) return 'تعذر إنشاء الحساب. حاول مرة أخرى.';
     if (!data.session) {
       close();
-      open(`<h2>تم إنشاء الحساب</h2><p>أرسلنا رسالة تأكيد إلى <b>${esc(v.email)}</b>. افتح الرسالة واضغط الرابط، ثم سجّل الدخول من زر «دخول».</p><div class="acts"><button class="btn" onclick="close()">تم</button></div>`);
+      open(`<h2>تم إنشاء الحساب</h2><p>أرسلنا رسالة تأكيد إلى <b>${esc(v.email)}</b>. افتح الرسالة واضغط الرابط، ثم سجّل الدخول من زر «دخول».</p><div class="acts"><button class="btn" onclick="mclose()">تم</button></div>`);
       return false;
     }
     await api(c.from('buyers').insert({ id: user.id, addresses: [] }));
@@ -2700,7 +2701,7 @@ function shipHtml() {
 <div class="mut" style="font-size:12.5px;margin:2px 0 10px">المندوبين المتاحين للمحافظة دي مرتبين بالأرخص وبعدين الأعلى تقييم</div>
 ${cards}${empty}
 ${chosen ? `<div style="font-size:13px;margin-top:8px">سعر الشحن: <b>${money(crPrice(chosen, st.gov))}</b> — هيتسجل على الطلب كسعر توصيل.</div>` : ''}
-<div class="acts"><button class="btn" id="shbtn" onclick="shipConfirm()" ${chosen ? '' : 'disabled style="opacity:.5"'}>تأكيد الشحن</button><button class="btn o" onclick="close()">إلغاء</button></div>`;
+<div class="acts"><button class="btn" id="shbtn" onclick="shipConfirm()" ${chosen ? '' : 'disabled style="opacity:.5"'}>تأكيد الشحن</button><button class="btn o" onclick="mclose()">إلغاء</button></div>`;
 }
 async function shipConfirm() {
   const st = window._sh; if (!st || !st.cid) return;
