@@ -167,8 +167,9 @@ body{padding-bottom:calc(84px + env(safe-area-inset-bottom,0px));overflow-x:hidd
 .ploc{margin-inline-start:auto;font-size:11.5px;opacity:.9;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .pheart{position:absolute;top:56px;right:14px;width:36px;height:36px;border-radius:50%;background:rgba(9,20,28,.44);border:1px solid rgba(255,255,255,.24);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);color:#fff;font-size:16px;line-height:1;display:flex;align-items:center;justify-content:center;cursor:pointer;padding:0}
 .pheart.on{background:#fff;color:#e11d48;border-color:#fff}
-.pheart.pshare{top:14px;right:58px;z-index:6}
-@media (max-width:600px){.pheart.pshare{top:9px;right:50px}}
+.pheart.pshare{top:12px;right:56px;z-index:6;width:38px;height:38px;background:rgba(9,20,28,.68);border-color:rgba(255,255,255,.55);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);box-shadow:0 3px 12px rgba(0,0,0,.42),0 0 0 1px rgba(0,0,0,.18)}
+.pheart.pshare:active{background:rgba(9,20,28,.78);transform:scale(.94)}
+@media (max-width:600px){.pheart.pshare{top:12px;right:56px;width:38px;height:38px;font-size:16px}}
 .pcart{position:absolute;top:98px;right:14px;height:36px;min-width:36px;padding:0 11px;border-radius:18px;background:rgba(9,20,28,.44);border:1px solid rgba(255,255,255,.24);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);color:#fff;font-size:13px;font-weight:600;line-height:1;display:flex;align-items:center;justify-content:center;gap:4px;cursor:pointer}
 .pcart.on{background:#fff;color:#0B5D5E;border-color:#fff}
 .pov{position:absolute;left:18px;right:18px;bottom:16px;color:#fff;z-index:2}
@@ -1638,7 +1639,7 @@ function prodView() {
   const p = prodById(S.pid);
   if (!p) return `<div class="empty">المنتج غير موجود أو اتحذف.<div style="margin-top:10px"><button class="btn" onclick="go('home')">رجوع للقائمة</button></div></div>`;
   const bk = `<button class="pback" onclick="backFromProd()" aria-label="رجوع" title="رجوع">‹</button>`;
-  const sh = `<button class="pheart pshare" onclick="shareProduct('${p.id}')" aria-label="شير المنتج" title="شير المنتج"><svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" style="display:block"><path d="M12 16V4"/><path d="m7 9 5-5 5 5"/><path d="M5 14v4a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-4"/></svg></button>`;
+  const sh = `<button class="pheart pshare" onclick="shareProduct('${p.id}')" aria-label="شير المنتج" title="شير المنتج"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" style="display:block"><path d="M12 16V4"/><path d="m7 9 5-5 5 5"/><path d="M5 14v4a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-4"/></svg></button>`;
   const body = prodBody(p), hero = '<div class="phero pgm">';
   if (body.indexOf(hero) === 0) return `<div class="pwrap">${hero}${bk}${sh}${body.slice(hero.length)}</div>`;
   return `<div class="pwrap"><div class="pbar">${bk.replace('pback', 'pback st')}<button class="btn o s" onclick="shareProduct('${p.id}')">📤 شير</button></div>${body}</div>`;
