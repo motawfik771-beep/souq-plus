@@ -2364,7 +2364,10 @@ function startStoreFlow() {
     const s = DB.store, cl = isClosed(s), lv = isLive(s);
     const st = cl ? '<div class="warn" style="margin:0 0 10px">متجرك مغلق حاليًا — مخفي عن المشترين ومش بيستقبل طلبات. منتجاتك وطلباتك القديمة محفوظة.</div>'
       : (lv ? '' : '<div class="warn" style="margin:0 0 10px">اشتراكك مش ساري — منتجاتك مخفية عن المشترين لحد ما تجدد من «الاشتراك».</div>');
-    return open(`<h2>متجري</h2><p style="font-size:15px;line-height:1.9;margin:0 0 10px">${esc(s.store_name || '')}</p>` + st + `<div class="acts"><button class="btn" onclick="close();openStore('${s.id}')">افتح متجري</button><button class="btn o" onclick="close();storeCreateForm('${s.id}')">تعديل بيانات المتجر</button>` + (cl ? `<button class="btn y" onclick="storeConfirm('open')">✅ إعادة فتح المتجر</button>` : `<button class="btn o" onclick="storeConfirm('close')">🚪 إغلاق المتجر</button>`) + `</div>`);
+    const btns = cl
+      ? `<div style="display:grid;gap:8px;margin-top:2px"><button class="btn" onclick="close();openStore('${s.id}')">افتح متجري</button><button class="btn o" onclick="close();storeCreateForm('${s.id}')">تعديل بيانات المتجر</button><button class="btn y" onclick="storeConfirm('open')">إعادة فتح المتجر</button></div>`
+      : `<div style="display:grid;gap:8px;margin-top:2px"><button class="btn" onclick="close();openStore('${s.id}')">افتح متجري</button><div style="display:grid;grid-template-columns:1fr 1fr;gap:8px"><button class="btn o" onclick="close();storeCreateForm('${s.id}')">تعديل بيانات المتجر</button><button class="btn o" onclick="storeConfirm('close')">إغلاق المتجر</button></div></div>`;
+    return open(`<h2>متجري</h2><p style="font-size:15px;line-height:1.9;margin:0 0 10px">${esc(s.store_name || '')}</p>` + st + btns);
   }
   return storeCreateForm(null);
 }
