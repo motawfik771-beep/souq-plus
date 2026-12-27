@@ -1648,7 +1648,7 @@ const shareUrlOf = id => location.origin + '/#p-' + id;
 async function shareProduct(id) {
   const p = prodById(id); if (!p) return;
   const url = shareUrlOf(id);
-  const text = p.name + ' — ' + money(effPrice(p)) + ' ج.م';
+  const text = p.name + ' — ' + money(effPrice(p));
   try {
     if (navigator.share) { await navigator.share({ title: p.name, text: text, url: url }); return; }
   } catch (e) { if (e && (e.name === 'AbortError' || e.name === 'NotAllowedError')) return; }
