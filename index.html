@@ -437,7 +437,7 @@ Resources:`;for(let t of c){if(!t||typeof t!=`string`)throw Error(`@supabase/aut
 <main id="app"><div class="empty">جارٍ تحميل البيانات…</div></main>
 <footer><a onclick="info('privacy')">سياسة الخصوصية</a><a onclick="info('terms')">شروط الاستخدام</a><a onclick="info('about')">من نحن</a><a onclick="info('contact')">تواصل معنا</a><span>جميع الحقوق محفوظة 2026</span></footer>
 <div id="dr" onclick="if(event.target==this)drawer(0)"><nav><b style="font-family:Cairo;font-size:18px">القائمة</b>
-<button onclick="drawer(0);go('win')">💼 اربح مع سوق بلس</button><button onclick="drawer(0);go('hist')">🕘 سجل التصفح</button><button onclick="drawer(0);go('fav')">🔖 المحفوظات</button><button onclick="theme()">🌓 الوضع الليلي / النهاري</button><button onclick="toast('اللغة العربية فقط حاليًا')">🌐 اللغة</button><button onclick="drawer(0);accGo()">👤 حسابي</button><button onclick="drawer(0);navGo('cart')">🛒 السلة</button><button id="dCourier" onclick="drawer(0);courierGo()">🛵 انضم كمندوب</button><button id="dDash" style="display:none" onclick="drawer(0);go('dash',DB.me.role==='admin'?'sellers':'home')">📊 لوحتي</button><button id="dOut" style="display:none" onclick="drawer(0);logout()">🚪 خروج</button></nav></div>
+<button onclick="drawer(0);go('win')">💼 اربح مع سوق بلس</button><button id="dStore" onclick="drawer(0);startStoreFlow()">🏪 أنشئ متجرك</button><button onclick="drawer(0);go('hist')">🕘 سجل التصفح</button><button onclick="drawer(0);go('fav')">🔖 المحفوظات</button><button onclick="theme()">🌓 الوضع الليلي / النهاري</button><button onclick="toast('اللغة العربية فقط حاليًا')">🌐 اللغة</button><button onclick="drawer(0);accGo()">👤 حسابي</button><button onclick="drawer(0);navGo('cart')">🛒 السلة</button><button id="dCourier" onclick="drawer(0);courierGo()">🛵 انضم كمندوب</button><button id="dDash" style="display:none" onclick="drawer(0);go('dash',DB.me.role==='admin'?'sellers':'home')">📊 لوحتي</button><button id="dOut" style="display:none" onclick="drawer(0);logout()">🚪 خروج</button></nav></div>
 <div id="modal"><div class="box" id="box"></div></div>
 <audio id="chimeAudio" preload="none" playsinline src="/chime.wav"></audio>
 <div id="toast"></div>
@@ -1103,6 +1103,7 @@ function render() {
     else if (DB.me.role === 'buyer') acc.innerHTML = `<button class="btn s" onclick="S.mt='';go('me')">👤 حسابي</button>`;
     else acc.innerHTML = '';
     const dC = $('dCourier'); if (dC) dC.textContent = DB.myCourier ? '🛵 لوحة المندوب' : '🛵 انضم كمندوب';
+    const dS = $('dStore'); if (dS) dS.textContent = (DB.me && DB.store && DB.me.role === 'seller') ? '🏪 متجري' : '🏪 أنشئ متجرك';
     const dD = $('dDash'), dO = $('dOut');
     if (dD) { const showDash = !!(DB.me && DB.me.role !== 'buyer'); dD.style.display = showDash ? '' : 'none'; if (showDash) { const nN = DB.me && DB.me.role === 'seller' ? newOrders().length : 0; dD.textContent = S.v === 'dash' ? '🏠 الرئيسية' : ('📊 لوحتي' + (nN ? ' (' + nN + ')' : '')); } }
     if (dO) dO.style.display = DB.me ? '' : 'none';
@@ -2348,6 +2349,55 @@ async function makeStore(planId, phone) {
   S.st = 'sub'; go('dash');
   setTimeout(() => toast('تم إنشاء متجرك — أكمل دفع الاشتراك لتفعيله'), 80);
   return true;
+}
+function startStoreFlow() {
+  if (!DB.me) { toast('سجّل الدخول الأول عشان تفتح متجرك'); return loginForm(); }
+  if (DB.me.role === 'seller' && DB.store && DB.store.id) {
+    return open(`<h2>متجري</h2><p style="font-size:15px;line-height:1.9;margin:0 0 10px">${esc(DB.store.store_name || '')}</p><div class="acts"><button class="btn" onclick="close();openStore('${DB.store.id}')">افتح متجري</button><button class="btn o" onclick="close();storeCreateForm('${DB.store.id}')">تعديل بيانات المتجر</button></div>`);
+  }
+  return storeCreateForm(null);
+}
+function storeCreateForm(id) {
+  const s = (id && DB.store && DB.store.id === id) ? DB.store : {};
+  form(id ? 'تعديل بيانات المتجر' : 'أنشئ متجرك', [
+    { k: 'name', l: 'اسم المتجر', v: s.store_name || '' },
+    { k: 'logo', l: 'لوجو المتجر (اختياري)', t: 'file' },
+    { k: 'cover', l: 'صورة الخلفية / الغلاف (اختياري)', t: 'file' },
+    { k: 'act', l: 'نشاط المتجر (مثال: ملابس أطفال، إلكترونيات، خدمات)', v: s.activity || '' },
+    { k: 'gov', l: 'المحافظة', t: 'select', v: s.governorate || 'القاهرة', o: EG_GOVS.map(g => [g, g]) },
+    { k: 'center', l: 'المركز / المدينة', v: s.center || '' },
+    { k: 'addr', l: 'العنوان بالتفصيل (اختياري)', v: s.address || '' },
+    { k: 'bio', l: 'وصف المتجر (اختياري)', t: 'area', v: s.bio || '' },
+    { k: 'wa', l: 'واتساب للتواصل (صيغة دولية مثال 201012345678)', t: 'tel', v: s.whatsapp || '' }
+  ], async v => {
+    if (!v.name) return 'اسم المتجر مطلوب.';
+    const c = client(), sid = DB.me.id;
+    let logo = s.logo_url || '', cover = s.cover_url || '';
+    if (v.logo) { const u = await storeImage(v.logo, sid, 'logo'); if (u) logo = u; }
+    if (v.cover) { const u = await storeImage(v.cover, sid, 'cover'); if (u) cover = u; }
+    const row = { store_name: v.name, whatsapp: waNum(v.wa) || null, governorate: v.gov || null, center: v.center || null, address: v.addr || null, bio: v.bio || null, activity: v.act || null, logo_url: logo || null, cover_url: cover || null };
+    if (id) {
+      let r = await api(c.from('sellers').update(row).eq('id', sid));
+      if (r.err && /activity|column|schema cache|PGRST204/i.test(String(r.err))) {
+        const r2 = Object.assign({}, row); delete r2.activity;
+        r2.bio = (v.act ? 'النشاط: ' + v.act + '\n' : '') + (v.bio || '');
+        r = await api(c.from('sellers').update(r2).eq('id', sid));
+      }
+      if (r.err) return 'تعذر الحفظ: ' + arErr(r.err);
+      await refresh(); setTimeout(() => toast('تم حفظ بيانات المتجر'), 60); return;
+    }
+    row.id = sid; row.plan_id = (DB.plans[0] || {}).id || null; row.subscription_end = today(); row.active = false;
+    let r = await api(c.from('sellers').insert(row));
+    if (r.err && /activity|column|schema cache|PGRST204/i.test(String(r.err))) {
+      const r2 = Object.assign({}, row); delete r2.activity;
+      r2.bio = (v.act ? 'النشاط: ' + v.act + '\n' : '') + (v.bio || '');
+      r = await api(c.from('sellers').insert(r2));
+    }
+    if (r.err) return 'تعذر إنشاء المتجر: ' + arErr(r.err);
+    await refresh();
+    S.st = 'sub'; go('dash');
+    setTimeout(() => toast('تم إنشاء متجرك — أكمل دفع الاشتراك لتفعيله'), 80);
+  }, id ? 'حفظ' : 'إنشاء المتجر');
 }
 function startStore(planId) {
   if (!DB.me) return regForm();
