@@ -1913,6 +1913,19 @@ async function insertOrders(rows) {
   return r;
 }
 const lastGov = () => { try { return localStorage.getItem('souq_gov') || 'القاهرة'; } catch (e) { return 'القاهرة'; } };
+function orderPrefill() {
+  const me = DB.me || {}, b = DB.buyer || {};
+  const name = String(b.name || me.name || '').trim();
+  const phone = String(b.phone || me.phone || me.metaPhone || '').trim();
+  const govSaved = EG_GOVS.indexOf(String(me.governorate || '')) > -1 ? me.governorate : '';
+  const gov = govSaved || lastGov();
+  const saved = (b.addresses && b.addresses[0]) || '';
+  const parts = [];
+  if (me.country) parts.push('المركز: ' + me.country);
+  if (me.district) parts.push('الحي: ' + me.district);
+  const addr = String(saved || parts.join(' — ') || '').trim();
+  return { name, phone, gov, addr };
+}
 const setGov = g => { try { localStorage.setItem('souq_gov', g); } catch (e) {} };
 async function checkout() {
   const c = S.cart.filter(i => prodById(i.pid)); if (!c.length) return;
@@ -1920,12 +1933,12 @@ async function checkout() {
   const outNow = c.find(i => { const pp = prodById(i.pid); return pp.stock === 0 || (pp.stock != null && i.q > pp.stock); });
   if (outNow) { const pp = prodById(outNow.pid); toast(pp.stock === 0 ? ('«' + pp.name + '» خلص من المخزون') : ('المتوفر من ' + pp.name + ': ' + pp.stock + ' فقط')); return; }
   await ensureRates();
-  const b = DB.buyer;
+  const pf = orderPrefill();
   form('إتمام طلب السلة', [
-    { k: 'name', l: 'الاسم', v: b && b.name || '' },
-    { k: 'phone', l: 'رقم الموبايل', t: 'tel', v: b && b.phone || '' },
-    { k: 'gov', l: 'المحافظة', t: 'select', v: lastGov(), o: EG_GOVS.map(g => [g, g]) },
-    { k: 'addr', l: 'العنوان بالتفصيل', t: 'area', v: (b && b.addresses && b.addresses[0]) || '' },
+    { k: 'name', l: 'الاسم', v: pf.name },
+    { k: 'phone', l: 'رقم الموبايل', t: 'tel', v: pf.phone },
+    { k: 'gov', l: 'المحافظة', t: 'select', v: pf.gov, o: EG_GOVS.map(g => [g, g]) },
+    { k: 'addr', l: 'العنوان بالتفصيل', t: 'area', v: pf.addr },
     { k: 'note', t: 'note', v: '<div id="shsum"></div>' }
   ], async v => {
     if (!v.name || !v.phone || !v.addr) return 'من فضلك املأ كل الحقول.';
@@ -1970,13 +1983,13 @@ async function buy(id) {
   if (p.stock === 0) return toast('خلص من المخزون');
   await ensureRates();
   window._buyPid = p.id;
-  const b = DB.buyer;
+  const pf = orderPrefill();
   form('إتمام الطلب: ' + p.name, [
     { k: 'qty', l: 'الكمية', t: 'number', v: 1 },
-    { k: 'name', l: 'الاسم', v: b && b.name || '' },
-    { k: 'phone', l: 'رقم الموبايل', t: 'tel', v: b && b.phone || '' },
-    { k: 'gov', l: 'المحافظة', t: 'select', v: lastGov(), o: EG_GOVS.map(g => [g, g]) },
-    { k: 'addr', l: 'العنوان بالتفصيل', t: 'area', v: (b && b.addresses && b.addresses[0]) || '' },
+    { k: 'name', l: 'الاسم', v: pf.name },
+    { k: 'phone', l: 'رقم الموبايل', t: 'tel', v: pf.phone },
+    { k: 'gov', l: 'المحافظة', t: 'select', v: pf.gov, o: EG_GOVS.map(g => [g, g]) },
+    { k: 'addr', l: 'العنوان بالتفصيل', t: 'area', v: pf.addr },
     { k: 'note', t: 'note', v: '<div id="shsum"></div>' }
   ], async v => {
     if (!v.name || !v.phone || !v.addr || v.qty < 1) return 'من فضلك املأ كل الحقول.';
