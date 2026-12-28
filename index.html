@@ -2593,6 +2593,8 @@ async function logout() {
   try { await client().auth.signOut(); } catch (e) {}
   DB.me = null; DB.store = null; DB.buyer = null; DB.orders = [];
   S.v = 'home'; S.tab = ''; S.st = 'home'; S.mt = '';
+  ['products', 'stores'].forEach(k => { const f = S.f[k] || (S.f[k] = {}); f.g = ''; f.c = ''; });
+  S.geoPicked = false; S.geoNote = null;
   await refresh();
   toast('تم تسجيل الخروج');
 }
