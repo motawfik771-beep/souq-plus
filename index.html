@@ -98,7 +98,7 @@ header .btn,.btn.y,.bn .btn{background:#C77D00;color:#fff}
 .fb{display:flex;flex-wrap:nowrap;align-items:center;gap:8px;margin-bottom:12px;overflow-x:auto;overflow-y:hidden;-webkit-overflow-scrolling:touch;scrollbar-width:none;-ms-overflow-style:none;padding-bottom:2px}.fb::-webkit-scrollbar{display:none;height:0}
 .fb select{padding:9px 10px;border:1.5px solid var(--line);border-radius:10px;background:var(--card);color:var(--ink);min-width:0;flex:0 0 auto;white-space:nowrap}.fb select:disabled{opacity:.55}
 .geo{display:flex;align-items:center;gap:8px;background:var(--card);border:1.5px solid var(--line);border-radius:14px;padding:9px 10px;margin-bottom:14px;box-shadow:0 1px 6px rgba(20,33,61,.06)}
-.geo .gl{flex:0 0 auto;font-size:12px;font-weight:700;color:var(--mut);white-space:nowrap}
+.geo .gl{flex:0 0 auto;display:flex;align-items:center;justify-content:center;width:22px;height:22px}
 .geo select{flex:1 1 0;min-width:0;padding:9px 10px;border:1.5px solid var(--line);border-radius:10px;background:var(--bg);color:var(--ink);font-family:Tajawal;font-size:14px}
 .geo select:disabled{opacity:.55}
 .geo select.on{border-color:var(--g);color:var(--g);font-weight:700}
@@ -1395,7 +1395,7 @@ function geoBar() {
   const g = f.g || '', c = f.c || '';
   const cs = geoCenters(g);
   if (c && cs.indexOf(c) < 0) cs.unshift(c);
-  return `<div class="geo"><span class="gl">📍 منطقتك</span>`
+  return `<div class="geo"><span class="gl" aria-hidden="true"><svg viewBox="0 0 24 24" width="22" height="22" style="display:block"><path d="M12 2.2c-3.9 0-7 3.1-7 7 0 5.2 7 12.6 7 12.6s7-7.4 7-12.6c0-3.9-3.1-7-7-7z" fill="#EA4335"/><circle cx="12" cy="9.1" r="2.6" fill="#fff"/></svg></span>`
     + `<select aria-label="المحافظة" class="${g ? 'on' : ''}" onchange="setF('g',this.value)"><option value="">كل المحافظات</option>${EG_GOVS.map(x => `<option value="${x}" ${g === x ? 'selected' : ''}>${x}</option>`).join('')}</select>`
     + `<select aria-label="المركز" class="${c ? 'on' : ''}" onchange="setF('c',this.value)" ${g ? '' : 'disabled'}><option value="">كل المراكز</option>${cs.map(x => `<option value="${esc(x)}" ${c === x ? 'selected' : ''}>${esc(x)}</option>`).join('')}</select>`
     + `</div>`;
