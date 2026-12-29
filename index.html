@@ -1615,7 +1615,7 @@ function rslide(p) {
   return `<section class="rslide" data-pid="${p.id}">`
     + `<video class="rv" data-src="${esc(r)}" poster="${esc(cover)}" playsinline muted loop preload="none" onclick="reelTap(this)"></video><div class="rplay" aria-hidden="true">▶</div>`
     + `<div class="rsc"></div>`
-    + `<div class="rtop"><button class="rx" onclick="navGo('home')" aria-label="إغلاق">✕</button><span class="rtag">🎬 ريلز</span><button class="rson" onclick="reelSound(this)" aria-label="تشغيل الصوت">🔇 شغّل الصوت</button></div>`
+    + `<div class="rtop"><span class="rtag">🎬 ريلز</span><button class="rson" onclick="reelSound(this)" aria-label="تشغيل الصوت">🔇 شغّل الصوت</button></div>`
     + `<div class="rinfo"><h3>${esc(p.name)}</h3><div class="rprice">${money(effPrice(p))}${offerOn(p) ? ` <s>${money(p.price)}</s>` : ''}</div>`
     + `<div class="rstore"><i class="pav">${logoHtml(s)}</i><b>${esc(s.store_name || 'متجر')}</b><span class="pvf">✓</span></div>`
     + `<div class="racts"><button class="btn" onclick="buy('${p.id}')">🛍️ اشتري</button><button class="btn o" onclick="prod('${p.id}')">التفاصيل</button></div></div></section>`;
@@ -1623,7 +1623,7 @@ function rslide(p) {
 function reelsView() {
   const L = reelsList();
   if (!L.length) return `<div class="rempty"><div class="reico">🎬</div><b>مفيش ريلز لسه</b><p class="mut">أي منتج تحطّ له فيديو قصير من لوحة البائع هيظهر هنا، والناس تتفرج وتشتري من غير ما تسيب الريل.</p><button class="btn" onclick="navGo('home')">اتفرج على المنتجات</button></div>`;
-  return `<div class="rwrap"><div class="rhead"><b>🎬 ريلز</b><span class="mut">${L.length} فيديو</span></div><div class="rfeed" id="rfeed">${L.map(rslide).join('')}</div><button class="rfloat" onclick="drawer(1)" aria-label="القائمة">☰</button></div>`;
+  return `<div class="rwrap"><div class="rhead"><b>🎬 ريلز</b><span class="mut">${L.length} فيديو</span></div><div class="rfeed" id="rfeed">${L.map(rslide).join('')}</div></div>`;
 }
 function reelsInit() {
   const feed = $('rfeed'); if (!feed) return;
