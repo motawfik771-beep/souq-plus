@@ -441,7 +441,7 @@ Resources:`;for(let t of c){if(!t||typeof t!=`string`)throw Error(`@supabase/aut
 <header><div class="awning"></div><div class="bar">
 <button class="burger" aria-label="القائمة" onclick="drawer(1)">☰</button><span class="logo" onclick="go('home')"><i class="mk">س</i>سوق بلس</span>
 <input id="q" placeholder="ابحث عن منتج..." oninput="S.q=this.value;if(S.v!='home'){S.v='home';S.store=null};render()">
-<span id="acc"></span><button class="btn y" id="addstore" onclick="regForm()">أضف متجرك الآن</button></div></header>
+<span id="acc"></span></div></header>
 <main id="app"><div class="empty">جارٍ تحميل البيانات…</div></main>
 <footer><a onclick="info('privacy')">سياسة الخصوصية</a><a onclick="info('terms')">شروط الاستخدام</a><a onclick="info('about')">من نحن</a><a onclick="info('contact')">تواصل معنا</a><span>جميع الحقوق محفوظة 2026</span></footer>
 <div id="dr" onclick="if(event.target==this)drawer(0)"><nav><b style="font-family:Cairo;font-size:18px">القائمة</b>
@@ -1245,9 +1245,7 @@ function visibleStores() {
 
 /* شريط الإعلانات: كاروسيل أفقي — يقرأ من جدول banners، ولو الجدول فاضي يعرض شريحة افتراضية واحدة */
 const BAN_PL = { g: 'linear-gradient(120deg,#0B5D5E,#14877f)', y: 'linear-gradient(120deg,#C77D00,#F2A900)', t: 'linear-gradient(120deg,#0f7f6e,#3bb59b)' };
-const BAN_FALLBACK = [
-  { title: 'اعرض منتجاتك على سوق بلس', subtitle: 'اشتراك شهري بسيط وتوصل لآلاف المشترين', btn: 'أضف متجرك الآن', go: 'regForm()', c: 'g' }
-];
+const BAN_FALLBACK = [];
 const bannerList = () => {
   const L = (DB.banners || []).filter(b => b.active !== false && b.title)
     .sort((a, b) => (Number(a.sort_order) || 0) - (Number(b.sort_order) || 0));
@@ -1333,6 +1331,7 @@ function bannerHtml() {
   const A = bannerList();
   window._bn = A;
   const n = A.length;
+  if (!n) return '';
   const loop = n > 1;
   const list = loop ? [A[n - 1]].concat(A, [A[0]]) : A;
   bi = loop ? 1 : 0;
@@ -2667,7 +2666,7 @@ function storeCreateForm(id) {
   }, id ? 'حفظ' : 'إنشاء المتجر');
 }
 function startStore(planId) {
-  if (!DB.me) return regForm();
+  if (!DB.me) { toast('سجّل الدخول الأول، وبعد كده افتح متجرك من لوحة التحكم.'); return loginForm(); }
   if (DB.store) { S.st = 'sub'; return go('dash'); }
   const ph = acctPhone();
   if (ph) { makeStore(planId, ph); return; }
