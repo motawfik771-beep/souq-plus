@@ -2235,14 +2235,27 @@ function form(title, fields, cb, btn = 'حفظ') {
     if (f.t === 'vid') {
       const el = $('f_' + f.k); if (!el) return;
       el._url = f.v || ''; el._del = false; el._file = null;
-      el.onchange = () => {
+      el.onchange = async () => {
         const file = el.files && el.files[0]; if (!file) return;
-        if (file.size > 60 * 1024 * 1024) { toast('الفيديو كبير — اختار فيديو أقصر'); el.value = ''; return; }
-        el._file = file; el._del = false;
         const box = $('pv_' + f.k), v = $('vv_' + f.k), t = $('vvt_' + f.k);
+        const mb = Math.round(file.size / 104857.6) / 10;
+        if (t) t.textContent = 'بنتأكد من الفيديو...';
+        const meta = await videoMeta(file);
+        const sec = meta ? meta.dur : 0;
+        if (meta && sec > VID_MAX_SEC) {
+          el.value = ''; el._file = null; if (box) box.style.display = 'none';
+          const msg = 'الفيديو ' + sec + ' ثانية — الحد الأقصى ' + VID_MAX_SEC + ' ثانية. قصّه من معرض الموبايل وجرّب تاني.';
+          if (t) t.textContent = '❌ ' + msg; toast(msg); return;
+        }
+        if (mb > VID_MAX_MB) {
+          el.value = ''; el._file = null; if (box) box.style.display = 'none';
+          const msg = 'الفيديو ' + mb + ' ميجا — الحد الأقصى ' + VID_MAX_MB + ' ميجا. صوّر بجودة أقل (1080p) أو فيديو أقصر.';
+          if (t) t.textContent = '❌ ' + msg; toast(msg); return;
+        }
+        el._file = file; el._del = false;
         if (box) box.style.display = '';
         if (v) { try { v.src = URL.createObjectURL(file); } catch (e) {} }
-        if (t) t.textContent = 'فيديو جديد (' + (Math.round(file.size / 104857.6) / 10) + ' ميجا) — هيترفع لما تحفظ';
+        if (t) t.textContent = 'فيديو جاهز' + (meta ? ' (' + sec + ' ثانية' : '') + (meta ? ' · ' + mb + ' ميجا)' : ' (' + mb + ' ميجا)') + ' — هيترفع لما تحفظ';
       };
       return;
     }
@@ -2297,6 +2310,21 @@ function vidClear(k) {
   if (t) t.textContent = 'اتشال — هيتمسح من المنتج لما تحفظ';
 }
 function showErr(m) { const e = $('ferr'); if (!e) { toast(m); return; } e.textContent = m; e.style.display = 'block'; }
+const VID_MAX_SEC = 30, VID_MAX_MB = 25;
+function videoMeta(file) {
+  return new Promise(res => {
+    let done = false;
+    const fin = o => { if (!done) { done = true; try { URL.revokeObjectURL(u); } catch (e) {} res(o); } };
+    let u = '';
+    try { u = URL.createObjectURL(file); } catch (e) { return fin(null); }
+    const v = document.createElement('video');
+    v.preload = 'metadata'; v.muted = true; v.playsInline = true;
+    v.onloadedmetadata = () => fin({ dur: Math.round(v.duration || 0), w: v.videoWidth || 0, h: v.videoHeight || 0 });
+    v.onerror = () => fin(null);
+    setTimeout(() => fin(null), 6000);
+    v.src = u;
+  });
+}
 function rawData(file) {
   return new Promise(res => {
     if (!file) return res(null);
@@ -3100,20 +3128,20 @@ function prodForm(id) {
       if (String(it).slice(0, 5) === 'data:') { const up = await storeImage(it, sid, 'prod'); imgs.push(up || it); }
       else if (it) imgs.push(it);
     }
-    let reel = reelOf(f) || '';
+    let reel = reelOf(f) || '', reelWarn = '';
     if (v.vid && v.vid.del) reel = '';
     if (v.vid && v.vid.file) {
-      const b2 = $('fbtn'); if (b2) b2.textContent = 'جاري رفع الفيديو...';
+      busy('جاري رفع الفيديو...');
       const vu = await storeVideo(v.vid.file, sid);
-      if (!vu.url) return 'تعذر رفع الفيديو (' + vu.err + '). جرّب فيديو أقصر أو أعد المحاولة.';
-      reel = vu.url;
+      if (vu.url) reel = vu.url;
+      else reelWarn = 'المنتج اتحفظ من غير الفيديو — رفعه فشل (' + vu.err + ')';
     }
     row.image_url = imgs[0] || null;
     row.media = imgs.slice(1).concat(reel ? [{ t: 'v', src: reel }] : []);
     const c = client();
     const r = id ? await api(c.from('products').update(row).eq('id', id)) : await api(c.from('products').insert(row));
     if (r.err) return 'تعذر الحفظ: ' + arErr(r.err);
-    setTimeout(() => toast('تم حفظ المنتج'), 60);
+    setTimeout(() => toast(reelWarn || 'تم حفظ المنتج'), reelWarn ? 6000 : 60);
   });
 }
 async function delProd(id) {
