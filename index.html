@@ -961,63 +961,75 @@ async function loadAll() {
   try { await _loadAll(); }
   finally { _loadBusy = false; if (_loadQueued) { _loadQueued = false; setTimeout(loadAll, 0); } }
 }
+async function _profLoad(c, uid) {
+  let prof = await api(c.from('profiles').select('id,role,name,phone,birthdate,governorate,country,district,gender').eq('id', uid));
+  if (prof.err) { DB.metaMissing = true; prof = await api(c.from('profiles').select('id,role,name,phone').eq('id', uid)); }
+  return prof;
+}
 async function _loadAll() {
   DB.errs = [];
   let c;
   try { c = client(); } catch (e) { DB.errs.push(arErr('lib')); render(); return; }
 
-  const [cats, plans, sellers, products, ratings, banners] = await Promise.all([
-    api(c.from('categories').select('id,name,icon').order('name')),
-    api(c.from('plans').select('id,name,price,max_products,description').order('price')),
-    api(c.from('sellers').select('id,store_name,whatsapp,governorate,center,plan_id,subscription_end,active,on_vacation,logo_url,cover_url')),
-    api(c.from('products').select('id,seller_id,category_id,name,price,stock,description,icon,image_url,media,offer_pct,offer_end,views,created_at').order('created_at', { ascending: false })),
-    api(c.from('ratings').select('id,product_id,buyer_id,stars,comment,created_at')),
-    api(c.from('banners').select('id,title,subtitle,image_url,link_url,sort_order,active,created_at').order('sort_order').order('created_at'))
+  const miss = e => /does not exist|schema cache|42P01|not find the table/i.test(String(e));
+  const one = q => { try { return Promise.resolve(api(q)).catch(e => ({ err: String((e && e.message) || e), data: null })); } catch (e) { return Promise.resolve({ err: String((e && e.message) || e), data: null }); } };
+
+  let sess = null;
+  try { const g = await c.auth.getSession(); sess = g && g.data && g.data.session; } catch (e) {}
+  const uid = (sess && sess.user) ? sess.user.id : null;
+
+  /* ---- موجة ١: بيانات السوق + كل حاجة مش محتاجة غير نفسها، كلها مع بعض ---- */
+  const [cats, plans, sellers0, products, ratings, banners, rp, mg, fc, prof] = await Promise.all([
+    one(c.from('categories').select('id,name,icon').order('name')),
+    one(c.from('plans').select('id,name,price,max_products,description').order('price')),
+    one(c.from('sellers').select('id,store_name,whatsapp,governorate,center,plan_id,subscription_end,active,on_vacation,logo_url,cover_url')),
+    one(c.from('products').select('id,seller_id,category_id,name,price,stock,description,icon,image_url,media,offer_pct,offer_end,views,created_at').order('created_at', { ascending: false })),
+    one(c.from('ratings').select('id,product_id,buyer_id,stars,comment,created_at')),
+    one(c.from('banners').select('id,title,subtitle,image_url,link_url,sort_order,active,created_at').order('sort_order').order('created_at')),
+    one(c.from('reports').select('id,created_at,kind,product_name,store_name,reason,note,status,reporter_email').order('created_at', { ascending: false }).limit(300)),
+    one(c.from('sellers').select('id,messenger')),
+    one(c.rpc('seller_follow_counts')),
+    uid ? _profLoad(c, uid) : Promise.resolve({ data: [] })
   ]);
+
+  let sellers = sellers0;
   if (sellers.err && /on_vacation|column/i.test(String(sellers.err))) {
     const s2 = await api(c.from('sellers').select('id,store_name,whatsapp,governorate,center,plan_id,subscription_end,active,logo_url,cover_url'));
-    if (!s2.err) { sellers.err = null; sellers.data = s2.data || []; }
+    if (!s2.err) sellers = { err: null, data: s2.data || [] };
   }
-  DB.cats = cats.data; DB.plans = plans.data; DB.sellers = sellers.data; DB.products = products.data; DB.ratings = ratings.data;
+  DB.cats = cats.data || []; DB.plans = plans.data || []; DB.sellers = sellers.data || [];
+  DB.products = products.data || []; DB.ratings = ratings.data || [];
   DB.banners = banners.data || [];
   DB.banErr = banners.err ? arErr(banners.err) : null;
-  DB.banMissing = !!(banners.err && /does not exist|schema cache|42P01|not find the table/i.test(String(banners.err)));
+  DB.banMissing = !!(banners.err && miss(banners.err));
   [[cats, 'الأقسام'], [plans, 'الباقات'], [sellers, 'المتاجر'], [products, 'المنتجات'], [ratings, 'التقييمات']]
     .forEach(([r, n]) => { if (r.err) DB.errs.push('تعذر قراءة ' + n + ': ' + arErr(r.err)); });
 
-  // الإبلاغات — بتظهر للأدمن بس (RLS بتسمح له)
   DB.reports = []; DB.repMissing = false;
-  try {
-    const rp = await api(c.from('reports').select('id,created_at,kind,product_name,store_name,reason,note,status,reporter_email').order('created_at', { ascending: false }).limit(300));
-    if (rp.err) DB.repMissing = /does not exist|schema cache|42P01|not find the table/i.test(String(rp.err));
-    else DB.reports = rp.data || [];
-  } catch (e) { DB.repMissing = true; }
+  if (rp.err) DB.repMissing = miss(rp.err); else DB.reports = rp.data || [];
 
-  // لينك ماسنجر للبائع — خانة اختيارية، الزرار بيظهر بس لو موجودة
   DB.msgMissing = false;
-  try {
-    const mg = await api(c.from('sellers').select('id,messenger'));
-    if (mg.err) DB.msgMissing = /does not exist|schema cache|42P01|not find|column/i.test(String(mg.err));
-    else (mg.data || []).forEach(r => { const sv = (DB.sellers || []).find(x => x.id === r.id); if (sv) sv.messenger = r.messenger; });
-  } catch (e) { DB.msgMissing = true; }
+  if (mg.err) DB.msgMissing = /does not exist|schema cache|42P01|not find|column/i.test(String(mg.err));
+  else (mg.data || []).forEach(r => { const sv = (DB.sellers || []).find(x => x.id === r.id); if (sv) sv.messenger = r.messenger; });
 
-  // عدد متابعين كل متجر (إجمالي) — محتاج دالة seller_follow_counts في قاعدة البيانات
-  try {
-    const fc = await api(c.rpc('seller_follow_counts'));
-    DB.folCounts = {}; DB.folCntMissing = false;
-    if (fc.err) DB.folCntMissing = true;
-    else (fc.data || []).forEach(r => { DB.folCounts[String(r.sid)] = +r.cnt || 0; });
-  } catch (e) { DB.folCounts = {}; DB.folCntMissing = true; }
+  DB.folCounts = {}; DB.folCntMissing = false;
+  if (fc.err) DB.folCntMissing = true;
+  else (fc.data || []).forEach(r => { DB.folCounts[String(r.sid)] = +r.cnt || 0; });
 
   DB.me = null; DB.store = null; DB.buyer = null; DB.follows = []; DB.folMissing = false;
-  let sess = null;
-  try { const g = await c.auth.getSession(); sess = g && g.data && g.data.session; } catch (e) {}
+  DB.orders = []; DB.couriers = []; DB.shipments = []; DB.rates = DB.rates || []; DB.favs = DB.favs || [];
+  DB.crMissing = false; DB.shMissing = false; DB.myCourier = null; DB.defs = DB.defs || [];
 
-  if (sess && sess.user) {
-    const uid = sess.user.id;
-    let prof = await api(c.from('profiles').select('id,role,name,phone,birthdate,governorate,country,district,gender').eq('id', uid));
-    if (prof.err) { DB.metaMissing = true; prof = await api(c.from('profiles').select('id,role,name,phone').eq('id', uid)); }
-    const row = prof.data[0];
+  if (uid) {
+    /* ---- موجة ٢: كل حاجة مربوطة بالحساب، مع بعض ---- */
+    const [b, o, fo, fv] = await Promise.all([
+      one(c.from('buyers').select('id,addresses').eq('id', uid)),
+      one(c.from('orders').select('*').order('created_at', { ascending: false })),
+      one(c.from('follows').select('seller_id,created_at').eq('buyer_id', uid)),
+      one(c.from('favorites').select('product_id,created_at').eq('buyer_id', uid).order('created_at', { ascending: false }))
+    ]);
+
+    const row = (prof.data || [])[0];
     if (!row) {
       const meta = sess.user.user_metadata || {};
       const nm = String(meta.full_name || meta.name || (sess.user.email || '').split('@')[0] || 'عميل').trim();
@@ -1036,29 +1048,29 @@ async function _loadAll() {
     if (!S.geoPicked) { try { geoSeed(true); } catch (e) {} }
     if (DB.me.role === 'seller') {
       DB.store = DB.sellers.find(s => s.id === uid) || null;
-  storeLiveMark();
+      storeLiveMark();
       if (!DB.store) DB.errs.push('حسابك مسجّل كبائع لكن لا يوجد متجر مرتبط به بعد. أنشئ ملف المتجر من لوحة التحكم.');
     }
     if (DB.me.role === 'buyer') {
-      const b = await api(c.from('buyers').select('id,addresses').eq('id', uid));
-      if (!b.err && !b.data.length) {
+      if (!b.err && !(b.data || []).length) {
         await api(c.from('buyers').insert({ id: uid, addresses: [] }));
         DB.buyer = { id: uid, addresses: [] };
       } else {
-        DB.buyer = { id: uid, addresses: (b.data[0] && b.data[0].addresses) || [] };
+        DB.buyer = { id: uid, addresses: (b.data && b.data[0] && b.data[0].addresses) || [] };
       }
     }
-    const o = await api(c.from('orders').select('*').order('created_at', { ascending: false }));
-    DB.orders = o.data;
+    DB.orders = o.data || [];
     if (o.err) DB.errs.push('تعذر قراءة الطلبات: ' + arErr(o.err));
-    DB.defs = DB.defs || []; DB.couriers = []; DB.shipments = []; DB.crMissing = false; DB.shMissing = false; DB.myCourier = null;
-    const miss = e => /does not exist|schema cache|42P01|not find the table/i.test(String(e));
+
+    /* ---- موجة ٣: حاجات حسب نوع الحساب ---- */
     if (DB.me.role === 'seller' || DB.me.role === 'admin') {
-      const cr = await api(c.from('couriers').select('*').order('name'));
+      const [cr, sh, rt] = await Promise.all([
+        one(c.from('couriers').select('*').order('name')),
+        one(c.from('shipments').select('*').order('created_at', { ascending: false }).limit(1000)),
+        one(c.from('ship_rates').select('*'))
+      ]);
       if (cr.err) DB.crMissing = miss(cr.err); else DB.couriers = cr.data || [];
-      const sh = await api(c.from('shipments').select('*').order('created_at', { ascending: false }).limit(1000));
       if (sh.err) DB.shMissing = miss(sh.err); else DB.shipments = sh.data || [];
-      const rt = await api(c.from('ship_rates').select('*'));
       if (rt.err) DB.rateMissing = miss(rt.err); else DB.rates = rt.data || [];
     } else {
       const mc = await api(c.from('couriers').select('*').eq('user_id', uid).limit(1));
@@ -1070,10 +1082,9 @@ async function _loadAll() {
       }
       if ((S.cart || []).length) await ensureRates();
     }
-    const fo = await api(c.from('follows').select('seller_id,created_at').eq('buyer_id', uid));
+
     DB.follows = fo.err ? [] : (fo.data || []);
     DB.folMissing = !!(fo.err && miss(fo.err));
-    const fv = await api(c.from('favorites').select('product_id,created_at').eq('buyer_id', uid).order('created_at', { ascending: false }));
     DB.favs = fv.err ? [] : (fv.data || []);
     DB.favMissing = !!(fv.err && miss(fv.err));
     if (!DB.favMissing) {
