@@ -3468,7 +3468,7 @@ function reelsAdmin() {
 <div style="margin-top:4px">${st}</div>
 </div></div>
 <div class="acts">
-<button class="btn s ${r.off ? 'y' : 'o'}" onclick="reelOff(${i},${r.off ? 0 : 1})">${r.off ? '▶ شغّل العرض' : '⏸ إيقاف العرض'}</button>
+<button class="btn s ${r.off ? 'y' : 'o'}" onclick="reelOff(${i},${r.off ? 0 : 1})">${r.off ? '▶ تشغيل' : '⏸ إيقاف'}</button>
 <button class="btn s d" onclick="reelDelAsk(${i})">🗑 حذف الريل</button>
 <button class="btn s o" onclick="prod('${r.p.id}')">👁 المنتج</button>
 </div></div>`;
@@ -3518,7 +3518,7 @@ function postsAdmin() {
 <div style="margin-top:4px"><span class="tag ${h ? 'bad' : ''}">${h ? '⏸ موقوف — مش ظاهر' : '▶ ظاهر للمشترين'}</span></div>
 </div></div>
 <div class="acts">
-<button class="btn s ${h ? 'y' : 'o'}" onclick="postHide(${i},${h ? 0 : 1})">${h ? '▶ رجّعه للعرض' : '⏸ إيقاف العرض'}</button>
+<button class="btn s ${h ? 'y' : 'o'}" onclick="postHide(${i},${h ? 0 : 1})">${h ? '▶ تشغيل' : '⏸ إيقاف'}</button>
 <button class="btn s" onclick="prodForm('${p.id}')">تعديل</button>
 <button class="btn s d" onclick="postDelAsk(${i})">🗑 حذف نهائي</button>
 <button class="btn s o" onclick="prod('${p.id}')">👁 عرض</button>
