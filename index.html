@@ -2255,7 +2255,12 @@ function form(title, fields, cb, btn = 'حفظ') {
         const room = Math.max(0, (f.max || 6) - el._list.length);
         if (files.length > room) toast('أقصى عدد صور ' + (f.max || 6));
         try { const pb = $('pv_' + f.k); if (pb) pb.insertAdjacentHTML('afterbegin', '<div class="mut" id="cmpw">جاري ضغط الصور...</div>'); } catch (e) {}
-        for (const file of files.slice(0, room)) { const d = await img(file, 1200); if (d) el._list.push(d); }
+        for (const file of files.slice(0, room)) {
+          let d = null;
+          try { d = await img(file, 1200); } catch (e) { d = null; }
+          if (!d) d = await rawData(file);            // الضغط فشل → نرفع الأصل
+          if (d) el._list.push(d);
+        }
         try { const w0 = $('cmpw'); if (w0) w0.remove(); } catch (e) {}
         el.value = '';
         multiPaint(f.k);
@@ -2269,7 +2274,9 @@ function form(title, fields, cb, btn = 'حفظ') {
       const box = $('pv_' + f.k), tx = $('pvt_' + f.k);
       if (box) box.style.display = '';
       if (tx) tx.textContent = 'جاري تجهيز الصورة...';
-      const d = await bannerImg(file);
+      let d = null;
+      try { d = await bannerImg(file); } catch (e) { d = null; }
+      if (!d) d = await rawData(file);               // الضغط فشل → نرفع الأصل
       el._data = d || null;
       if (box && d) { const im = box.querySelector('img'); if (im) im.src = d; else box.insertAdjacentHTML('afterbegin', `<img src="${d}" alt="">`); }
       if (tx) tx.textContent = d ? 'الصورة جاهزة — هتترفع لما تحفظ' : 'تعذر قراءة الصورة، جرّب صورة تانية';
@@ -2290,6 +2297,15 @@ function vidClear(k) {
   if (t) t.textContent = 'اتشال — هيتمسح من المنتج لما تحفظ';
 }
 function showErr(m) { const e = $('ferr'); if (!e) { toast(m); return; } e.textContent = m; e.style.display = 'block'; }
+function rawData(file) {
+  return new Promise(res => {
+    if (!file) return res(null);
+    const r = new FileReader();
+    r.onload = () => res(r.result);
+    r.onerror = () => res(null);
+    r.readAsDataURL(file);
+  });
+}
 function img(file, max = 1200) {
   return new Promise(res => {
     if (!file) return res(null);
@@ -2327,7 +2343,11 @@ async function submitForm() {
     const v = {};
     for (const f of (_fields || [])) {
       const el = $('f_' + f.k); if (!el) continue;
-      if (f.t === 'file') v[f.k] = el.files && el.files[0] ? await img(el.files[0], f.w || 500) : null;
+      if (f.t === 'file') {
+        const fl = el.files && el.files[0];
+        if (!fl) { v[f.k] = null; }
+        else { let d = null; try { d = await img(fl, f.w || 1200); } catch (e) { d = null; } v[f.k] = d || await rawData(fl); }
+      }
       else if (f.t === 'multi') v[f.k] = (el._list || []).slice();
       else if (f.t === 'vid') v[f.k] = { file: el._file || null, url: el._url || '', del: !!el._del };
       else if (f.t === 'bimg') v[f.k] = el._data || null;
