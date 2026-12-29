@@ -2450,7 +2450,7 @@ function loginForm() {
     return await doLogin(v.email, v.pass);
   }, 'دخول');
   mountOAuth();
-  $('box').insertAdjacentHTML('beforeend', `<p class="mut" style="text-align:center"><a href="#" onclick="event.preventDefault();forgotForm()">نسيت كلمة المرور؟</a><br>مشتري جديد؟ <a href="#" onclick="event.preventDefault();buyerReg()">أنشئ حسابًا</a><br>بائع جديد؟ <a href="#" onclick="event.preventDefault();regForm()">سجّل متجرك</a></p>`);
+  $('box').insertAdjacentHTML('beforeend', `<p class="mut" style="text-align:center"><a href="#" onclick="event.preventDefault();forgotForm()">نسيت كلمة المرور؟</a><br>مشتري جديد؟ <a href="#" onclick="event.preventDefault();buyerReg()">أنشئ حسابًا</a></p>`);
 }
 function oauthButtons() {
   return `<div style="display:grid;gap:8px;margin:2px 0 14px">
