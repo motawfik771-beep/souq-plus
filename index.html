@@ -2254,7 +2254,9 @@ function form(title, fields, cb, btn = 'حفظ') {
         const files = [].slice.call(el.files || []);
         const room = Math.max(0, (f.max || 6) - el._list.length);
         if (files.length > room) toast('أقصى عدد صور ' + (f.max || 6));
-        for (const file of files.slice(0, room)) { const d = await img(file, 800); if (d) el._list.push(d); }
+        try { const pb = $('pv_' + f.k); if (pb) pb.insertAdjacentHTML('afterbegin', '<div class="mut" id="cmpw">جاري ضغط الصور...</div>'); } catch (e) {}
+        for (const file of files.slice(0, room)) { const d = await img(file, 1200); if (d) el._list.push(d); }
+        try { const w0 = $('cmpw'); if (w0) w0.remove(); } catch (e) {}
         el.value = '';
         multiPaint(f.k);
       };
@@ -2288,19 +2290,34 @@ function vidClear(k) {
   if (t) t.textContent = 'اتشال — هيتمسح من المنتج لما تحفظ';
 }
 function showErr(m) { const e = $('ferr'); if (!e) { toast(m); return; } e.textContent = m; e.style.display = 'block'; }
-function img(file, w = 500) {
+function img(file, max = 1200) {
   return new Promise(res => {
+    if (!file) return res(null);
+    if (/gif/i.test(file.type || '')) {          // صور متحركة: نرفعها زي ما هي
+      const rd = new FileReader(); rd.onload = () => res(rd.result); rd.onerror = () => res(null); return rd.readAsDataURL(file);
+    }
     const r = new FileReader();
     r.onload = () => {
       const i = new Image();
       i.onload = () => {
-        const c = document.createElement('canvas'), k = Math.min(1, w / i.width);
-        c.width = Math.max(1, Math.round(i.width * k)); c.height = Math.max(1, Math.round(i.height * k));
-        c.getContext('2d').drawImage(i, 0, 0, c.width, c.height);
-        try { res(c.toDataURL('image/jpeg', .75)); } catch (e) { res(null); }
+        try {
+          const W = i.naturalWidth || i.width, H = i.naturalHeight || i.height;
+          const k = Math.min(1, max / Math.max(W, H));
+          const c = document.createElement('canvas');
+          c.width = Math.max(1, Math.round(W * k)); c.height = Math.max(1, Math.round(H * k));
+          const cx = c.getContext('2d');
+          cx.fillStyle = '#fff'; cx.fillRect(0, 0, c.width, c.height);
+          cx.imageSmoothingQuality = 'high';
+          cx.drawImage(i, 0, 0, c.width, c.height);
+          let q = .82, out = c.toDataURL('image/jpeg', q);
+          const cap = 300 * 1024 * 1.37;           // ~300 كيلو بايت بايت فعلي بعد فك base64
+          while (out.length > cap && q > .62) { q = Math.round((q - .06) * 100) / 100; out = c.toDataURL('image/jpeg', q); }
+          res(out);
+        } catch (e) { res(null); }
       };
       i.onerror = () => res(null); i.src = r.result;
     };
+    r.onerror = () => res(null);
     r.readAsDataURL(file);
   });
 }
@@ -2526,8 +2543,8 @@ function storeCreateForm(id) {
   const s = (id && DB.store && DB.store.id === id) ? DB.store : {};
   form(id ? 'تعديل بيانات المتجر' : 'أنشئ متجرك', [
     { k: 'name', l: 'اسم المتجر', v: s.store_name || '' },
-    { k: 'logo', l: 'لوجو المتجر (اختياري)', t: 'file' },
-    { k: 'cover', l: 'صورة الخلفية / الغلاف (اختياري)', t: 'file' },
+    { k: 'logo', l: 'لوجو المتجر (اختياري)', t: 'file', w: 512 },
+    { k: 'cover', l: 'صورة الخلفية / الغلاف (اختياري)', t: 'file', w: 1600 },
     { k: 'act', l: 'نشاط المتجر (مثال: ملابس أطفال، إلكترونيات، خدمات)', v: s.activity || '' },
     { k: 'gov', l: 'المحافظة', t: 'select', v: s.governorate || 'القاهرة', o: EG_GOVS.map(g => [g, g]) },
     { k: 'center', l: 'المركز / المدينة', v: s.center || '' },
@@ -3097,9 +3114,9 @@ function storeForm() {
     { k: 'messhint', t: 'note', v: 'اكتب اسم صفحتك على فيسبوك زي <b>mypage</b>، أو الصق اللينك كامل. الزرار بيظهر للمشتري في «تواصل مع البائع».' },
     { k: 'gov', l: 'المحافظة', t: 'select', v: s.governorate || g0, o: Object.keys(GEO).map(x => [x, x]) },
     { k: 'center', l: 'المركز', t: 'select', v: s.center || GEO[g0][0], o: GEO[s.governorate || g0].map(x => [x, x]) },
-    { k: 'logo', l: 'شعار المتجر — صورة مربعة (اختياري)', t: 'file', w: 320 },
+    { k: 'logo', l: 'شعار المتجر — صورة مربعة (اختياري)', t: 'file', w: 512 },
     { k: 'logourl', l: 'أو رابط الشعار', v: s.logo_url && String(s.logo_url).slice(0, 4) === 'http' ? s.logo_url : '' },
-    { k: 'cover', l: 'بانر المتجر — صورة عريضة (اختياري)', t: 'file', w: 1400 },
+    { k: 'cover', l: 'بانر المتجر — صورة عريضة (اختياري)', t: 'file', w: 1600 },
     { k: 'coverurl', l: 'أو رابط البانر', v: s.cover_url && String(s.cover_url).slice(0, 4) === 'http' ? s.cover_url : '' }
   ], async v => {
     if (!v.store || !v.wa) return 'اسم المتجر ورقم الواتساب مطلوبان.';
