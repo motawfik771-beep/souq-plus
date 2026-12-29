@@ -1,5 +1,5 @@
 /* سوق بلس - service worker: إشعارات الطلبات + تخزين الصفحة للأسرع/الأوفلاين */
-const CACHE = 'souq-2026-12-29-r4';
+const CACHE = 'souq-2026-12-29-r5';
 const SHELL = '/';
 
 self.addEventListener('install', () => self.skipWaiting());

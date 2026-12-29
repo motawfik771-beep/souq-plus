@@ -1204,6 +1204,7 @@ function render() {
   updNav(); tick(); hPush();
   try { toneInit(); } catch (e) {}
   try { pmInit(); } catch (e) {}
+  try { if (S.v === 'dash' && S.tab === 'reels') reelApply(); else if (S.v === 'dash' && S.tab === 'products') postApply(); } catch (e) {}
 }
 function loginPrompt() {
   return `<div class="empty">سجّل الدخول لعرض لوحة التحكم.<br><br><button class="btn" onclick="loginForm()">دخول</button></div>`;
@@ -3446,6 +3447,36 @@ function shipDefForm() {
 }
 
 /* ---------- admin ---------- */
+/* ---------- بحث فوري في صفحات الإدارة ---------- */
+function normq(s) {
+  return String(s || '').toLowerCase()
+    .replace(/[\u064B-\u065F\u0670\u0640]/g, '')
+    .replace(/[أإآٱ]/g, 'ا').replace(/ى/g, 'ي').replace(/ة/g, 'ه').replace(/ؤ/g, 'و').replace(/ئ/g, 'ي')
+    .replace(/\s+/g, ' ').trim();
+}
+function searchBox(id, val, ph, fn) {
+  const sk = id === 'rq' ? 'reelQ' : 'postQ';
+  return `<input id="${id}" type="search" autocomplete="off" placeholder="🔎 ${esc(ph)}" value="${esc(val || '')}" oninput="S.${sk}=this.value;${fn}()" style="width:100%;padding:10px 12px;border:1.5px solid var(--line);border-radius:10px;background:var(--bg);color:var(--ink);font-family:Cairo;font-size:14px;margin:0 0 6px">
+<div class="mut" id="${id}cnt" style="font-size:12.5px;margin:0 0 8px"></div>`;
+}
+function listFilter(sel, rows, q, cntId, emptyId, hayFn) {
+  const nq = normq(q);
+  let n = 0;
+  (rows || []).forEach((r, i) => {
+    const el = document.querySelector('#app .card[' + sel + '="' + i + '"]');
+    if (!el) return;
+    const ok = !nq || normq(hayFn(r)).indexOf(nq) >= 0;
+    el.style.display = ok ? '' : 'none';
+    if (ok) n++;
+  });
+  const c = $(cntId);
+  if (c) c.textContent = nq ? ('نتايج البحث: ' + n + ' من ' + (rows || []).length) : '';
+  const e = $(emptyId);
+  if (e) e.style.display = (nq && !n) ? '' : 'none';
+}
+function reelApply() { listFilter('data-ri', REEL_ROWS, S.reelQ, 'rqcnt', 'rqempty', r => (r.p.name || '') + ' ' + ((sellerById(r.p.seller_id) || {}).store_name || '')); }
+function postApply() { listFilter('data-pi', POST_ROWS, S.postQ, 'pqcnt', 'pqempty', p => (p.name || '') + ' ' + ((sellerById(p.seller_id) || {}).store_name || '')); }
+
 /* ---------- admin: الريلز (سطر لكل ريل: إيقاف العرض أو حذفه) ---------- */
 let REEL_ROWS = [];
 function reelsAdmin() {
@@ -3455,10 +3486,11 @@ function reelsAdmin() {
   const live = REEL_ROWS.filter(r => !r.off && !prodHidden(r.p)).length;
   const head = `<div class="row"><span class="mut">${REEL_ROWS.length} ريل · ${live} ظاهر في التطبيق · ${REEL_ROWS.length - live} موقوف</span><button class="btn s o" onclick="refresh()">🔄 تحديث</button></div>`;
   if (!REEL_ROWS.length) return head + `<div class="empty">مفيش ريلز لسه.<br>أي منتج تحطّ له فيديو قصير من فورم المنتج هيظهر هنا وفي تبويب «ريلز» في التطبيق.</div>`;
-  return head + REEL_ROWS.map((r, i) => {
+  const box = searchBox('rq', S.reelQ, 'ابحث باسم المنتج أو المتجر', 'reelApply');
+  return head + box + `<div id="rqempty" class="empty" style="display:none">مفيش ريل بالاسم ده.</div>` + REEL_ROWS.map((r, i) => {
     const s = sellerById(r.p.seller_id) || {};
     const st = r.off ? '<span class="tag bad">⏸ موقوف — مش ظاهر</span>' : (prodHidden(r.p) ? '<span class="tag bad">⏸ مش ظاهر (المنتج نفسه موقوف)</span>' : '<span class="tag">▶ ظاهر في الريلز</span>');
-    return `<div class="card" style="margin:0 0 10px">
+    return `<div class="card" data-ri="${i}" style="margin:0 0 10px">
 <div class="row" style="margin:0;align-items:flex-start;gap:10px">
 <video src="${esc(r.src)}" muted playsinline preload="metadata" style="width:76px;height:100px;flex:none;border-radius:8px;object-fit:cover;background:#000"></video>
 <div style="flex:1;min-width:0">
@@ -3506,9 +3538,10 @@ function postsAdmin() {
   const hid = POST_ROWS.filter(prodHidden).length, rl = POST_ROWS.filter(p => reelItems(p).length).length;
   const head = `<div class="row"><span class="mut">${POST_ROWS.length} منشور · ${POST_ROWS.length - hid} ظاهر · ${hid} موقوف · ${rl} بيهم ريل</span><button class="btn s o" onclick="refresh()">🔄 تحديث</button></div>`;
   if (!POST_ROWS.length) return head + `<div class="empty">مفيش منشورات لسه.</div>`;
-  return head + POST_ROWS.map((p, i) => {
+  const box = searchBox('pq', S.postQ, 'ابحث باسم المنتج أو المتجر', 'postApply');
+  return head + box + `<div id="pqempty" class="empty" style="display:none">مفيش منشور بالاسم ده.</div>` + POST_ROWS.map((p, i) => {
     const s = sellerById(p.seller_id) || {}, h = prodHidden(p), im = imgsOf(p)[0], rn = reelItems(p).length;
-    return `<div class="card" style="margin:0 0 10px">
+    return `<div class="card" data-pi="${i}" style="margin:0 0 10px">
 <div class="row" style="margin:0;align-items:flex-start;gap:10px">
 <div style="width:64px;height:64px;flex:none;border-radius:8px;overflow:hidden;background:var(--gl);display:flex;align-items:center;justify-content:center">${im ? `<img src="${esc(im.src)}" alt="" style="width:100%;height:100%;object-fit:cover">` : `<span style="font-size:26px">${esc(p.icon || '📦')}</span>`}</div>
 <div style="flex:1;min-width:0">
