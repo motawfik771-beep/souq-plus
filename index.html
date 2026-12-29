@@ -1231,7 +1231,7 @@ const sortBy = (l, k, t) => (k && M[t][k]) ? l.slice().sort((a, b) => M[t][k](b)
 function visibleProducts() {
   const f = F();
   const fl = folRows().map(x => String(x.seller_id));
-  let l = DB.products.filter(p => isLive(sellerById(p.seller_id)) && matchGeo(sellerOf(p), f) && (!f.fol || fl.indexOf(String(p.seller_id)) >= 0));
+  let l = DB.products.filter(p => !prodHidden(p) && isLive(sellerById(p.seller_id)) && matchGeo(sellerOf(p), f) && (!f.fol || fl.indexOf(String(p.seller_id)) >= 0));
   if (f.s === 'offers') l = l.filter(offerOn);
   return sortBy(l, f.s || 'new', 'p');
 }
@@ -1486,7 +1486,22 @@ function mediaOf(p) {
   });
   return L;
 }
-function reelOf(p) { const m = mediaOf(p); for (let i = 0; i < m.length; i++) { if (m[i].t === 'v') return m[i].src; } return ''; }
+function mediaArr(p) {
+  const out = [];
+  (Array.isArray(p && p.media) ? p.media : []).forEach(x0 => {
+    let x = x0;
+    if (typeof x === 'string' && x.charAt(0) === '{') { try { const j = JSON.parse(x); if (j && (j.src || j.url || j.t === 'h')) x = j; } catch (e) {} }
+    out.push(x);
+  });
+  return out;
+}
+function prodHidden(p) { return mediaArr(p).some(x => x && typeof x === 'object' && x.t === 'h'); }
+function reelItems(p) {
+  const out = [];
+  mediaArr(p).forEach(x => { if (x && typeof x === 'object' && x.t === 'v' && (x.src || x.url)) out.push({ src: x.src || x.url, off: !!x.off }); });
+  return out;
+}
+function reelOf(p) { const r = reelItems(p).filter(x => !x.off)[0]; return r ? r.src : ''; }
 function imgsOf(p) { return mediaOf(p).filter(x => x.t === 'i'); }
 function galIdx(h) { let i = 0; [].slice.call(h.querySelectorAll('.pgal .pimg')).forEach((x, k) => { if (x.classList.contains('on')) i = k; }); return i; }
 function galGo(h, i) {
@@ -1725,7 +1740,7 @@ function profHead(s) {
   return `<div class="pf"><div class="cv"${s.cover_url ? ` style="background-image:url('${esc(s.cover_url)}')"` : ''}></div><div class="pi2"><div class="lg">${logoHtml(s)}</div><div><h2>${esc(s.store_name)}</h2><div class="mut">${c ? esc(c.icon || '') + ' ' + esc(c.name) + ' · ' : ''}📍 ${esc(s.governorate || '')} - ${esc(s.center || '')}</div></div></div><div class="sx"><span>📦 ${all.length} منتج</span><span>⭐ ${a ? a.toFixed(1) : '—'}</span><span>👁 ${sv}</span><span>🛍️ ${sSales(s)} مبيعات</span>${DB.folCntMissing ? '' : (() => { const fn = folCount(s.id); return `<span>👥 ${numAr(fn)} ${folWord(fn)}</span>`; })()}</div><div class="acts">${DB.folMissing ? '' : `<button class="btn ${isFollowing(s.id) ? 'o' : ''}" onclick="toggleFollow('${esc(s.id)}')">${isFollowing(s.id) ? 'أتابعه' : 'متابعة'}</button>`}<a class="btn y" target="_blank" rel="noopener" href="https://wa.me/${esc(String(s.whatsapp || ''))}">💬 واتساب</a>${msgLinkOf(s) ? `<a class="btn o" target="_blank" rel="noopener" href="${esc(msgLinkOf(s))}">📨 ماسنجر</a>` : ''}<a class="btn o" href="tel:${esc(String(s.whatsapp || ''))}">📞 اتصال</a></div></div>`;
 }
 function profile(s) {
-  const all = DB.products.filter(p => p.seller_id === s.id);
+  const all = DB.products.filter(p => p.seller_id === s.id && !prodHidden(p));
   return `<div class="row"><button class="btn o s" onclick="S.store=null;render()">← كل المتاجر</button></div>` + profHead(s) + (isClosed(s) ? `<div class="warn" style="margin:0 0 10px">🏪 المتجر مغلق مؤقتًا — مش بيستقبل طلبات دلوقتي. تقدر تتواصل مع البائع على واتساب.</div>` : '') + `<h3 style="margin:6px 0 10px">منتجات المتجر</h3>` + feedHtml(isLive(s) ? all : []) + reportBtn('store', s.id, 'إبلاغ عن المتجر');
 }
 function openStore(id) { close(); S.q = ''; const q = $('q'); if (q) q.value = ''; S.v = 'home'; S.mode = 'stores'; S.store = id; render(); try { scrollTo(0, 0); } catch (e) {} }
@@ -1737,7 +1752,7 @@ function bumpViews(p) {
 }
 function relatedOf(p) {
   try {
-    const all = (DB.products || []).filter(x => x && x.id && x.id !== p.id);
+    const all = (DB.products || []).filter(x => x && x.id && x.id !== p.id && !prodHidden(x));
     const byNew = (a, b) => (new Date(b.created_at || 0).getTime() - new Date(a.created_at || 0).getTime());
     const seen = new Set(), out = [];
     const add = x => { if (!x || !x.id || seen.has(x.id) || out.length >= 8) return; seen.add(x.id); out.push(x); };
@@ -1767,7 +1782,7 @@ function folNew() {
   try {
     const seen = +(localStorage.getItem('souq_fol_seen') || 0);
     const ids = {}; folRows().forEach(f => { ids[f.seller_id] = 1; });
-    return (DB.products || []).filter(p => ids[p.seller_id] && p.created_at && new Date(p.created_at).getTime() > seen);
+    return (DB.products || []).filter(p => ids[p.seller_id] && p.created_at && new Date(p.created_at).getTime() > seen && !prodHidden(p));
   } catch (e) { return []; }
 }
 function markFolSeen() { try { localStorage.setItem('souq_fol_seen', String(Date.now())); } catch (e) {} }
@@ -1785,7 +1800,7 @@ async function toggleFollow(sid) {
 }
 function merchantCard(p) {
   const s = sellerOf(p), wa = String(s.whatsapp || '').trim();
-  const prods = (DB.products || []).filter(x => x.seller_id === s.id);
+  const prods = (DB.products || []).filter(x => x.seller_id === s.id && !prodHidden(x));
   const views = prods.reduce((x, y) => x + (+y.views || 0), 0);
   const ids = {}; prods.forEach(x => { ids[x.id] = 1; });
   const rs = (DB.ratings || []).filter(r => ids[r.product_id]);
@@ -1845,6 +1860,7 @@ function pmInit() {
 function prodView() {
   const p = prodById(S.pid);
   if (!p) return `<div class="empty">المنتج غير موجود أو اتحذف.<div style="margin-top:10px"><button class="btn" onclick="go('home')">رجوع للقائمة</button></div></div>`;
+  if (prodHidden(p) && !(DB.me && DB.me.role === 'admin')) return `<div class="empty">⛔ المنشور ده موقوف مؤقتًا من الإدارة.<div style="margin-top:10px"><button class="btn" onclick="go('home')">رجوع للقائمة</button></div></div>`;
   const bk = `<button class="pback" onclick="backFromProd()" aria-label="رجوع" title="رجوع">‹</button>`;
   const body = prodBody(p), hero = '<div class="phero pgm">';
   if (body.indexOf(hero) === 0) return `<div class="pwrap">${hero}${bk}${body.slice(hero.length)}</div>`;
@@ -2175,7 +2191,7 @@ function buySumPaint() {
 /* ---------- cats / win / hist ---------- *//* ---------- cats / win / hist ---------- */
 function pickCat(id) { S.cat = id; S.mode = 'products'; S.store = null; go('home'); }
 function catsView() {
-  return `<h2 style="margin-bottom:14px">الأقسام</h2><div class="ct">` + [{ id: 'all', name: 'كل المنتجات', icon: '🛍️' }, ...DB.cats].map(c => `<button onclick="pickCat('${c.id}')"><i>${esc(c.icon || '')}</i><span>${esc(c.name)}</span><small>${c.id === 'all' ? visibleProducts().length : DB.products.filter(p => p.category_id === c.id && isLive(sellerById(p.seller_id))).length} منتج</small></button>`).join('') + `</div>`;
+  return `<h2 style="margin-bottom:14px">الأقسام</h2><div class="ct">` + [{ id: 'all', name: 'كل المنتجات', icon: '🛍️' }, ...DB.cats].map(c => `<button onclick="pickCat('${c.id}')"><i>${esc(c.icon || '')}</i><span>${esc(c.name)}</span><small>${c.id === 'all' ? visibleProducts().length : DB.products.filter(p => p.category_id === c.id && !prodHidden(p) && isLive(sellerById(p.seller_id))).length} منتج</small></button>`).join('') + `</div>`;
 }
 function winView() {
   return `<h2>اربح مع سوق بلس</h2><p class="mut">اعرض منتجاتك واختر الباقة المناسبة لحجم تجارتك.</p><div class="grid" style="grid-template-columns:repeat(auto-fill,minmax(210px,1fr))">` +
@@ -3124,7 +3140,7 @@ function prodForm(id) {
     { k: 'stock', l: 'الكمية المتاحة بالمخزون (اتركها فارغة لو غير محدودة)', t: 'number', v: f.stock == null ? '' : f.stock },
     { k: 'icon', l: 'رمز تعبيري بديل للصورة', v: f.icon || '' },
     { k: 'imgs', l: 'صور المنتج (من معرض الموبايل)', t: 'multi', v: imgsOf(f).map(x => x.src), max: 6 },
-    { k: 'vid', l: 'ريل المنتج — فيديو قصير (اختياري)', t: 'vid', v: reelOf(f) },
+    { k: 'vid', l: 'ريل المنتج — فيديو قصير (اختياري)', t: 'vid', v: ((reelItems(f)[0] || {}).src || '') },
     { k: 'url', l: 'أو الصق رابط صورة (اختياري)', v: '' },
     { k: 'desc', l: 'الوصف', t: 'area', v: f.description || '' },
     { k: 'pct', l: 'خصم العرض % (اتركه فارغًا بدون عرض)', t: 'number', v: f.offer_pct == null ? '' : f.offer_pct },
@@ -3156,7 +3172,10 @@ function prodForm(id) {
       else reelWarn = 'المنتج اتحفظ من غير الفيديو — رفعه فشل (' + vu.err + ')';
     }
     row.image_url = imgs[0] || null;
-    row.media = imgs.slice(1).concat(reel ? [{ t: 'v', src: reel }] : []);
+    const oldReel = p ? (reelItems(p)[0] || null) : null;
+    const media = imgs.slice(1).concat(reel ? [Object.assign({ t: 'v', src: reel }, (oldReel && oldReel.src === reel && oldReel.off) ? { off: true } : {})] : []);
+    if (p && prodHidden(p)) media.push({ t: 'h' });
+    row.media = media;
     const c = client();
     const r = id ? await api(c.from('products').update(row).eq('id', id)) : await api(c.from('products').insert(row));
     if (r.err) return 'تعذر الحفظ: ' + arErr(r.err);
@@ -3252,7 +3271,7 @@ function homeDash(s) {
 ST.products = s => {
   const P = DB.products.filter(p => p.seller_id === s.id), pl = planById(s.plan_id);
   return `<div class="row"><span class="mut">${P.length} من ${pl ? pl.max_products : 0} منتج</span><button class="btn" onclick="prodForm(null)">+ منتج جديد</button></div>` +
-    tbl(['المنتج', 'القسم', 'السعر', 'المخزون', ''], P.map(p => `<tr><td>${esc(p.icon || '')} ${esc(p.name)}</td><td>${esc((catById(p.category_id) || {}).name || '-')}</td><td>${money(effPrice(p))}${offerOn(p) ? ` <s class="mut">${money(p.price)}</s>` : ''}</td><td>${p.stock == null ? '∞' : p.stock === 0 ? '<span class="tag bad">نفد</span>' : p.stock <= 3 ? `<span class="tag bad">${p.stock}</span>` : p.stock}</td><td><button class="btn s" onclick="prodForm('${p.id}')">تعديل</button><button class="btn s d" onclick="delProdAsk('${p.id}')">حذف</button></td></tr>`));
+    tbl(['المنتج', 'القسم', 'السعر', 'المخزون', ''], P.map(p => `<tr><td>${esc(p.icon || '')} ${esc(p.name)}</td><td>${esc((catById(p.category_id) || {}).name || '-')}</td><td>${money(effPrice(p))}${offerOn(p) ? ` <s class="mut">${money(p.price)}</s>` : ''}</td><td>${p.stock == null ? '∞' : p.stock === 0 ? '<span class="tag bad">نفد</span>' : p.stock <= 3 ? `<span class="tag bad">${p.stock}</span>` : p.stock}${prodHidden(p) ? ' <span class="tag bad">موقوف من الإدارة</span>' : ''}${reelItems(p).some(x => x.off) ? ' <span class="tag bad">الريل موقوف</span>' : ''}</td><td><button class="btn s" onclick="prodForm('${p.id}')">تعديل</button><button class="btn s d" onclick="delProdAsk('${p.id}')">حذف</button></td></tr>`));
 };
 ST.orders = s => {
   const L = DB.orders.filter(o => o.seller_id === s.id);
@@ -3427,14 +3446,112 @@ function shipDefForm() {
 }
 
 /* ---------- admin ---------- */
+/* ---------- admin: الريلز (سطر لكل ريل: إيقاف العرض أو حذفه) ---------- */
+let REEL_ROWS = [];
+function reelsAdmin() {
+  REEL_ROWS = [];
+  (DB.products || []).forEach(p => reelItems(p).forEach(r => REEL_ROWS.push({ p: p, src: r.src, off: r.off })));
+  REEL_ROWS.sort((a, b) => tsOf(b.p) - tsOf(a.p));
+  const live = REEL_ROWS.filter(r => !r.off && !prodHidden(r.p)).length;
+  const head = `<div class="row"><span class="mut">${REEL_ROWS.length} ريل · ${live} ظاهر في التطبيق · ${REEL_ROWS.length - live} موقوف</span><button class="btn s o" onclick="refresh()">🔄 تحديث</button></div>`;
+  if (!REEL_ROWS.length) return head + `<div class="empty">مفيش ريلز لسه.<br>أي منتج تحطّ له فيديو قصير من فورم المنتج هيظهر هنا وفي تبويب «ريلز» في التطبيق.</div>`;
+  return head + REEL_ROWS.map((r, i) => {
+    const s = sellerById(r.p.seller_id) || {};
+    const st = r.off ? '<span class="tag bad">⏸ موقوف — مش ظاهر</span>' : (prodHidden(r.p) ? '<span class="tag bad">⏸ مش ظاهر (المنتج نفسه موقوف)</span>' : '<span class="tag">▶ ظاهر في الريلز</span>');
+    return `<div class="card" style="margin:0 0 10px">
+<div class="row" style="margin:0;align-items:flex-start;gap:10px">
+<video src="${esc(r.src)}" muted playsinline preload="metadata" style="width:76px;height:100px;flex:none;border-radius:8px;object-fit:cover;background:#000"></video>
+<div style="flex:1;min-width:0">
+<b style="display:block">${esc(r.p.name || 'منتج')}</b>
+<div class="mut">🏪 ${esc(s.store_name || '—')}</div>
+<div class="mut">📅 ${esc(String(r.p.created_at || '').slice(0, 10))} · ${money(effPrice(r.p))}</div>
+<div style="margin-top:4px">${st}</div>
+</div></div>
+<div class="acts">
+<button class="btn s ${r.off ? 'y' : 'o'}" onclick="reelOff(${i},${r.off ? 0 : 1})">${r.off ? '▶ شغّل العرض' : '⏸ إيقاف العرض'}</button>
+<button class="btn s d" onclick="reelDelAsk(${i})">🗑 حذف الريل</button>
+<button class="btn s o" onclick="prod('${r.p.id}')">👁 المنتج</button>
+</div></div>`;
+  }).join('');
+}
+async function mediaPatch(pid, fn) {
+  const p = prodById(pid);
+  if (!p) return 'المنتج مش موجود';
+  const next = fn(mediaArr(p));
+  const r = await api(client().from('products').update({ media: next }).eq('id', pid));
+  if (r.err) return arErr(r.err);
+  p.media = next;
+  return '';
+}
+async function reelOff(i, off) {
+  const r = REEL_ROWS[i]; if (!r) return;
+  const err = await mediaPatch(r.p.id, m => m.map(x => (x && typeof x === 'object' && x.t === 'v' && (x.src || x.url) === r.src) ? Object.assign({}, x, { off: !!off }) : x));
+  if (err) return toast(err);
+  render();
+  toast(off ? 'تم إيقاف الريل — مش هيظهر في تبويب «ريلز»' : 'تم تشغيل الريل — رجع يظهر في «ريلز»');
+}
+function reelDelAsk(i) {
+  const r = REEL_ROWS[i]; if (!r) return;
+  ask('حذف ريل «' + (r.p.name || 'منتج') + '» من التطبيق؟ الفيديو بيفضل محفوظ في التخزين وممكن ترفعه تاني من الفورم.', async () => {
+    const err = await mediaPatch(r.p.id, m => m.filter(x => !(x && typeof x === 'object' && x.t === 'v' && (x.src || x.url) === r.src)));
+    if (err) return toast(err);
+    render(); toast('تم حذف الريل');
+  });
+}
+
+/* ---------- admin: المنشورات (إيقاف عرض أو حذف أي منتج) ---------- */
+let POST_ROWS = [];
+function postsAdmin() {
+  POST_ROWS = (DB.products || []).slice().sort((a, b) => tsOf(b) - tsOf(a));
+  const hid = POST_ROWS.filter(prodHidden).length, rl = POST_ROWS.filter(p => reelItems(p).length).length;
+  const head = `<div class="row"><span class="mut">${POST_ROWS.length} منشور · ${POST_ROWS.length - hid} ظاهر · ${hid} موقوف · ${rl} بيهم ريل</span><button class="btn s o" onclick="refresh()">🔄 تحديث</button></div>`;
+  if (!POST_ROWS.length) return head + `<div class="empty">مفيش منشورات لسه.</div>`;
+  return head + POST_ROWS.map((p, i) => {
+    const s = sellerById(p.seller_id) || {}, h = prodHidden(p), im = imgsOf(p)[0], rn = reelItems(p).length;
+    return `<div class="card" style="margin:0 0 10px">
+<div class="row" style="margin:0;align-items:flex-start;gap:10px">
+<div style="width:64px;height:64px;flex:none;border-radius:8px;overflow:hidden;background:var(--gl);display:flex;align-items:center;justify-content:center">${im ? `<img src="${esc(im.src)}" alt="" style="width:100%;height:100%;object-fit:cover">` : `<span style="font-size:26px">${esc(p.icon || '📦')}</span>`}</div>
+<div style="flex:1;min-width:0">
+<b style="display:block">${esc(p.name || 'منتج')}</b>
+<div class="mut">🏪 ${esc(s.store_name || '—')} · ${money(effPrice(p))}</div>
+<div class="mut">📅 ${esc(String(p.created_at || '').slice(0, 10))}${rn ? ' · 🎬 ريل' : ''} · ${esc((catById(p.category_id) || {}).name || 'بدون قسم')}</div>
+<div style="margin-top:4px"><span class="tag ${h ? 'bad' : ''}">${h ? '⏸ موقوف — مش ظاهر' : '▶ ظاهر للمشترين'}</span></div>
+</div></div>
+<div class="acts">
+<button class="btn s ${h ? 'y' : 'o'}" onclick="postHide(${i},${h ? 0 : 1})">${h ? '▶ رجّعه للعرض' : '⏸ إيقاف العرض'}</button>
+<button class="btn s" onclick="prodForm('${p.id}')">تعديل</button>
+<button class="btn s d" onclick="postDelAsk(${i})">🗑 حذف نهائي</button>
+<button class="btn s o" onclick="prod('${p.id}')">👁 عرض</button>
+</div></div>`;
+  }).join('');
+}
+async function postHide(i, hide) {
+  const p = POST_ROWS[i]; if (!p) return;
+  const err = await mediaPatch(p.id, m => hide
+    ? (m.some(x => x && typeof x === 'object' && x.t === 'h') ? m : m.concat([{ t: 'h' }]))
+    : m.filter(x => !(x && typeof x === 'object' && x.t === 'h')));
+  if (err) return toast(err);
+  render();
+  toast(hide ? 'تم إيقاف المنشور — مش هيظهر للمشترين' : 'المنشور رجع للعرض');
+}
+function postDelAsk(i) {
+  const p = POST_ROWS[i]; if (!p) return;
+  ask('حذف «' + (p.name || 'المنتج') + '» نهائيًا؟ هيتشال من المتجر والسلة. لو عايز تخفيه بس استخدم «إيقاف العرض».', async () => {
+    const r = await api(client().from('products').delete().eq('id', p.id));
+    if (r.err) return toast(arErr(r.err));
+    DB.products = DB.products.filter(x => x.id !== p.id);
+    render(); toast('تم حذف المنشور');
+  });
+}
 function adminView() {
-  let h = `<div class="row" style="margin:0 0 4px"><h2>لوحة الإدارة</h2><button class="btn s y" onclick="S.tab='banners';render()">📢 الإعلانات</button></div>` + tabs([['reports', 'الإبلاغات'], ['sellers', 'البائعون'], ['shipdef', 'الشحن الافتراضي'], ['acc', 'الحسابات'], ['plans', 'الباقات'], ['cats', 'الأقسام'], ['products', 'كل المنتجات'], ['banners', 'الإعلانات'], ['orders', 'الطلبات'], ['couriers', 'المندوبون'], ['set', 'الإعدادات']]);
+  let h = `<div class="row" style="margin:0 0 4px"><h2>لوحة الإدارة</h2><button class="btn s y" onclick="S.tab='banners';render()">📢 الإعلانات</button></div>` + tabs([['reels', '🎬 الريلز'], ['products', '📦 المنشورات'], ['reports', 'الإبلاغات'], ['sellers', 'البائعون'], ['shipdef', 'الشحن الافتراضي'], ['acc', 'الحسابات'], ['plans', 'الباقات'], ['cats', 'الأقسام'], ['banners', 'الإعلانات'], ['orders', 'الطلبات'], ['couriers', 'المندوبون'], ['set', 'الإعدادات']]);
   const t = S.tab || 'sellers';
   if (t === 'shipdef') h += shipDefView();
   if (t === 'sellers') h += `<div class="row"><span class="mut">${DB.sellers.length} بائع</span></div>` + tbl(['المتجر', 'الباقة', 'ينتهي', 'الحالة', ''], DB.sellers.map(s => `<tr><td>${esc(s.store_name)}<br><span class="mut">${esc(s.whatsapp || '')} — ${esc(s.governorate || '')} / ${esc(s.center || '')}</span></td><td>${esc((planById(s.plan_id) || {}).name || '-')}</td><td>${esc(String(s.subscription_end || '—').slice(0, 10))}</td><td><span class="tag ${isLive(s) ? '' : 'bad'}">${isLive(s) ? 'فعّال' : (isClosed(s) ? 'مغلق' : (s.active ? 'منتهي' : 'موقوف'))}</span></td><td><button class="btn s y" onclick="renew('${s.id}')">تفعيل/تجديد +30 يوم</button><button class="btn s" onclick="sellerForm('${s.id}')">تعديل</button><button class="btn s o" onclick="toggleSeller('${s.id}')">${s.active ? 'إيقاف' : 'تشغيل'}</button></td></tr>`));
   if (t === 'plans') h += `<div class="row"><span class="mut">تتحكم هنا في سعر كل باقة وعدد المنتجات المسموح</span><button class="btn" onclick="planForm()">+ باقة جديدة</button></div>` + tbl(['الباقة', 'السعر الشهري', 'الحد الأقصى للمنتجات', 'الوصف', 'البائعون', ''], DB.plans.map(p => `<tr><td>${esc(p.name)}</td><td>${money(p.price)}</td><td>${p.max_products}</td><td>${esc(p.description || '')}</td><td>${DB.sellers.filter(s => s.plan_id === p.id).length}</td><td><button class="btn s" onclick="planForm('${p.id}')">تعديل</button><button class="btn s d" onclick="delPlan('${p.id}')">حذف</button></td></tr>`));
   if (t === 'cats') h += `<div class="row"><span class="mut">أقسام التطبيق</span><button class="btn" onclick="catForm()">+ قسم جديد</button></div>` + tbl(['الرمز', 'القسم', 'المنتجات', ''], DB.cats.map(c => `<tr><td style="font-size:24px">${esc(c.icon || '')}</td><td>${esc(c.name)}</td><td>${DB.products.filter(p => p.category_id === c.id).length}</td><td><button class="btn s" onclick="catForm('${c.id}')">تعديل</button><button class="btn s d" onclick="delCat('${c.id}')">حذف</button></td></tr>`));
-  if (t === 'products') h += tbl(['المنتج', 'البائع', 'القسم', 'السعر', ''], DB.products.map(p => `<tr><td>${esc(p.icon || '')} ${esc(p.name)}</td><td>${esc((sellerById(p.seller_id) || {}).store_name || '-')}</td><td>${esc((catById(p.category_id) || {}).name || '-')}</td><td>${money(effPrice(p))}</td><td><button class="btn s" onclick="prodForm('${p.id}')">تعديل</button><button class="btn s d" onclick="delProdAsk('${p.id}')">حذف</button></td></tr>`));
+  if (t === 'products') h += postsAdmin();
+  if (t === 'reels') h += reelsAdmin();
   if (t === 'reports') h += reportsAdmin();
   if (t === 'acc') h += accountsAdmin();
   if (t === 'banners') h += bannersAdmin();
