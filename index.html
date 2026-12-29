@@ -2310,7 +2310,7 @@ function vidClear(k) {
   if (t) t.textContent = 'اتشال — هيتمسح من المنتج لما تحفظ';
 }
 function showErr(m) { const e = $('ferr'); if (!e) { toast(m); return; } e.textContent = m; e.style.display = 'block'; }
-const VID_MAX_SEC = 30, VID_MAX_MB = 25;
+const VID_MAX_SEC = 30, VID_MAX_MB = 40;
 function videoMeta(file) {
   return new Promise(res => {
     let done = false;
