@@ -2538,6 +2538,7 @@ function storeCreateForm(id) {
     if (!v.name) return 'اسم المتجر مطلوب.';
     const c = client(), sid = DB.me.id;
     let logo = s.logo_url || '', cover = s.cover_url || '';
+    if (v.logo || v.cover) busy('جاري ضغط الصور ورفعها...');
     if (v.logo) { const u = await storeImage(v.logo, sid, 'logo'); if (u) logo = u; }
     if (v.cover) { const u = await storeImage(v.cover, sid, 'cover'); if (u) cover = u; }
     const row = { store_name: v.name, whatsapp: waNum(v.wa) || null, governorate: v.gov || null, center: v.center || null, address: v.addr || null, bio: v.bio || null, activity: v.act || null, logo_url: logo || null, cover_url: cover || null };
@@ -2960,10 +2961,62 @@ async function courierToggle(id) {
 }
 
 /* ---------- product forms (seller + admin) ---------- */
+/* ---------- ضغط الصور قبل الرفع (أسرع تحميل وأقل تكلفة) ---------- */
+const IMG_MAX = { prod: 1200, logo: 512, cover: 1600, banner: 1600, idcard: 1600 };
+const IMG_BYTES = 300 * 1024;
+let _webpOk = null;
+function canWebp() {
+  if (_webpOk !== null) return _webpOk;
+  try { const cv = document.createElement('canvas'); cv.width = cv.height = 1; _webpOk = cv.toDataURL('image/webp').indexOf('data:image/webp') === 0; }
+  catch (e) { _webpOk = false; }
+  return _webpOk;
+}
+function loadImg(src) {
+  return new Promise((res, rej) => { const im = new Image(); im.onload = () => res(im); im.onerror = rej; im.src = src; });
+}
+const busy = t => { const b = $('fbtn'); if (b) b.textContent = t; };
+async function compressImg(dataUrl, kind) {
+  try {
+    if (String(dataUrl).slice(0, 5) !== 'data:') return null;
+    const blob = await (await fetch(dataUrl)).blob();
+    if (!/^image\//i.test(blob.type || '')) return null;
+    if (/gif/i.test(blob.type)) return null;                 // صور متحركة — ما نلمسهاش
+    if (blob.size < 220 * 1024) return null;                 // صغيرة أصلاً
+    const max = IMG_MAX[kind] || 1200;
+    const im = await loadImg(dataUrl);
+    let w = im.naturalWidth || im.width, h = im.naturalHeight || im.height;
+    if (!w || !h) return null;
+    const sc = Math.min(1, max / Math.max(w, h));
+    w = Math.max(1, Math.round(w * sc)); h = Math.max(1, Math.round(h * sc));
+    const cv = document.createElement('canvas');
+    cv.width = w; cv.height = h;
+    const cx = cv.getContext('2d');
+    if (!cx) return null;
+    const alpha = (kind === 'logo') && /png|webp/i.test(blob.type || '');
+    const type = (alpha && canWebp()) ? 'image/webp' : 'image/jpeg';
+    if (type === 'image/jpeg') { cx.fillStyle = '#fff'; cx.fillRect(0, 0, w, h); }
+    cx.imageSmoothingEnabled = true; cx.imageSmoothingQuality = 'high';
+    cx.drawImage(im, 0, 0, w, h);
+    let q = 0.82, out = null;
+    for (let i = 0; i < 4; i++) {
+      out = await new Promise(r => cv.toBlob(r, type, q));
+      if (!out) return null;
+      if (out.size <= IMG_BYTES || q <= 0.62) break;
+      q = Math.round((q - 0.07) * 100) / 100;
+    }
+    if (!out || out.size >= blob.size) return null;          // مفيش فايدة — نرفع الأصل
+    const ext = type === 'image/webp' ? 'webp' : 'jpg';
+    return new File([out], 'img-' + Date.now() + '.' + ext, { type });
+  } catch (e) { return null; }
+}
 async function storeImage(dataUrl, sellerId, kind) {
   try {
     const c = client();
-    const blob = await (await fetch(dataUrl)).blob();
+    let blob = await (await fetch(dataUrl)).blob();
+    try {
+      const small = await compressImg(dataUrl, kind);
+      if (small && small.size) blob = small;
+    } catch (e) {}
     const ext = (String(blob.type || '').split('/')[1] || 'jpg').replace('jpeg', 'jpg');
     const path = String(sellerId || 'x').slice(0, 8) + '/' + (kind || 'img') + '-' + Date.now() + '.' + ext;
     const up = await c.storage.from('product-images').upload(path, blob, { contentType: blob.type || 'image/jpeg', upsert: true, cacheControl: '31536000' });
@@ -3004,7 +3057,7 @@ function prodForm(id) {
     };
     const src = (v.imgs || []).slice();
     if (v.url && src.indexOf(v.url) < 0) src.push(v.url);
-    if (src.some(x => String(x).slice(0, 5) === 'data:')) { const b = $('fbtn'); if (b) b.textContent = 'جاري رفع الصور...'; }
+    if (src.some(x => String(x).slice(0, 5) === 'data:')) busy('جاري ضغط الصور ورفعها...');
     const imgs = [];
     for (const it of src) {
       if (String(it).slice(0, 5) === 'data:') { const up = await storeImage(it, sid, 'prod'); imgs.push(up || it); }
@@ -3571,7 +3624,7 @@ function bannerForm(id) {
     if (pk.indexOf('prod:') === 0) link = '#prod=' + pk.slice(5);
     else if (pk.indexOf('store:') === 0) link = '#store=' + pk.slice(6);
     let image_url = v.image || null;
-    if (v.img) { const up = await storeImage(v.img, (DB.me && DB.me.id) || 'banner', 'banner'); image_url = up || v.img; }
+    if (v.img) { busy('جاري ضغط الصورة ورفعها...'); const up = await storeImage(v.img, (DB.me && DB.me.id) || 'banner', 'banner'); image_url = up || v.img; }
     const row = { title: v.title, subtitle: v.subtitle || null, image_url: image_url, link_url: link || null, sort_order: v.sort === null ? 0 : Math.round(v.sort), active: v.active === '1' };
     const c = client();
     const r = id ? await api(c.from('banners').update(row).eq('id', id)) : await api(c.from('banners').insert(row));
