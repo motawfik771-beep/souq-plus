@@ -1389,11 +1389,28 @@ function bnReal(i) {
   const R = (window._bn || []).length || 1;
   return ((i - 1) % R + R) % R;
 }
+function bnFlush() {
+  if (!window._bnW) return;
+  clearTimeout(window._bnW); window._bnW = null;
+  const e = bnEl(); if (!e) return;
+  const tr = e.querySelector('.bnt'); if (!tr) return;
+  const R = (window._bn || []).length || 1; if (R < 2) return;
+  const wide = matchMedia('(min-width:900px)').matches;
+  const W = e.clientWidth || window.innerWidth;
+  const cw = wide ? 300 : Math.round(W * 76) / 100;
+  const step = cw + (wide ? 16 : 12);
+  const pad = Math.max(0, (W - cw) / 2);
+  tr.classList.add('drag');
+  tr.style.transform = 'translateX(' + Math.round(pad - bi * step) + 'px)';
+  void tr.offsetWidth;
+  tr.classList.remove('drag');
+}
 function bnSet(i, anim) {
   if (bnDrag) return;
   const e = bnEl(); if (!e) return;
   const tr = e.querySelector('.bnt'); if (!tr) return;
   const cards = tr.children; if (!cards.length) return;
+  bnFlush();
   const R = (window._bn || []).length || 1;
   const loop = R > 1;
   const idx = loop ? (((i - 1) % R + R) % R + 1) : 0;
@@ -1409,15 +1426,16 @@ function bnSet(i, anim) {
   tr.style.transform = 'translateX(' + Math.round(pad - raw * step) + 'px)';
   const act = loop ? idx : 0;
   Array.prototype.forEach.call(cards, (c, k) => c.setAttribute('aria-hidden', k === act ? 'false' : 'true'));
-  clearTimeout(window._bnW);
+  clearTimeout(window._bnW); window._bnW = null;
   if (loop && raw !== idx) {
     window._bnW = setTimeout(() => {
-      if (bnDrag) return;
+      if (bnDrag) { window._bnW = null; return; }
       const t2 = e.querySelector('.bnt'); if (!t2) return;
       t2.classList.add('drag');
       t2.style.transform = 'translateX(' + Math.round(pad - idx * step) + 'px)';
       void t2.offsetWidth;
       requestAnimationFrame(() => { t2.classList.remove('drag'); });
+      window._bnW = null;
     }, 470);
   }
 }
@@ -1453,6 +1471,7 @@ setInterval(() => {
     const el = inBn(e.target); if (!el) return;
     if (e.target.closest('.dots')) return;
     const tr = el.querySelector('.bnt'); if (!tr) return;
+    bnFlush();
     const W = el.clientWidth || window.innerWidth;
     const wide = matchMedia('(min-width:900px)').matches;
     const cw = wide ? 300 : Math.round(W * 76) / 100;
