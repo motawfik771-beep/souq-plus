@@ -1,5 +1,5 @@
 /* swty - service worker: إشعارات الطلبات + تخزين الصفحة للأسرع/الأوفلاين */
-const CACHE = 'souq-2026-12-31-r11';
+const CACHE = 'souq-2026-12-31-r12';
 const SHELL = '/';
 
 self.addEventListener('install', () => self.skipWaiting());

@@ -1422,8 +1422,14 @@ function bnSet(i, anim) {
   const gap = wide ? 16 : 12;
   const step = cw + gap;
   const pad = Math.max(0, (W - cw) / 2);
-  if (anim === false) tr.classList.add('drag');
-  tr.style.transform = 'translateX(' + Math.round(pad - raw * step) + 'px)';
+  if (anim === false) {
+    tr.classList.add('drag');
+    tr.style.transform = 'translateX(' + Math.round(pad - raw * step) + 'px)';
+    void tr.offsetWidth;
+    requestAnimationFrame(() => tr.classList.remove('drag'));
+  } else {
+    tr.style.transform = 'translateX(' + Math.round(pad - raw * step) + 'px)';
+  }
   const act = loop ? idx : 0;
   Array.prototype.forEach.call(cards, (c, k) => c.setAttribute('aria-hidden', k === act ? 'false' : 'true'));
   clearTimeout(window._bnW); window._bnW = null;
