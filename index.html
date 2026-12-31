@@ -1396,8 +1396,9 @@ function bnSet(i, anim) {
   const cards = tr.children; if (!cards.length) return;
   const R = (window._bn || []).length || 1;
   const loop = R > 1;
-  if (loop) { if (i < 1) i += R; if (i > R) i -= R; } else i = 0;
-  bi = i;
+  const idx = loop ? (((i - 1) % R + R) % R + 1) : 0;
+  const raw = (loop && anim !== false) ? i : idx;
+  bi = idx;
   const wide = matchMedia('(min-width:900px)').matches;
   const W = e.clientWidth || window.innerWidth;
   const cw = wide ? 300 : Math.round(W * 76) / 100;
@@ -1405,9 +1406,20 @@ function bnSet(i, anim) {
   const step = cw + gap;
   const pad = Math.max(0, (W - cw) / 2);
   if (anim === false) tr.classList.add('drag');
-  tr.style.transform = 'translateX(' + Math.round(pad - bi * step) + 'px)';
-  const act = loop ? bi : 0;
+  tr.style.transform = 'translateX(' + Math.round(pad - raw * step) + 'px)';
+  const act = loop ? idx : 0;
   Array.prototype.forEach.call(cards, (c, k) => c.setAttribute('aria-hidden', k === act ? 'false' : 'true'));
+  clearTimeout(window._bnW);
+  if (loop && raw !== idx) {
+    window._bnW = setTimeout(() => {
+      if (bnDrag) return;
+      const t2 = e.querySelector('.bnt'); if (!t2) return;
+      t2.classList.add('drag');
+      t2.style.transform = 'translateX(' + Math.round(pad - idx * step) + 'px)';
+      void t2.offsetWidth;
+      requestAnimationFrame(() => { t2.classList.remove('drag'); });
+    }, 470);
+  }
 }
 function bnTo(i) { bnSet(i); bnHold = Date.now(); }
 function bnStep(d) { bnSet(bi + d); bnHold = Date.now(); }
