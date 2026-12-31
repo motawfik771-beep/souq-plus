@@ -510,6 +510,12 @@ th{color:var(--ink)}
 :root[data-theme="light"] .ptop .mut,:root[data-theme="light"] .rsec .mut,:root[data-theme="light"] .sx{color:#5C7364}
 :root[data-theme="light"] .pbar{background:#F4F7F1;color:#0F2A1C;border-bottom-color:#DEE7DB}
 :root[data-theme="light"] .chip{background:#fff;border-color:#DDE7D8;color:#0F2A1C}
+
+/* روابط ونصوص إضافية */
+a:not([class]){color:inherit}
+.box a:not([class]),#box a:not([class]){color:var(--honey-ink)}
+.cv{background:linear-gradient(120deg,#124325,#1E5B36)}
+.poff,.pbadge.off{background:#FFB026;color:#14213D}
 </style>
 
 </head>
@@ -1321,7 +1327,7 @@ function visibleStores() {
 }
 
 /* شريط الإعلانات: كاروسيل أفقي — يقرأ من جدول banners، ولو الجدول فاضي يعرض شريحة افتراضية واحدة */
-const BAN_PL = { g: 'linear-gradient(120deg,#0B5D5E,#14877f)', y: 'linear-gradient(120deg,#C77D00,#F2A900)', t: 'linear-gradient(120deg,#0f7f6e,#3bb59b)' };
+const BAN_PL = { g: 'linear-gradient(120deg,#124325,#1E5B36)', y: 'linear-gradient(120deg,#F29D0C,#FFB026)', t: 'linear-gradient(120deg,#0C3320,#124325)' };
 const BAN_FALLBACK = [];
 const bannerList = () => {
   const L = (DB.banners || []).filter(b => b.active !== false && b.title)
@@ -2531,7 +2537,7 @@ function loginForm() {
 function oauthButtons() {
   return `<div style="display:grid;gap:8px;margin:2px 0 14px">
     <button class="btn" style="background:#fff;color:#1f1f1f;border:1px solid var(--line)" onclick="oauth('google')"><span style="font-family:Arial;font-weight:900;color:#4285F4;font-size:17px">G</span> الدخول بحساب جوجل</button>
-    <button class="btn" style="background:#1877F2;color:#fff" onclick="oauth('facebook')"><span style="font-family:Arial;font-weight:900;font-size:17px">f</span> الدخول بفيسبوك</button>
+    <button class="btn" style="background:#124325;color:#fff" onclick="oauth('facebook')"><span style="font-family:Arial;font-weight:900;font-size:17px">f</span> الدخول بفيسبوك</button>
     <div class="mut" style="text-align:center;font-size:12px">أو بالبريد وكلمة المرور</div>
   </div>`;
 }
