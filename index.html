@@ -2,17 +2,19 @@
 <html lang="ar" dir="rtl">
 <head>
 <meta charset="utf-8">
-<title>سوق بلس</title>
+<title>swty — شوتي</title>
 <link rel="manifest" href="manifest.webmanifest">
-<meta name="theme-color" content="#115e56">
+<meta name="theme-color" content="#0C3320">
 <link rel="apple-touch-icon" href="icon-192.png">
+<link rel="icon" type="image/svg+xml" href="icon.svg">
+<link rel="icon" type="image/png" sizes="32x32" href="favicon-32.png">
 <link rel="icon" type="image/png" href="icon-192.png">
 <link rel="preconnect" href="https://sgcelziqetuocrsuoggu.supabase.co" crossorigin>
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <meta name="apple-mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-title" content="سوق بلس">
+<meta name="apple-mobile-web-app-title" content="swty">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<link rel="preload" as="style" href="https://fonts.googleapis.com/css2?family=Cairo:wght@600;800&family=Tajawal:wght@400;500;700&display=swap" onload="this.onload=null;this.rel='stylesheet'"><noscript><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cairo:wght@600;800&family=Tajawal:wght@400;500;700&display=swap"></noscript>
+<link rel="preload" as="style" href="https://fonts.googleapis.com/css2?family=Cairo:wght@600;800&family=Tajawal:wght@400;500;700&family=Baloo+Bhaijaan+2:wght@800&display=swap" onload="this.onload=null;this.rel='stylesheet'"><noscript><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cairo:wght@600;800&family=Tajawal:wght@400;500;700&family=Baloo+Bhaijaan+2:wght@800&display=swap"></noscript>
 <style>
 :root{box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px);--bg:#F4F6FB;--card:#fff;--ink:#14213D;--mut:#5f6b85;--line:#dde3f0;--g:#0758E7;--gl:#e4edfd;--y:#FF8A1F;--r:#D93A2B;--on:#fff}
 @media(prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#0c1220;--card:#141c2e;--ink:#e8edf8;--mut:#98a4bf;--line:#26314a;--g:#6ea0ff;--gl:#17254a;--y:#FF9A3D;--r:#ff8574;--on:#0c1220}}
@@ -435,24 +437,96 @@ Resources:`;for(let t of c){if(!t||typeof t!=`string`)throw Error(`@supabase/aut
 .chips .chip.on{background:var(--gl);border-color:var(--g);color:var(--g);box-shadow:0 0 0 2px var(--gl) inset}
 .chips .chip:active{transform:scale(.97)}
 </style>
+<style>
+/* ================= swty — الهوية البصرية (2026-12-31) ================= */
+:root{
+  --swty:#124325; --swty-d:#0A2C1C; --gold:#FFB026; --honey-ink:#A96300;
+  --bg:#0C3320; --card:#fff; --ink:#0F2A1C; --mut:#5C7364; --line:#DFE8DA;
+  --g:#FFB026; --gl:#EDF2E8; --y:#FFB026; --r:#D8452E; --on:#14200F;
+  color-scheme:dark;
+}
+:root[data-theme="light"]{--bg:#F4F7F1;--ink:#0F2A1C;--mut:#5C7364;--line:#E0E8DB;--gl:#EFF3EA;color-scheme:light}
+/* الهيكل: أخضر غامق + نص أبيض */
+body{background:var(--bg);color:#fff}
+main{color:#fff}
+main h1,main h2,main h3{color:#fff}
+header{background:var(--swty-d);color:#fff}
+.awning{display:block;height:5px;background:linear-gradient(90deg,#F29D0C,#FFB026 50%,#F29D0C)}
+.bar input{border-radius:999px;background:#fff;color:#0F2A1C}
+.burger{color:#fff}
+/* الشعار */
+.logo{color:#fff;display:flex;align-items:center;gap:7px}
+.logo .mk{width:auto;height:29px;background:none;border-radius:0;display:block;flex:none}
+.logo .wt{display:flex;flex-direction:column;align-items:flex-start;line-height:1}
+.logo .wm{font-family:'Baloo Bhaijaan 2',Cairo,Tahoma,sans-serif;font-weight:800;font-size:23px;color:#fff;letter-spacing:.3px;line-height:1}
+.logo .ar{font-family:'Baloo Bhaijaan 2',Cairo,Tahoma,sans-serif;font-weight:800;font-size:10px;color:#CFE3D6;margin-top:2px;letter-spacing:.6px}
+/* الأزرار الذهبية */
+.btn{background:var(--gold);color:#14200F}
+header .btn,.btn.y,.bn .btn{background:var(--gold);color:#14200F;font-weight:800}
+.btn.o{color:#8A5A00;box-shadow:inset 0 0 0 1.5px #FFC35E;background:transparent}
+.btn.d{background:var(--r);color:#fff}
+#toast{background:var(--swty-d);color:#fff}
+/* الفوتر */
+footer{color:#A9C6B4;border-top:1px solid rgba(255,255,255,.12)}
+footer a{color:#DDEBE2}
+/* شرائح الأقسام */
+.chip{background:#14492D;border-color:#1F5C39;color:#EAF3EC}
+.chip.on{background:var(--gold);border-color:var(--gold);color:#14200F}
+/* نص واقع على الأخضر */
+.empty{color:#BCD5C4}
+.ptop .mut,.rsec .mut,.sx,.pf .bio{color:#BCD5C4}
+/* البطاقات البيضاء تحتفظ بنص غامق */
+.card,.pc,.post,.box,#dr nav,#bn2,.tbl,.kc,.ins,.of,.geo,.mcard,.rcard,.warn,.big,.pm,.oi{color:var(--ink)}
+:is(.card,.pc,.post,.box,.tbl,.kc,.ins,.of,.geo,.mcard,.rcard,.warn) :is(h1,h2,h3){color:var(--ink)}
+th{color:var(--ink)}
+/* الذهبي على الأبيض يحتاج درجة أغمق */
+.price,.cd,.mcst b{color:var(--honey-ink)}
+.tag{background:#FFF3D9;color:#8A5A00}
+.pl{color:#8A5A00;border-color:#FFC35E}
+.pheart.on{color:#D97B00}
+.pq.on,.pcart.on{color:var(--swty)}
+/* أزرار وصور */
+.pn button{background:var(--swty)}
+.pn button.on{outline:3px solid var(--gold)}
+.bn{background:linear-gradient(120deg,#0F3D24,#1B5A36)}
+.av,.lg,.nw{color:#14200F}
+/* نماذج داخل النوافذ البيضاء */
+.box input,.box select,.box textarea,.fb select,.geo select{background:#F5F8F2;color:var(--ink);border-color:#DDE7D8}
+/* التابات السفلية */
+#bn2{background:var(--card);border-top:1px solid var(--line)}
+#bn2 button.on .ic{background:var(--gold);color:#14200F}
+#bn2 .plus{color:var(--honey-ink)}
+/* شريط صفحة المنتج */
+.pbar{background:var(--bg);color:#fff;border-bottom-color:rgba(255,255,255,.14)}
+/* الوضع النهاري لو المستخدم فعّله */
+:root[data-theme="light"] body{color:#0F2A1C}
+:root[data-theme="light"] main h1,:root[data-theme="light"] main h2,:root[data-theme="light"] main h3{color:#0F2A1C}
+:root[data-theme="light"] footer{color:#5C7364;border-top-color:#DEE7DB}
+:root[data-theme="light"] footer a{color:#0F2A1C}
+:root[data-theme="light"] .empty{color:#5C7364}
+:root[data-theme="light"] .ptop .mut,:root[data-theme="light"] .rsec .mut,:root[data-theme="light"] .sx{color:#5C7364}
+:root[data-theme="light"] .pbar{background:#F4F7F1;color:#0F2A1C;border-bottom-color:#DEE7DB}
+:root[data-theme="light"] .chip{background:#fff;border-color:#DDE7D8;color:#0F2A1C}
+</style>
+
 </head>
 <body>
 <script>try{var _t=localStorage.getItem('souq_theme');if(_t==='dark'||_t==='light'){document.documentElement.dataset.theme=_t;var _m=document.querySelector('meta[name=theme-color]');if(_m&&_t==='dark')_m.setAttribute('content','#0c1220');}}catch(e){}</script>
 <header><div class="awning"></div><div class="bar">
-<button class="burger" aria-label="القائمة" onclick="drawer(1)">☰</button><span class="logo" onclick="go('home')"><i class="mk">س</i>سوق بلس</span>
+<button class="burger" aria-label="القائمة" onclick="drawer(1)">☰</button><span class="logo" onclick="go('home')"><svg class="mk" viewBox="0 0 1000 1240" aria-hidden="true"><path fill="#fff" fill-rule="evenodd" d="M741.5,289.6L707.9,292.8L677.8,298.9L660,301.7L632.5,311.5L613,316.9L592.3,324.3L555.3,341.9L485.7,379.6L453.1,399.7L420.7,421.7L397.4,439.1L362.5,467.5L339,488L317,510.2L293.9,537.2L283.6,554.8L271.6,580.2L270.3,586.9L269.7,597.8L270.5,623.9L273.9,642.5L279,657.9L282.4,665.9L291.2,681.7L306.7,702.5L321.3,716.1L345.1,733.3L366.5,744L378.2,748.5L385.4,750.2L407.1,751L422.2,750.2L437.8,746.6L454,740.4L477.5,728L494.1,714.7L523.7,692.9L578.3,657.8L621,641.4L636.4,637.3L653.3,633.9L664.9,633.6L681.9,635.3L704.6,640L722.3,645.2L735.2,653.6L744.2,657.9L749.5,661.3L758.4,670.7L764.6,674.6L773.3,681.7L791.7,700.8L842.2,762.2L861.8,791.4L869.7,806.2L880.4,823.8L889.5,841.3L905.3,877L917,908.2L925.3,935.6L929.1,945.3L930.4,952.1L932.3,977L933.3,1010.7L933,1034.5L932.3,1042.7L929.2,1060.4L923.7,1079.7L918,1094.9L905.8,1116.2L903.1,1119.7L886.9,1134.8L871.2,1146.4L852.6,1157.9L844.3,1162.3L831.5,1167.3L815.3,1170.2L792.1,1175.8L778.3,1178.2L765.6,1179L743.6,1178.2L726.4,1175.9L697.8,1170.1L669.2,1165.6L647.3,1158.4L631.8,1150.4L625.7,1149L619.8,1149.1L614.1,1150.5L606.2,1155.8L585.9,1173.8L576.1,1180.5L574.2,1183L573.4,1186.8L574.9,1190.9L579.9,1194.8L624.2,1215.4L645.6,1222.1L686.4,1232.2L701.8,1235.2L730.5,1238.7L774.3,1239.2L809.7,1237.7L834.7,1235L841.3,1233.2L850.2,1227.9L861.5,1224.7L878.4,1218.1L891.2,1211.5L909.9,1199.3L924,1188.7L935.9,1177.4L944.3,1167.2L964.1,1139.9L970.5,1129.5L979.9,1110L989.2,1077.7L997.7,1034.6L999.1,1022.9L999.1,1005L994.5,967.7L989.2,935.9L983.7,912L975.9,889L970.6,875.8L966.3,860.2L959.8,847L955.7,836.6L941.8,806.3L930.1,783.4L919.3,765.5L907.6,749.6L876.4,702.6L847.8,670.3L841.5,661.3L829.3,650.9L824.9,644.8L818.1,637.2L802.1,623.5L783.2,609L772.3,601.5L761.2,595L752.8,588.5L748.1,586.1L732.7,580.8L702.1,573.7L684.6,571.5L669.2,570.6L643.5,571.8L624,574.7L605.9,578.5L579.6,585.4L575,587.6L566.7,593L544.2,603.6L508.2,625.7L487.6,639.9L475.7,650.6L465.5,658.5L445.2,671.8L426.6,680.4L416.2,683.6L407.6,685L400.1,685.2L392.8,683.8L375.7,675.9L366.1,669.5L350.1,650L345.4,643L337.9,629.3L334.8,618.6L335.1,608.9L337.6,598.7L340.6,590L348.1,574.5L355.6,563.3L365.2,551.7L387.8,529.7L424,499L484.1,453.3L490.7,448.9L564.8,406.1L586.3,395.1L600.7,389.8L615.7,382.7L651.6,371.7L666.9,365.5L673.3,363.8L710.6,358.5L741.6,356.6L772.6,356.7L811,359.5L830.4,363.1L846.5,369.3L860.6,377.9L876.6,389L885.3,395.4L893.1,402.3L900,409.8L906,417.9L915.8,435.9L923.4,456.5L926.4,467.8L928.6,481.8L931.1,517.9L931.3,568.8L930.8,577.2L925.6,590.4L921.1,613L914.1,636.3L912.2,648.7L912.4,664.9L913,668L915.3,671.6L928.4,679.9L937.8,688.7L942.1,690.5L946,690.9L949.4,690.2L951.5,688.6L960.6,677.8L965.6,669L970.4,653L977.9,634.1L985.3,609.1L990.9,580.7L1000,503.5L995.2,475.8L986.2,437.7L980.5,419.8L971.7,401.5L952.4,371.4L938.1,352.9L932.5,347.6L916.3,335.4L895.8,322.4L877.9,312.6L850.5,301.3L839.2,298.4L822.3,295.3L801.6,292.2L773.6,289.4L741.5,289.6ZM195.1,293.6L165.4,299L144.6,304L118.8,313.2L105.7,320.5L89.1,331.5L71.9,345.2L57,358.7L49.7,366.5L41.2,378L34.8,384.6L28.6,400.2L22,410.4L11.4,438.9L6.8,459.6L2.3,485.8L0.6,506.2L1,523.3L3.5,557.9L5.8,578.6L10.4,601.5L30.1,668.2L41.3,691.2L54.7,721.6L60.6,733L75.7,756.4L93.5,786L123.5,830.7L132.4,840.7L147.1,859.5L166.6,878L181.1,893.3L202.4,912.9L219.6,925.7L238.4,936.6L263.8,948.5L278.3,953.6L292.9,957.7L316,961.6L333.4,962.8L343.8,962.6L368.7,960.3L396,955.6L416.3,949.3L441.3,936L470.9,918.4L487.6,906.9L512.1,891.7L561.2,858.6L573.9,851.7L584.8,848.5L596.4,847.8L607.2,848.6L621,851.9L629.2,855.1L642.6,867.5L658.6,885.1L661.7,889.9L663.8,898.4L664.6,929.7L662.7,945.4L660.7,950.3L653,962L637.8,980L617.9,999.2L582.9,1029.4L552.9,1051L532.7,1063.7L522.4,1071.7L492.9,1091.4L475.9,1103.8L437,1124.5L409.2,1138.1L393.1,1144.7L376.1,1150L356.4,1157.8L341.9,1162.3L311.6,1169.7L264.3,1177.8L239,1179.8L215.6,1179.2L205.4,1177.1L191,1171.7L163.1,1162.8L151,1157.4L140.1,1150.4L127.9,1144.7L122.8,1140.8L103.3,1122.2L93.9,1109.4L83.9,1092.5L75.7,1073.6L72.1,1063.4L69.4,1052.2L66.5,1027.1L66.5,1000.2L68.5,977.7L73.2,953.4L76.8,941.4L79.4,928.9L91,898.4L94.6,885.7L94.5,882.8L92.7,877.5L90,873.8L84,867.9L74.1,856.3L65.8,848.9L60.9,842.5L56.1,839.4L53,839.2L50.2,840L41.9,852.5L33.4,869.5L24.4,892.4L9.9,936.4L5.4,961.1L1.3,1008L0.7,1023.3L2.2,1041.8L6.1,1066.9L10.9,1090.9L14,1098.6L19.8,1109.5L24.4,1121.2L33.6,1135.8L41,1144.4L47.9,1155.2L52.8,1161.5L60,1168.9L79.8,1186.7L96.1,1199.2L113.1,1210.3L130.6,1219.1L139.4,1222.7L162.3,1230.4L177.6,1236.5L186.6,1238.1L208.5,1239.4L233.9,1239.7L284.7,1238.7L304.3,1237.3L312.9,1235.4L338.1,1227.4L361,1222.4L372.4,1218.4L387,1214.3L400.3,1207.3L426,1198L491.6,1164.4L527.7,1143.2L571.3,1115.2L611.6,1086L655.6,1049.8L668.9,1036.2L678.2,1030.2L692.2,1014.5L706.7,994.1L719.9,970.9L726.8,944.4L728.7,929.1L727.8,908.3L722.2,885.3L716,866.5L708.2,851.4L698.3,838.7L676.6,815.8L668.1,808.7L659.2,802.6L649.9,797.6L640.3,793.5L621.6,786.9L600.1,785.9L574.8,786.3L559.2,788.7L548.1,792L522,806.2L495.7,822.2L476.6,836L462.5,848L446.5,860.1L429.5,871.2L421.7,875.6L401.1,884.3L384.4,893.4L370.7,896.6L352,898.7L321.9,898.9L311.2,897.3L300,894.5L288.4,890.5L266.1,880.4L250.4,871.7L225.1,852.4L212.4,839.6L195.2,820.2L169,787.8L149.4,760.4L140.3,743.3L128.9,724.8L114.7,699.6L100.8,670.7L92.5,650.5L82.1,620.2L74.6,592L70.4,581.8L68,567.8L66.5,544L65.8,509.5L66.6,485.7L67.7,479.5L74.5,464.9L81.5,442.3L90.5,421.4L98.9,406.5L117.8,389.5L126.1,383.9L147.3,373.1L160.2,368L184.1,360.7L205.4,357.4L232.4,356.4L267.9,356.9L294.8,358.2L303,359.1L312.1,361.4L331.1,368.1L364.3,377.4L386.9,381.8L390.6,380.1L399.2,374L423.7,353.4L428.1,348.2L428.7,344.9L427.4,341.7L423.4,337.7L416.4,333L408.8,329.3L362.5,311L346.5,305.3L324.1,299.1L312.2,297.7L299.5,294.3L292.1,293.1L266,291.2L229.1,290.6L211.8,291.6L195.1,293.6Z"/><path fill="#FFB026" fill-rule="evenodd" d="M479.7,0.7L465.7,2.2L438.1,7.3L415.5,13.1L403,17.8L396.4,22L382.4,36.8L364.7,41.7L354.3,46.1L345.1,52.7L333.3,64L317.8,80.7L303.9,98.1L293.2,114.6L284.3,132L260.4,189.2L257.5,198.9L256.9,205.8L257.5,212.3L259.3,218.1L262.3,222.2L266.6,225.1L273.3,227.5L282.2,229.3L292.7,230.1L303.9,229.8L313.3,228.4L320.8,226.1L326.1,223.5L330.8,219.2L332.8,216.4L334.7,210.4L338.7,191L341.8,181.4L349.6,164.5L357.1,152.5L362.1,140.7L364.3,138L375,129.4L379.8,124.2L396.3,103.2L403.2,95.6L410.2,92.5L427.1,89.8L447,84.3L493,76.4L527.7,80.5L556.4,82.6L562.8,83.8L567,85.2L572,89L589.9,99.4L597.8,105L608,114.8L619.1,128L634.1,140.7L640.8,151.2L646.8,158.6L657.7,177.7L661.2,188.2L663.5,198.4L667.7,208.5L672.7,217.3L677,222.8L684.4,225.6L692.7,227.5L711.5,228.9L728.4,227.7L733.9,226.3L738.6,223.4L740.8,219.5L741.7,214.8L741.3,204.1L739.7,197.7L727,159.3L713.5,123.9L705.2,107.8L692,87.8L676.1,67L664.8,54.6L648.2,42.7L620.7,25.1L609.4,18.4L601.7,15.3L574.8,8.6L548.1,4.6L515.3,1.8L479.7,0.7Z"/></svg><span class="wt"><b class="wm">swty</b><i class="ar">شوتي</i></span></span>
 <input id="q" placeholder="ابحث عن منتج..." oninput="S.q=this.value;if(S.v!='home'){S.v='home';S.store=null};render()">
 <span id="acc"></span></div></header>
 <main id="app"><div class="empty">جارٍ تحميل البيانات…</div></main>
-<footer><a onclick="info('privacy')">سياسة الخصوصية</a><a onclick="info('terms')">شروط الاستخدام</a><a onclick="info('about')">من نحن</a><a onclick="info('contact')">تواصل معنا</a><span>جميع الحقوق محفوظة 2026</span></footer>
+<footer><a onclick="info('privacy')">سياسة الخصوصية</a><a onclick="info('terms')">شروط الاستخدام</a><a onclick="info('about')">من نحن</a><a onclick="info('contact')">تواصل معنا</a><span>swty — جميع الحقوق محفوظة 2026</span></footer>
 <div id="dr" onclick="if(event.target==this)drawer(0)"><nav><b style="font-family:Cairo;font-size:18px">القائمة</b>
-<button onclick="drawer(0);go('win')">💼 اربح مع سوق بلس</button><button id="dStore" onclick="drawer(0);startStoreFlow()">🏪 أنشئ متجرك</button><button onclick="drawer(0);go('hist')">🕘 سجل التصفح</button><button onclick="drawer(0);go('fav')">🔖 المحفوظات</button><button onclick="theme()">🌓 الوضع الليلي / النهاري</button><button onclick="toast('اللغة العربية فقط حاليًا')">🌐 اللغة</button><button onclick="drawer(0);accGo()">👤 حسابي</button><button onclick="drawer(0);navGo('cart')">🛒 السلة</button><button id="dCourier" onclick="drawer(0);courierGo()">🛵 انضم كمندوب</button><button id="dDash" style="display:none" onclick="drawer(0);go('dash',DB.me.role==='admin'?'sellers':'home')">📊 لوحتي</button><button id="dOut" style="display:none" onclick="drawer(0);logout()">🚪 خروج</button></nav></div>
+<button onclick="drawer(0);go('win')">💼 اربح مع swty</button><button id="dStore" onclick="drawer(0);startStoreFlow()">🏪 أنشئ متجرك</button><button onclick="drawer(0);go('hist')">🕘 سجل التصفح</button><button onclick="drawer(0);go('fav')">🔖 المحفوظات</button><button onclick="theme()">🌓 الوضع الليلي / النهاري</button><button onclick="toast('اللغة العربية فقط حاليًا')">🌐 اللغة</button><button onclick="drawer(0);accGo()">👤 حسابي</button><button onclick="drawer(0);navGo('cart')">🛒 السلة</button><button id="dCourier" onclick="drawer(0);courierGo()">🛵 انضم كمندوب</button><button id="dDash" style="display:none" onclick="drawer(0);go('dash',DB.me.role==='admin'?'sellers':'home')">📊 لوحتي</button><button id="dOut" style="display:none" onclick="drawer(0);logout()">🚪 خروج</button></nav></div>
 <div id="modal"><div class="box" id="box"></div></div>
 <audio id="chimeAudio" preload="none" playsinline src="/chime.wav"></audio>
 <div id="toast"></div>
 <nav id="bn2"><button data-t="home" onclick="navGo('home')" aria-label="الرئيسية"><span class="ic"><svg viewBox="0 0 24 24"><path d="M3 11l9-8 9 8"/><path d="M5 10v10h5v-6h4v6h5V10"/></svg></span><span class="lb">الرئيسية</span></button><button data-t="cats" onclick="navGo('cats')" aria-label="الأقسام"><span class="ic"><svg viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7" rx="2"/><rect x="14" y="3" width="7" height="7" rx="2"/><rect x="3" y="14" width="7" height="7" rx="2"/><rect x="14" y="14" width="7" height="7" rx="2"/></svg></span><span class="lb">الأقسام</span></button><button data-t="add" class="plus" onclick="navGo('add')" aria-label="إضافة منتج"><span class="ic"><svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg></span><span class="lb">إضافة منتج</span></button><button data-t="cart" onclick="navGo('cart')" aria-label="السلة"><span class="ic"><svg viewBox="0 0 24 24"><circle cx="9" cy="20" r="1.5"/><circle cx="18" cy="20" r="1.5"/><path d="M2 3h3l2.6 12.4a1 1 0 0 0 1 .8h9.2a1 1 0 0 0 1-.8L21 7H6"/></svg></span><span class="lb">السلة</span><span class="cb" id="cb" style="display:none"></span></button><button data-t="reels" onclick="navGo('reels')" aria-label="ريلز"><span class="ic"><svg viewBox="0 0 24 24"><rect x="2" y="4" width="20" height="16" rx="3"/><path d="M10 9l5 3-5 3z" fill="currentColor" stroke="none"/></svg></span><span class="lb">ريلز</span></button></nav>
 <script>
 /* ============================================================
-   سوق بلس — نسخة Supabase (auth + data)
+   swty — نسخة Supabase (auth + data)
    ============================================================ */
 const SBURL = 'https://sgcelziqetuocrsuoggu.supabase.co';
 const SBKEY = 'sb_publishable_dnrVKciCiAc8iwuO9SiitA_e6ldCyaA';
@@ -499,7 +573,7 @@ function notifAsk() {
   let body = '', act = '';
   if (st === 'granted') body = 'الإشعارات مفعّلة على الجهاز ده ✅ هنبلغك أول ما يحصل جديد يهمك.';
   else if (st === 'denied') body = 'الإشعارات متقفلة من إعدادات المتصفح. عشان تفتحها: دوس على علامة القفل جنب لينك الموقع ← «الإشعارات» ← «السماح»، وبعدها افتح الصفحة دي تاني.';
-  else if (st === 'unsupported') body = isIOSNoPWA() ? 'على الآيفون: دوس زرار المشاركة ⬆️ ← «إضافة إلى الشاشة الرئيسية»، وبعدها افتح سوق بلس من الأيقونة اللي على الشاشة — ساعتها تقدر تفعّل الإشعارات.' : 'المتصفح ده مش بيدعم الإشعارات. جرّب من كروم على الأندرويد أو من المتصفح على الكمبيوتر.';
+  else if (st === 'unsupported') body = isIOSNoPWA() ? 'على الآيفون: دوس زرار المشاركة ⬆️ ← «إضافة إلى الشاشة الرئيسية»، وبعدها افتح swty من الأيقونة اللي على الشاشة — ساعتها تقدر تفعّل الإشعارات.' : 'المتصفح ده مش بيدعم الإشعارات. جرّب من كروم على الأندرويد أو من المتصفح على الكمبيوتر.';
   else { body = 'عشان يوصلك على طول: طلبات جديدة على متجرك، رد على رسالتك، وعروض على اللي بتتابعه — من غير ما تفضل فاتح الموقع.'; act = `<button class="btn" onclick="notifEnable()">🔔 فعّل الإشعارات</button>`; }
   open(`<h2>🔔 الإشعارات</h2><p style="font-size:15px;line-height:1.9;margin:0 0 12px">${body}</p><div class="acts">${act}<button class="btn ${act ? 'o' : ''}" onclick="mclose()">${act ? 'مش دلوقتي' : 'تمام'}</button></div>`);
 }
@@ -509,7 +583,7 @@ async function notifEnable() {
   try { res = await Notification.requestPermission(); } catch (e) { res = 'default'; }
   notifMark(res);
   if (res === 'granted') {
-    try { new Notification('سوق بلس', { body: 'تم تفعيل الإشعارات ✅ هنبلغك أول ما يحصل جديد.' }); } catch (e) {}
+    try { new Notification('swty', { body: 'تم تفعيل الإشعارات ✅ هنبلغك أول ما يحصل جديد.' }); } catch (e) {}
     mclose(); setTimeout(() => toast('تم تفعيل الإشعارات ✅'), 80);
   } else if (res === 'denied') { notifAsk(); }
   else { mclose(); setTimeout(() => toast('معلش — تقدر تفعّل الإشعارات في أي وقت من «حسابي»'), 80); }
@@ -1038,7 +1112,7 @@ async function _loadAll() {
       if (!ins.err) {
         DB.me = { id: uid, email: sess.user.email, role: 'buyer', name: nm, phone: '' };
       } else {
-        DB.errs.push('لا يوجد ملف شخصي مرتبط بحسابك في قاعدة البيانات. تواصل مع إدارة سوق بلس لإنشائه.');
+        DB.errs.push('لا يوجد ملف شخصي مرتبط بحسابك في قاعدة البيانات. تواصل مع إدارة swty لإنشائه.');
         DB.me = { id: uid, email: sess.user.email, role: 'buyer', name: nm || sess.user.email || '' };
       }
     } else {
@@ -1149,7 +1223,7 @@ function theme() {
 const T = {
   privacy: ['سياسة الخصوصية', 'نحافظ على بياناتك ولا نشاركها مع أي طرف خارجي إلا لإتمام طلبك. (نص مؤقت، عدّله قبل الإطلاق)'],
   terms: ['شروط الاستخدام', 'باستخدامك للمنصة فأنت توافق على شروط البيع والاشتراك. (نص مؤقت)'],
-  about: ['من نحن', 'سوق بلس منصة تجمع التجار والعملاء في مكان واحد. (نص مؤقت)'],
+  about: ['من نحن', 'swty منصة تجمع التجار والعملاء في مكان واحد. (نص مؤقت)'],
   contact: ['تواصل معنا', 'واتساب وهاتف الإدارة هنا. (ضع بياناتك الحقيقية)']
 };
 function info(k) { open(`<h2>${T[k][0]}</h2><p>${T[k][1]}</p><div class="acts"><button class="btn" onclick="mclose()">تم</button></div>`); }
@@ -1807,7 +1881,7 @@ function merchantCard(p) {
   const avg = rs.length ? rs.reduce((x, r) => x + (+r.stars || 0), 0) / rs.length : 0;
   const loc = [s.governorate, s.center].filter(Boolean).join(' - ');
   const addr = String(s.address || '').trim();
-  const sub = addr ? (loc ? loc + ' — ' + addr : addr) : (loc || 'بائع على سوق بلس');
+  const sub = addr ? (loc ? loc + ' — ' + addr : addr) : (loc || 'بائع على swty');
   return `<div class="mcard"><div class="mchd"><span class="mclogo">${logoHtml(s)}</span><div class="mcin"><b>${esc(s.store_name || 'متجر')}</b><span>${esc(sub)}</span></div><button class="btn o mcgo" onclick="openStore('${esc(s.id)}')">المتجر</button></div>` +
     `<div class="mcst"><div><b>${rs.length ? avg.toFixed(1) : '—'}</b><span>تقييم المتجر${rs.length ? ' (' + numAr(rs.length) + ')' : ''}</span></div>` +
     `<div><b>${numAr(views)}</b><span>مشاهدة</span></div>` +
@@ -2194,7 +2268,7 @@ function catsView() {
   return `<h2 style="margin-bottom:14px">الأقسام</h2><div class="ct">` + [{ id: 'all', name: 'كل المنتجات', icon: '🛍️' }, ...DB.cats].map(c => `<button onclick="pickCat('${c.id}')"><i>${esc(c.icon || '')}</i><span>${esc(c.name)}</span><small>${c.id === 'all' ? visibleProducts().length : DB.products.filter(p => p.category_id === c.id && !prodHidden(p) && isLive(sellerById(p.seller_id))).length} منتج</small></button>`).join('') + `</div>`;
 }
 function winView() {
-  return `<h2>اربح مع سوق بلس</h2><p class="mut">اعرض منتجاتك واختر الباقة المناسبة لحجم تجارتك.</p><div class="grid" style="grid-template-columns:repeat(auto-fill,minmax(210px,1fr))">` +
+  return `<h2>اربح مع swty</h2><p class="mut">اعرض منتجاتك واختر الباقة المناسبة لحجم تجارتك.</p><div class="grid" style="grid-template-columns:repeat(auto-fill,minmax(210px,1fr))">` +
     (DB.plans.length ? DB.plans.map(p => `<div class="pc" style="padding:16px;cursor:default"><h3>${esc(p.name)}</h3><div class="price" style="font-size:24px">${money(p.price)}<span class="mut"> / شهر</span></div><p class="mut">${esc(p.description || '')}<br>حتى ${p.max_products} منتج</p><button class="btn" style="width:100%" onclick="startStore('${p.id}')">اشترك الآن</button></div>`).join('') : '<div class="empty">لا توجد باقات معروضة حاليًا.</div>') + `</div>`;
 }
 function histView() {
@@ -2233,15 +2307,15 @@ function addAction() {
   if (r === 'seller') {
     const s = DB.store, pl = planById(s && s.plan_id), n = s ? DB.products.filter(p => p.seller_id === s.id).length : 0, mx = pl ? pl.max_products : 0;
     if (s && n >= mx) {
-      return open(`<h2>وصلت للحد الأقصى</h2><p class="mut">باقة ${esc(pl.name)} تسمح بـ ${mx} منتج، ومتجرك فيه ${n} منتج. للترقية تواصل مع إدارة سوق بلس.</p><div class="acts"><button class="btn" onclick="mclose();go('dash','home')">لوحة التحكم</button><button class="btn o" onclick="mclose()">إغلاق</button></div>`);
+      return open(`<h2>وصلت للحد الأقصى</h2><p class="mut">باقة ${esc(pl.name)} تسمح بـ ${mx} منتج، ومتجرك فيه ${n} منتج. للترقية تواصل مع إدارة swty.</p><div class="acts"><button class="btn" onclick="mclose();go('dash','home')">لوحة التحكم</button><button class="btn o" onclick="mclose()">إغلاق</button></div>`);
     }
     if (!s) {
-      return open(`<h2>إضافة منتج</h2><p style="font-size:15px;line-height:1.9;margin:0 0 6px">لسه مفتحتش ملف متجر على سوق بلس.</p><p class="mut" style="font-size:13.5px;margin:0">افتح ملف متجرك الأول، وبعدها تقدر تضيف منتجاتك من هنا على طول.</p><div class="acts"><button class="btn" onclick="mclose();startStoreFlow()">افتح متجر</button><button class="btn o" onclick="mclose()">إغلاق</button></div>`);
+      return open(`<h2>إضافة منتج</h2><p style="font-size:15px;line-height:1.9;margin:0 0 6px">لسه مفتحتش ملف متجر على swty.</p><p class="mut" style="font-size:13.5px;margin:0">افتح ملف متجرك الأول، وبعدها تقدر تضيف منتجاتك من هنا على طول.</p><div class="acts"><button class="btn" onclick="mclose();startStoreFlow()">افتح متجر</button><button class="btn o" onclick="mclose()">إغلاق</button></div>`);
     }
     return prodForm(null);
   }
   if (r === 'admin') return go('dash', 'sellers');
-  return open(`<h2>إضافة منتج</h2><p style="font-size:15px;line-height:1.9;margin:0 0 6px">أنت غير مسجل حساب بائع.</p><p class="mut" style="font-size:13.5px;margin:0">لو عندك محل أو خدمة، افتح متجر على سوق بلس وابدأ تضيف منتجاتك من الزرار ده.</p><div class="acts"><button class="btn" onclick="mclose();startStoreFlow()">افتح متجر</button><button class="btn o" onclick="mclose()">إغلاق</button></div>`);
+  return open(`<h2>إضافة منتج</h2><p style="font-size:15px;line-height:1.9;margin:0 0 6px">أنت غير مسجل حساب بائع.</p><p class="mut" style="font-size:13.5px;margin:0">لو عندك محل أو خدمة، افتح متجر على swty وابدأ تضيف منتجاتك من الزرار ده.</p><div class="acts"><button class="btn" onclick="mclose();startStoreFlow()">افتح متجر</button><button class="btn o" onclick="mclose()">إغلاق</button></div>`);
 }
 
 /* ---------- generic form ---------- */
@@ -2982,7 +3056,7 @@ function courierGo() {
 }
 function courierForm() {
   if (!DB.me) return loginForm();
-  if (DB.crMissing) return toast('جدول المندوبين لسه مش متفعّل — كلّم إدارة سوق بلس');
+  if (DB.crMissing) return toast('جدول المندوبين لسه مش متفعّل — كلّم إدارة swty');
   form('انضم كمندوب', [
     { k: 'kind', l: 'نوع الحساب', t: 'select', v: 'courier', o: [['courier', 'مندوب فردي'], ['company', 'شركة شحن']] },
     { k: 'name', l: 'الاسم الكامل أو اسم الشركة', v: DB.me.name || '' },
@@ -3011,10 +3085,10 @@ function courierForm() {
 }
 function courierView() {
   const c = DB.myCourier;
-  if (!c) return `<div class="empty">لسه مسجلتش كمندوب في سوق بلس.<div style="margin-top:12px"><button class="btn" onclick="courierForm()">🛵 انضم كمندوب</button></div></div>`;
+  if (!c) return `<div class="empty">لسه مسجلتش كمندوب في swty.<div style="margin-top:12px"><button class="btn" onclick="courierForm()">🛵 انضم كمندوب</button></div></div>`;
   const st = c.status || 'pending';
   const head = `<div class="row"><h2>🛵 لوحة المندوب</h2><span class="tag ${st === 'approved' ? '' : 'bad'}">${st === 'approved' ? 'معتمد' : st === 'pending' ? 'بانتظار الموافقة' : 'مرفوض'}</span></div>`;
-  if (st !== 'approved') return head + `<div class="warn">${st === 'pending' ? 'طلبك تحت المراجعة. مش هتظهر للمتاجر غير بعد ما الإدارة توافق على صورة البطاقة.' : 'طلبك اترفض. كلّم إدارة سوق بلس لو حابب تراجعه.'}</div>`;
+  if (st !== 'approved') return head + `<div class="warn">${st === 'pending' ? 'طلبك تحت المراجعة. مش هتظهر للمتاجر غير بعد ما الإدارة توافق على صورة البطاقة.' : 'طلبك اترفض. كلّم إدارة swty لو حابب تراجعه.'}</div>`;
   const S1 = (DB.shipments || []).filter(x => x.courier_id === c.id);
   const live = S1.filter(x => ['جديد', 'اتسلّم للمندوب', 'في الطريق'].includes(x.status));
   const done = S1.filter(x => x.status === 'اتسلّم');
@@ -3336,7 +3410,7 @@ const payMsg = (plan, s) => {
   const ph = (s && s.whatsapp) || '';
   const pn = plan ? plan.name : 'الباقة';
   const pp = plan ? money(plan.price) : '';
-  return 'مرحبًا سوق بلس، أنا متجر «' + nm + '»' + (ph ? ' — رقمي ' + ph : '') + '. عايز باقة «' + pn + '» بـ ' + pp + ' شهريًا، وحوّلت المبلغ على إنستاباي (' + PAY.instapay + ').';
+  return 'مرحبًا swty، أنا متجر «' + nm + '»' + (ph ? ' — رقمي ' + ph : '') + '. عايز باقة «' + pn + '» بـ ' + pp + ' شهريًا، وحوّلت المبلغ على إنستاباي (' + PAY.instapay + ').';
 };
 const payHref = (plan, s, num) => {
   const n = String(num || payNum()).replace(/[^0-9]/g, '');
@@ -3362,7 +3436,7 @@ const subPay = s => {
     (PAY.link ? '<div class="acts" style="margin-top:4px"><a class="btn y" target="_blank" rel="noopener" href="' + PAY.link + '">💸 افتح إنستاباي' + (amt ? ' وحوّل ' + amt : '') + '</a></div>' : '') +
     '<ol class="mut" style="margin:10px 18px 0;padding:0;line-height:1.9">' + steps.map(x => '<li>' + esc(x) + '</li>').join('') + '</ol>' +
     (href ? '<div class="acts"><a class="btn y" target="_blank" rel="noopener" href="' + href + '">💬 ابعت طلب ' + (pl ? 'تجديد «' + esc(pl.name) + '»' : 'التجديد') + ' على واتساب</a></div>'
-          : (PAY.link ? '' : '<p class="mut">للتجديد أو تغيير الباقة تواصل مع إدارة سوق بلس.</p>')) +
+          : (PAY.link ? '' : '<p class="mut">للتجديد أو تغيير الباقة تواصل مع إدارة swty.</p>')) +
     '</div>';
 };
 

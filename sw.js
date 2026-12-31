@@ -1,5 +1,5 @@
-/* سوق بلس - service worker: إشعارات الطلبات + تخزين الصفحة للأسرع/الأوفلاين */
-const CACHE = 'souq-2026-12-29-r5';
+/* swty - service worker: إشعارات الطلبات + تخزين الصفحة للأسرع/الأوفلاين */
+const CACHE = 'souq-2026-12-31-r6';
 const SHELL = '/';
 
 self.addEventListener('install', () => self.skipWaiting());
@@ -57,7 +57,7 @@ self.addEventListener('fetch', e => {
 self.addEventListener('push', e => {
   let d = {};
   try { d = e.data ? e.data.json() : {}; } catch (err) { d = { body: e.data ? e.data.text() : '' }; }
-  const title = d.title || 'طلب جديد على سوق بلس';
+  const title = d.title || 'طلب جديد على swty';
   const opts = {
     body: d.body || '',
     icon: '/icon-192.png',
