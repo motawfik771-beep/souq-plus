@@ -518,7 +518,11 @@ a:not([class]){color:inherit}
 .poff,.pbadge.off{background:#FFB026;color:#14213D}
 </style>
 
-</head>
+<style id="bnwhite">/* خلفية شريط البانرات: أبيض في الوضع النهاري، ولون الكارت في الليلي */
+#bn{background:#fff!important}
+@media(prefers-color-scheme:dark){:root:not([data-theme="light"]) #bn{background:#141c2e!important}}
+:root[data-theme="dark"] #bn{background:#141c2e!important}
+</style></head>
 <body>
 <script>try{var _t=localStorage.getItem('souq_theme');if(_t==='dark'||_t==='light'){document.documentElement.dataset.theme=_t;var _m=document.querySelector('meta[name=theme-color]');if(_m&&_t==='dark')_m.setAttribute('content','#0c1220');}}catch(e){}</script>
 <header><div class="awning"></div><div class="bar">
