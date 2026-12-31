@@ -1373,7 +1373,7 @@ function slideHtml(a, i) {
   return `<div class="sl tx" ${attrs} style="background:${BAN_PL[a.c] || BAN_PL.g};${cur}"><h2>${esc(a.title || '')}</h2>${a.subtitle ? `<p>${esc(a.subtitle)}</p>` : ''}${cta}</div>`;
 }
 /* الشريط مقاس واحد طولي 876:1340 — وعلى الشاشات الكبيرة بنحد ارتفاعه وبنوسّطه */
-function bnFit() { bnSet(bi, false); }
+function bnFit() { if (bnDrag) return; bnSet(bi, false); }
 let _bnRO = null;
 function bnInit() {
   bnSet(bi, false);
@@ -1383,13 +1383,14 @@ function bnInit() {
   if (window.ResizeObserver) { _bnRO = new ResizeObserver(() => bnSet(bi, false)); _bnRO.observe(e); }
 }
 window.addEventListener('resize', () => { clearTimeout(window._bnT); window._bnT = setTimeout(bnFit, 150); });
-let bi = 0, bnHold = 0, bnHover = false;
+let bi = 0, bnHold = 0, bnHover = false, bnDrag = false;
 const bnEl = () => $('bn');
 function bnReal(i) {
   const R = (window._bn || []).length || 1;
   return ((i - 1) % R + R) % R;
 }
 function bnSet(i, anim) {
+  if (bnDrag) return;
   const e = bnEl(); if (!e) return;
   const tr = e.querySelector('.bnt'); if (!tr) return;
   const cards = tr.children; if (!cards.length) return;
@@ -1427,6 +1428,7 @@ setInterval(() => {
   const e = bnEl(); if (!e) return;
   if (e.querySelectorAll('.sl').length < 2) return;
   if (document.hidden) return;
+  if (bnDrag) return;
   if (Date.now() - bnHold < 7000) return;
   if (bnHover && matchMedia('(hover:hover)').matches) return;
   bnSet(bi + 1);
@@ -1439,7 +1441,13 @@ setInterval(() => {
     const el = inBn(e.target); if (!el) return;
     if (e.target.closest('.dots')) return;
     const tr = el.querySelector('.bnt'); if (!tr) return;
-    d = { x: e.clientX, y: e.clientY, t: Date.now(), base: bi, el, tr, id: e.pointerId, moved: 0 };
+    const W = el.clientWidth || window.innerWidth;
+    const wide = matchMedia('(min-width:900px)').matches;
+    const cw = wide ? 300 : Math.round(W * 76) / 100;
+    const step = cw + (wide ? 16 : 12);
+    const pad = Math.max(0, (W - cw) / 2);
+    d = { x: e.clientX, y: e.clientY, t: Date.now(), base: bi, el, tr, id: e.pointerId, moved: 0, baseX: pad - bi * step };
+    bnDrag = true;
     if (el.querySelectorAll('.sl').length > 1) tr.classList.add('drag');
   }, { passive: true });
   document.addEventListener('pointermove', e => {
@@ -1448,12 +1456,12 @@ setInterval(() => {
     d.moved = Math.max(d.moved, Math.abs(dx), Math.abs(dy));
     if (Math.abs(dx) > Math.abs(dy)) {
       if (e.cancelable) e.preventDefault();
-      d.tr.style.transform = 'translateX(calc(' + (d.base * -100) + '% + ' + dx + 'px))';
+      d.tr.style.transform = 'translateX(' + Math.round(d.baseX + dx) + 'px)';
     }
   }, { passive: false });
   document.addEventListener('pointerup', e => {
     if (!d || e.pointerId !== d.id) return;
-    const s = d; d = null;
+    const s = d; d = null; bnDrag = false;
     if (s.tr) s.tr.classList.remove('drag');
     const dx = e.clientX - s.x, dy = e.clientY - s.y;
     if (Math.abs(dx) > Math.abs(dy) && Math.abs(dx) > Math.max(40, s.el.clientWidth * 0.15)) {
@@ -1464,7 +1472,7 @@ setInterval(() => {
   }, { passive: true });
   document.addEventListener('pointercancel', e => {
     if (!d || e.pointerId !== d.id) return;
-    const s = d; d = null;
+    const s = d; d = null; bnDrag = false;
     if (s.tr) s.tr.classList.remove('drag');
     bnSet(s.base);
   }, { passive: true });
