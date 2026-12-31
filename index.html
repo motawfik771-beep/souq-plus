@@ -439,13 +439,15 @@ Resources:`;for(let t of c){if(!t||typeof t!=`string`)throw Error(`@supabase/aut
 </style>
 <style>
 /* ================= swty — الهوية البصرية (2026-12-31) ================= */
-:root{
+:root:root:root,
+:root:root:root[data-theme="dark"],
+:root:root:root:not([data-theme="light"]){
   --swty:#124325; --swty-d:#0A2C1C; --gold:#FFB026; --honey-ink:#A96300;
   --bg:#0C3320; --card:#fff; --ink:#0F2A1C; --mut:#5C7364; --line:#DFE8DA;
   --g:#FFB026; --gl:#EDF2E8; --y:#FFB026; --r:#D8452E; --on:#14200F;
   color-scheme:dark;
 }
-:root[data-theme="light"]{--bg:#F4F7F1;--ink:#0F2A1C;--mut:#5C7364;--line:#E0E8DB;--gl:#EFF3EA;color-scheme:light}
+:root:root:root[data-theme="light"]{--bg:#F4F7F1;--ink:#0F2A1C;--mut:#5C7364;--line:#E0E8DB;--gl:#EFF3EA;--g:#FFB026;--y:#FFB026;--r:#D8452E;--on:#14200F;color-scheme:light}
 /* الهيكل: أخضر غامق + نص أبيض */
 body{background:var(--bg);color:#fff}
 main{color:#fff}
@@ -471,7 +473,8 @@ footer{color:#A9C6B4;border-top:1px solid rgba(255,255,255,.12)}
 footer a{color:#DDEBE2}
 /* شرائح الأقسام */
 .chip{background:#14492D;border-color:#1F5C39;color:#EAF3EC}
-.chip.on{background:var(--gold);border-color:var(--gold);color:#14200F}
+.chip.on,.chips .chip.on{background:var(--gold);border-color:var(--gold);color:#14200F}
+.chips .chip{background:#14492D;border-color:#1F5C39;color:#EAF3EC}
 /* نص واقع على الأخضر */
 .empty{color:#BCD5C4}
 .ptop .mut,.rsec .mut,.sx,.pf .bio{color:#BCD5C4}
