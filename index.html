@@ -1330,7 +1330,7 @@ function visibleStores() {
 const BAN_PL = { g: 'linear-gradient(120deg,#124325,#1E5B36)', y: 'linear-gradient(120deg,#F29D0C,#FFB026)', t: 'linear-gradient(120deg,#0C3320,#124325)' };
 const BAN_FALLBACK = [];
 const bannerList = () => {
-  const L = (DB.banners || []).filter(b => b.active !== false && b.title)
+  const L = (DB.banners || []).filter(b => b.active !== false && (b.title || b.image_url))
     .sort((a, b) => (Number(a.sort_order) || 0) - (Number(b.sort_order) || 0));
   return L.length ? L : BAN_FALLBACK;
 };
