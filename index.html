@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <title>swty — شوتي</title>
 <link rel="manifest" href="manifest2.webmanifest">
-<meta name="theme-color" content="#0C3320">
+<meta name="theme-color" content="#F2EFE8">
 <link rel="apple-touch-icon" href="at2-180.png">
 <link rel="icon" type="image/svg+xml" href="ic2.svg">
 <link rel="icon" type="image/png" sizes="32x32" href="fav2-32.png">
@@ -571,9 +571,13 @@ a:not([class]){color:inherit}
 :root:root:root:not([data-theme="dark"]) #bn2{background:#fff;border-top:1px solid #E7E0D2}
 :root:root:root:not([data-theme="dark"]) #bn2 button{color:#124325}
 :root:root:root:not([data-theme="dark"]) .cv{background:linear-gradient(120deg,#E8EFE3,#F7F3EA)}
+</style><style id="creamcanvas">
+html{background:#F2EFE8}
+:root[data-theme="dark"] html{background:#0c1220}
+@media(prefers-color-scheme:dark){:root:not([data-theme="light"]) html{background:#0c1220}}
 </style></head>
 <body>
-<script>try{var _t=localStorage.getItem('souq_theme');if(_t==='dark'||_t==='light'){document.documentElement.dataset.theme=_t;var _m=document.querySelector('meta[name=theme-color]');if(_m&&_t==='dark')_m.setAttribute('content','#0c1220');}}catch(e){}</script>
+<script>try{var _t=localStorage.getItem('souq_theme');if(_t==='dark'||_t==='light'){document.documentElement.dataset.theme=_t;var _m=document.querySelector('meta[name=theme-color]');if(_m)_m.setAttribute('content',_t==='dark'?'#0c1220':'#F2EFE8');}}catch(e){}</script>
 <div id="spl"><img src="/assets/brand/swty-logo-white.svg" alt="swty — شوتي"><span class="splb"><i></i></span></div>
 <header><div class="awning"></div><div class="bar">
 <button class="burger" aria-label="القائمة" onclick="drawer(1)">☰</button><span class="logo" onclick="go('home')"><img class="lgw" src="/assets/brand/swty-logo-green.svg" alt="swty — شوتي" width="1900" height="692"></span>
@@ -1282,7 +1286,7 @@ function theme() {
   const next = dark ? 'light' : 'dark';
   r.dataset.theme = next;
   try { localStorage.setItem('souq_theme', next); } catch (e) {}
-  try { const m = document.querySelector('meta[name=theme-color]'); if (m) m.setAttribute('content', next === 'dark' ? '#0c1220' : '#0B5D5E'); } catch (e) {}
+  try { const m = document.querySelector('meta[name=theme-color]'); if (m) m.setAttribute('content', next === 'dark' ? '#0c1220' : '#F2EFE8'); } catch (e) {}
   try { drawer(0); } catch (e) {}
   try { toast(next === 'dark' ? 'الوضع الليلي 🌙' : 'الوضع النهاري ☀️'); } catch (e) {}
 }
