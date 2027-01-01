@@ -2380,17 +2380,25 @@ function accSum() {
   t.profit = t.sale - t.purchase - t.expense;
   return t;
 }
+const accMissing = e => /does not exist|schema cache|42P01|not find the table|PGRST205/i.test(String(e));
+const accErrMsg = e => accMissing(e) ? 'جدول المحاسب لسه مش موجود في قاعدة البيانات' : String((e && (e.message || e.hint || e)) || 'تعذر الاتصال بالخادم');
 async function accLoad() {
   if (!DB.me) return;
   DB.accLoading = true; render();
-  const r = await api(client().from('ledger').select('id,kind,amount,entry_date,note,created_at').order('entry_date', { ascending: false }).order('created_at', { ascending: false }));
-  DB.accLoading = false;
-  if (r.err) {
-    DB.ledgerMissing = miss(r.err);
-    DB.accErr = DB.ledgerMissing ? null : arErr(r.err);
+  try {
+    const r = await api(client().from('ledger').select('id,kind,amount,entry_date,note,created_at').order('entry_date', { ascending: false }).order('created_at', { ascending: false }));
+    if (r.err) {
+      DB.ledgerMissing = accMissing(r.err);
+      DB.accErr = DB.ledgerMissing ? null : accErrMsg(r.err);
+      if (!DB.ledger) DB.ledger = [];
+    } else { DB.ledgerMissing = false; DB.accErr = null; DB.ledger = r.data || []; }
+  } catch (e) {
+    DB.ledgerMissing = accMissing(e);
+    DB.accErr = DB.ledgerMissing ? null : accErrMsg(e);
     if (!DB.ledger) DB.ledger = [];
-  } else { DB.ledgerMissing = false; DB.accErr = null; DB.ledger = r.data || []; }
-  render();
+  } finally {
+    DB.accLoading = false; render();
+  }
 }
 function accView() {
   if (!DB.me) return loginPrompt();
@@ -2438,7 +2446,7 @@ async function accSave(id) {
   const c = client();
   const r = id ? await api(c.from('ledger').update(row).eq('id', id))
                : await api(c.from('ledger').insert(Object.assign({ user_id: DB.me.id }, row)));
-  if (r.err) { toast(miss(r.err) ? 'جدول المحاسب محتاج كود SQL في Supabase' : arErr(r.err)); return; }
+  if (r.err) { toast(accErrMsg(r.err)); return; }
   mclose(); toast(id ? 'اتعدّلت الحركة' : 'اتسجلت الحركة');
   DB.ledger = null; accLoad();
 }
@@ -2448,7 +2456,7 @@ function accDelAsk(id) {
 }
 async function accDel(id) {
   const r = await api(client().from('ledger').delete().eq('id', id));
-  if (r.err) { toast(arErr(r.err)); return; }
+  if (r.err) { toast(accErrMsg(r.err)); return; }
   mclose(); toast('اتحذفت الحركة');
   DB.ledger = null; accLoad();
 }
