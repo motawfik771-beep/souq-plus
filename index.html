@@ -2742,7 +2742,7 @@ function loginForm() {
     if (!v.email || !v.pass) return 'أدخل البريد وكلمة المرور.';
     return await doLogin(v.email, v.pass);
   }, 'دخول');
-  { const bx = $('box'); if (bx) bx.insertAdjacentHTML('afterbegin', '<div class="lgband"><img src="/assets/brand/swty-logo-green.svg" alt="swty — شوتي"></div>'); }
+  { const bx = $('box'); if (bx) bx.insertAdjacentHTML('afterbegin', '<div class="lgband"><img src="/assets/brand/swty-logo-white.svg" alt="swty — شوتي"></div>'); }
   mountOAuth();
   $('box').insertAdjacentHTML('beforeend', `<p class="mut" style="text-align:center"><a href="#" onclick="event.preventDefault();forgotForm()">نسيت كلمة المرور؟</a><br>مشتري جديد؟ <a href="#" onclick="event.preventDefault();buyerReg()">أنشئ حسابًا</a></p>`);
 }
