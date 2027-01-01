@@ -540,12 +540,43 @@ a:not([class]){color:inherit}
 .accm{display:flex;align-items:center;justify-content:space-between;gap:8px;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:6px 10px;margin-bottom:10px}
 .accr{display:flex;gap:10px;align-items:flex-start;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:10px 12px;margin-bottom:8px}
 .accin{width:100%;box-sizing:border-box;padding:10px 12px;border:1px solid var(--line);border-radius:10px;background:var(--card);color:var(--ink);font-family:inherit;font-size:16px;margin:4px 0 10px}
+</style><style id="cream">
+:root:root:root:not([data-theme="dark"]){
+  --bg:#F2EFE8; --card:#fff; --ink:#124325; --mut:#5C7364; --line:#E4DDCF;
+  --g:#FFB026; --gl:#F7F3EA; --y:#FFB026; --r:#C8452D; --on:#14200F;
+  color-scheme:light;
+}
+:root:root:root:not([data-theme="dark"]) body{background:#F2EFE8;color:#124325}
+:root:root:root:not([data-theme="dark"]) header{background:#F8F5EF;color:#124325;border-bottom:1px solid #E7E0D2}
+:root:root:root:not([data-theme="dark"]) header .burger,
+:root:root:root:not([data-theme="dark"]) .burger{color:#124325}
+:root:root:root:not([data-theme="dark"]) main{color:#124325}
+:root:root:root:not([data-theme="dark"]) main h1,
+:root:root:root:not([data-theme="dark"]) main h2,
+:root:root:root:not([data-theme="dark"]) main h3{color:#124325}
+:root:root:root:not([data-theme="dark"]) .logo .wm{color:#124325}
+:root:root:root:not([data-theme="dark"]) .logo .ar{color:#5C7364}
+:root:root:root:not([data-theme="dark"]) footer{color:#5C7364;border-top:1px solid #E4DDCF}
+:root:root:root:not([data-theme="dark"]) footer a{color:#124325}
+:root:root:root:not([data-theme="dark"]) .chip,
+:root:root:root:not([data-theme="dark"]) .chips .chip{background:#fff;border-color:#E4DDCF;color:#124325}
+:root:root:root:not([data-theme="dark"]) .empty,
+:root:root:root:not([data-theme="dark"]) .sx,
+:root:root:root:not([data-theme="dark"]) .ptop .mut,
+:root:root:root:not([data-theme="dark"]) .rsec .mut,
+:root:root:root:not([data-theme="dark"]) .pmeta,
+:root:root:root:not([data-theme="dark"]) .pf .bio{color:#5C7364}
+:root:root:root:not([data-theme="dark"]) .warn{background:#FDF3D8;color:#8A5A00;border:1px solid #F0DFAE}
+:root:root:root:not([data-theme="dark"]) .pbar{background:#F2EFE8;color:#124325;border-bottom:1px solid #E7E0D2}
+:root:root:root:not([data-theme="dark"]) #bn2{background:#fff;border-top:1px solid #E7E0D2}
+:root:root:root:not([data-theme="dark"]) #bn2 button{color:#124325}
+:root:root:root:not([data-theme="dark"]) .cv{background:linear-gradient(120deg,#E8EFE3,#F7F3EA)}
 </style></head>
 <body>
 <script>try{var _t=localStorage.getItem('souq_theme');if(_t==='dark'||_t==='light'){document.documentElement.dataset.theme=_t;var _m=document.querySelector('meta[name=theme-color]');if(_m&&_t==='dark')_m.setAttribute('content','#0c1220');}}catch(e){}</script>
 <div id="spl"><img src="/assets/brand/swty-logo-white.svg" alt="swty — شوتي"><span class="splb"><i></i></span></div>
 <header><div class="awning"></div><div class="bar">
-<button class="burger" aria-label="القائمة" onclick="drawer(1)">☰</button><span class="logo" onclick="go('home')"><img class="lgw" src="/assets/brand/swty-logo-white.svg" alt="swty — شوتي" width="1900" height="692"></span>
+<button class="burger" aria-label="القائمة" onclick="drawer(1)">☰</button><span class="logo" onclick="go('home')"><img class="lgw" src="/assets/brand/swty-logo-green.svg" alt="swty — شوتي" width="1900" height="692"></span>
 <input id="q" placeholder="ابحث عن منتج..." oninput="S.q=this.value;if(S.v!='home'){S.v='home';S.store=null};render()">
 <span id="acc"></span></div></header>
 <main id="app"><div class="empty">جارٍ تحميل البيانات…</div></main>
@@ -2711,7 +2742,7 @@ function loginForm() {
     if (!v.email || !v.pass) return 'أدخل البريد وكلمة المرور.';
     return await doLogin(v.email, v.pass);
   }, 'دخول');
-  { const bx = $('box'); if (bx) bx.insertAdjacentHTML('afterbegin', '<div class="lgband"><img src="/assets/brand/swty-logo-white.svg" alt="swty — شوتي"></div>'); }
+  { const bx = $('box'); if (bx) bx.insertAdjacentHTML('afterbegin', '<div class="lgband"><img src="/assets/brand/swty-logo-green.svg" alt="swty — شوتي"></div>'); }
   mountOAuth();
   $('box').insertAdjacentHTML('beforeend', `<p class="mut" style="text-align:center"><a href="#" onclick="event.preventDefault();forgotForm()">نسيت كلمة المرور؟</a><br>مشتري جديد؟ <a href="#" onclick="event.preventDefault();buyerReg()">أنشئ حسابًا</a></p>`);
 }
