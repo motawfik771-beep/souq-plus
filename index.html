@@ -584,7 +584,7 @@ html{background:#F2EFE8}
 <input id="q" placeholder="ابحث عن منتج..." oninput="S.q=this.value;if(S.v!='home'){S.v='home';S.store=null};render()">
 <span id="acc"></span></div></header>
 <main id="app"><div class="empty">جارٍ تحميل البيانات…</div></main>
-<footer><a onclick="info('privacy')">سياسة الخصوصية</a><a onclick="info('terms')">شروط الاستخدام</a><a onclick="info('about')">من نحن</a><a onclick="info('contact')">تواصل معنا</a><span>swty — جميع الحقوق محفوظة 2026</span></footer>
+<footer><a href="/privacy">سياسة الخصوصية</a><a href="/terms">شروط الاستخدام</a><a href="/delete-account">حذف الحساب</a><a onclick="info('about')">من نحن</a><a onclick="info('contact')">تواصل معنا</a><span>swty — جميع الحقوق محفوظة 2026</span></footer>
 <div id="dr" onclick="if(event.target==this)drawer(0)"><nav><b style="font-family:Cairo;font-size:18px">القائمة</b>
 <button onclick="drawer(0);go('win')">💼 اربح مع swty</button><button id="dStore" onclick="drawer(0);startStoreFlow()">🏪 أنشئ متجرك</button><button onclick="drawer(0);go('hist')">🕘 سجل التصفح</button><button onclick="drawer(0);go('fav')">🔖 المحفوظات</button><button onclick="theme()">🌓 الوضع الليلي / النهاري</button><button onclick="toast('اللغة العربية فقط حاليًا')">🌐 اللغة</button><button onclick="drawer(0);accGo()">👤 حسابي</button><button onclick="drawer(0);navGo('cart')">🛒 السلة</button><button id="dCourier" onclick="drawer(0);courierGo()">🛵 انضم كمندوب</button><button id="dDash" style="display:none" onclick="drawer(0);go('dash',DB.me.role==='admin'?'sellers':'home')">📊 لوحتي</button><button id="dAcc" style="display:none" onclick="drawer(0);go('acc')">🧮 المحاسب الذكي</button><button id="dOut" style="display:none" onclick="drawer(0);logout()">🚪 خروج</button></nav></div>
 <div id="modal"><div class="box" id="box"></div></div>
@@ -3011,6 +3011,39 @@ async function logout() {
 }
 
 /* ---------- buyer profile ---------- */
+
+/* ---------- حذف الحساب ---------- */
+function delAcc() {
+  if (!DB.me) return toast('سجّل الدخول الأول');
+  open(`<h2 style="margin-top:0">حذف حسابي</h2>
+    <p>ده هيمسح <b>نهائيًا</b>:</p>
+    <ul style="margin:0 0 10px;padding-inline-start:20px">
+      <li>اسمك وبريدك ورقم موبايلك وعناوينك</li>
+      <li>مفضلاتك ومتابعاتك وتقييماتك</li>
+      <li>بيانات حسابك (مش هتقدر تسجّل دخول تاني بيه)</li>
+    </ul>
+    <p class="mut" style="font-size:13px">سجل الطلبات بيتحفظ بشكل مجهول (من غير اسمك أو رقمك أو عنوانك) لأن البائع محتاجه في حساباته.</p>
+    <div class="acts"><button class="btn" style="background:#B3261E;color:#fff" onclick="delAccGo()">احذف حسابي نهائيًا</button><button class="btn s" onclick="mclose()">إلغاء</button></div>`);
+}
+async function delAccGo() {
+  if (!DB.me) return;
+  if (DB.me.role === 'admin') { mclose(); return toast('حسابات الإدارة مش بتتحذف من هنا'); }
+  mclose(); toast('جاري الحذف…');
+  try {
+    const r = await api(client().rpc('delete_my_account'));
+    if (r.err) throw new Error(r.err);
+    toast('اتحذف حسابك. شكرًا ليك.');
+    try { await client().auth.signOut(); } catch (e) {}
+    DB.me = null; DB.store = null; DB.buyer = null; DB.ledger = null;
+    setTimeout(() => { location.href = '/'; }, 1200);
+  } catch (e) {
+    const m = String(e && (e.message || e));
+    if (/does not exist|schema|PGRST202|404/i.test(m)) {
+      open(`<h2 style="margin-top:0">مش قادرين نحذف تلقائيًا دلوقتي</h2><p>ابعت طلب حذف من الإيميل المسجل بيه على <a href="mailto:motawfik771@gmail.com?subject=${encodeURIComponent('طلب حذف حساب swty')}">motawfik771@gmail.com</a> وهننفّذه في مدة أقصاها ٧ أيام عمل.</p><div class="acts"><a class="btn" href="mailto:motawfik771@gmail.com?subject=${encodeURIComponent('طلب حذف حساب swty')}">ابعت طلب الحذف</a><button class="btn s" onclick="mclose()">إغلاق</button></div>`);
+    } else toast('تعذر الحذف: ' + m);
+  }
+}
+try { if (location.hash === '#del') setTimeout(delAcc, 900); } catch (e) {}
 function meView() {
   if (!DB.me) return needLogin('سجّل الدخول لعرض ملفك الشخصي.');
   if (DB.me.role !== 'buyer') {
@@ -3019,7 +3052,7 @@ function meView() {
     const hd = `<div class="row"><button class="btn o s" onclick="${tt ? `S.mt='';render()` : `go('home')`}">→</button><h2>${tt === 'info' ? 'معلوماتي' : tt === 'sec' ? 'الأمان والخروج' : tt === 'notif' ? 'الإشعارات' : 'حسابي'}</h2><span style="width:42px"></span></div>`;
     if (tt === 'info') return hd + `<div class="card"><p><span class="mut">الاسم</span><br><b>${esc(DB.me.name || '')}</b></p><p><span class="mut">البريد الإلكتروني</span><br><b>${esc(DB.me.email || '')}</b></p><p><span class="mut">الموبايل</span><br><b>${esc(DB.me.phone || '—')}</b></p>${metaRow()}<p><span class="mut">نوع الحساب</span><br><b>${role}</b></p><button class="btn" onclick="editInfo()">✏️ تعديل بياناتي</button></div>`;
     if (tt === 'notif') return hd + notifRow() + `<p class="mut" style="font-size:13px;line-height:1.9">لما تفعّل الإشعارات هيوصلك تنبيه أول ما ييجي طلب جديد على متجرك أو عميل يبعتلك رسالة.</p>`;
-    if (tt === 'sec') return hd + `<div class="card"><h3>كلمة المرور</h3><button class="btn" onclick="passForm()">تغيير كلمة المرور</button></div><div class="card"><h3>الجلسة</h3><button class="btn d" onclick="logout()">تسجيل الخروج</button></div>`;
+    if (tt === 'sec') return hd + `<div class="card"><h3>كلمة المرور</h3><button class="btn" onclick="passForm()">تغيير كلمة المرور</button></div><div class="card"><h3>الجلسة</h3><button class="btn d" onclick="logout()">تسجيل الخروج</button></div><div class="card"><h3>حذف الحساب</h3><p class="mut" style="font-size:13px">بيمسح بياناتك الشخصية وبيانات حسابك نهائيًا.</p><button class="btn" style="background:#B3261E;color:#fff" onclick="delAcc()">حذف حسابي</button></div><div class="mut" style="font-size:12.5px;text-align:center"><a href="/privacy">سياسة الخصوصية</a> · <a href="/terms">شروط الاستخدام</a> · <a href="/delete-account">حذف الحساب</a></div>`;
     return hd + `<div class="row" style="justify-content:flex-start;gap:12px"><div class="lg" style="width:64px;height:64px;font-size:26px">${esc((DB.me.name || '?')[0])}</div><div><b>${esc(DB.me.name || '')}</b><div class="mut">${esc(DB.me.email || '')}</div><span class="tag">${role}</span></div></div>` +
       `<button class="mc" onclick="S.mt='info';render()"><span class="ic">👤</span><b>معلوماتي</b><span class="ch">‹</span></button>` +
       `<button class="mc" onclick="S.mt='notif';render()"><span class="ic">🔔</span><b>الإشعارات</b><span class="ch">‹</span></button>` +
@@ -3032,6 +3065,8 @@ function meView() {
   if (!t) {
     return head + `<div class="row" style="justify-content:flex-start;gap:12px"><div class="lg" style="width:64px;height:64px;font-size:26px">${esc((DB.me.name || '?')[0])}</div><div><b>${esc(DB.me.name || '')}</b><div class="mut">${esc(DB.me.email || '')}</div></div></div>` +
       [['info', '👤', 'معلومات الملف الشخصي'], ['rates', '⭐', 'إدارة التقييمات'], ['addr', '📍', 'عناوين المستخدم'], ['ord', '🧾', 'طلباتي'], ['fav', '🔖', 'المحفوظات'], ['notif', '🔔', 'الإشعارات'], ['sec', '🛡️', 'إعدادات الأمان']].map(x => `<button class="mc" onclick="${x[0] === 'fav' ? `go('fav')` : `S.mt='${x[0]}';render()`}"><span class="ic">${x[1]}</span><b>${x[2]}</b><span class="ch">‹</span></button>`).join('');
+      + `<button class="mc" onclick="delAcc()" style="color:#B3261E"><span class="ic">🗑️</span><b>حذف حسابي</b><span class="ch">‹</span></button>
+      <div class="mut" style="font-size:12.5px;text-align:center;margin-top:10px"><a href="/privacy">سياسة الخصوصية</a> · <a href="/terms">شروط الاستخدام</a> · <a href="/delete-account">حذف الحساب</a></div>`;
   }
   if (t === 'notif') return head + notifRow() + `<p class="mut" style="font-size:13px;line-height:1.9">الإشعارات بتخليك تعرف أول ما يحصل حاجة تهمك: رد على رسالتك، تغيّر حالة طلبك، وعروض على اللي بتتابعه.</p>`;
   if (t === 'ord') return ordView(head);

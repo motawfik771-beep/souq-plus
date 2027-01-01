@@ -1,0 +1,78 @@
+<!doctype html><html lang="ar" dir="rtl"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#F2EFE8">
+<title>حذف الحساب — swty</title>
+<meta name="description" content="حذف حساب swty وبياناتك">
+<style>
+:root{--bg:#F2EFE8;--card:#fff;--ink:#124325;--mut:#5C7364;--line:#E4DDCF;--gold:#FFB026;--honey:#A96300}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:Tajawal,Cairo,Tahoma,sans-serif;line-height:1.9;font-size:16px}
+header{background:#F8F5EF;border-bottom:1px solid #E7E0D2;padding:14px 18px;display:flex;align-items:center;justify-content:space-between;position:sticky;top:0}
+header img{height:34px;width:auto;display:block}
+header a{color:var(--ink);text-decoration:none;font-weight:700;font-size:14px}
+.wrap{max-width:760px;margin:0 auto;padding:22px 18px 60px}
+h1{font-size:26px;margin:10px 0 4px}
+h2{font-size:19px;margin:26px 0 6px;color:#0F3A22}
+p,li{color:#274A36}
+.mut{color:var(--mut);font-size:14px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:16px 18px;margin:14px 0}
+ul{padding-inline-start:22px;margin:8px 0}
+li{margin:4px 0}
+a{color:var(--honey)}
+.btn{display:inline-block;background:var(--gold);color:#14200F;font-weight:800;text-decoration:none;padding:12px 22px;border-radius:999px;border:0;font-family:inherit;font-size:16px;cursor:pointer}
+.btn.o{background:transparent;color:var(--honey);box-shadow:inset 0 0 0 1.5px #FFC35E}
+input,textarea{width:100%;padding:11px 13px;border:1px solid var(--line);border-radius:10px;font-family:inherit;font-size:16px;background:#fff;color:var(--ink);margin:6px 0 12px}
+label{font-size:14px;color:var(--mut)}
+footer{border-top:1px solid var(--line);margin-top:30px;padding:16px 18px;text-align:center;color:var(--mut);font-size:13px}
+footer a{color:var(--ink);margin:0 8px;text-decoration:none}
+</style></head><body>
+<header><a href="/"><img src="/assets/brand/swty-logo-green.svg" alt="swty"></a><a href="/">← رجوع للموقع</a></header>
+<div class="wrap">
+
+<h1>حذف الحساب والبيانات</h1>
+<p class="mut">لحسابات swty (تطبيق وموقع)</p>
+<div class="card">
+<h2 style="margin-top:0">أسرع طريقة: من جوه التطبيق</h2>
+<ol>
+<li>افتح swty وسجّل دخول بحسابك.</li>
+<li>روح «حسابي» (أو القائمة ← حسابي).</li>
+<li>اختار <b>«حذف حسابي»</b>، واقرأ التحذير، وأكّد.</li>
+</ol>
+<p class="mut">الحذف بيتم فورًا: بياناتك الشخصية بتتمسح، وبيتقفل حسابك.</p>
+<p><a class="btn" href="/#del">افتح التطبيق واحذف حسابي</a></p>
+</div>
+<h2>إيه اللي بيتمسح</h2>
+<ul>
+<li>الاسم، البريد الإلكتروني، رقم الموبايل، العنوان.</li>
+<li>المفضلة، المتابعات، التقييمات، بيانات الحساب والملف الشخصي.</li>
+<li>أي محتوى شخصي تابع لحسابك.</li>
+</ul>
+<h2>إيه اللي بيفضل</h2>
+<ul>
+<li><b>سجل الطلبات</b> بيتحفظ <b>بشكل مجهول</b> (من غير اسمك أو رقمك أو عنوانك) لأن البائع محتاجه في حساباته — لمدة أقصاها ٥ سنين.</li>
+<li>صور المنتجات اللي رفعتها كبائع بتتشال مع حسابك.</li>
+</ul>
+<h2>لو مش قادر تسجّل دخول</h2>
+<p>ابعت طلب من الإيميل المسجّل بيه على <a href="mailto:motawfik771@gmail.com?subject=طلب%20حذف%20حساب%20swty">motawfik771@gmail.com</a> واكتب فيه «حذف حساب». هنراجع الطلب وننفّذه في مدة أقصاها ٧ أيام عمل، وهنرد عليك تأكيد.</p>
+<div class="card">
+<h2 style="margin-top:0">نموذج طلب الحذف (لمن لا يستطيع الدخول)</h2>
+<label>الإيميل المسجل بيه الحساب</label>
+<input id="em" type="email" placeholder="example@mail.com" dir="ltr" style="text-align:left">
+<label>ملاحظة (اختياري)</label>
+<textarea id="nt" rows="3" placeholder="أي تفاصيل تساعدنا نلاقي حسابك"></textarea>
+<button class="btn" onclick="req()">ابعت طلب الحذف</button>
+<p class="mut" id="hint" style="margin-bottom:0">هيفتح برنامج البريد عندك برسالة جاهزة، ابعتـها وخلاص.</p>
+</div>
+<script>
+function req(){
+  var e=(document.getElementById('em').value||'').trim();
+  var n=(document.getElementById('nt').value||'').trim();
+  if(!e || e.indexOf('@')<0){ document.getElementById('hint').textContent='اكتب إيميل صحيح الأول.'; return; }
+  var body='طلب حذف حساب swty%0A%0Aالإيميل: '+encodeURIComponent(e)+'%0Aملاحظة: '+encodeURIComponent(n||'-');
+  location.href='mailto:motawfik771@gmail.com?subject='+encodeURIComponent('طلب حذف حساب swty')+'&body='+body;
+  document.getElementById('hint').textContent='لو مفيش بريد مفتوح، ابعت على motawfik771@gmail.com واكتب «حذف حساب».';
+}
+</script>
+</div>
+<footer><a href="/privacy">سياسة الخصوصية</a><a href="/terms">شروط الاستخدام</a><a href="/delete-account">حذف الحساب</a><span>swty — جميع الحقوق محفوظة 2027</span></footer>
+</body></html>
