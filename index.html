@@ -533,6 +533,13 @@ a:not([class]){color:inherit}
 #bn{background:#fff!important}
 @media(prefers-color-scheme:dark){:root:not([data-theme="light"]) #bn{background:#141c2e!important}}
 :root[data-theme="dark"] #bn{background:#141c2e!important}
+</style><style id="accst">
+.accg{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:10px}
+.accc{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:10px 12px;display:flex;flex-direction:column;gap:2px}
+.accc b{font-size:18px;line-height:1.3}
+.accm{display:flex;align-items:center;justify-content:space-between;gap:8px;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:6px 10px;margin-bottom:10px}
+.accr{display:flex;gap:10px;align-items:flex-start;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:10px 12px;margin-bottom:8px}
+.accin{width:100%;box-sizing:border-box;padding:10px 12px;border:1px solid var(--line);border-radius:10px;background:var(--card);color:var(--ink);font-family:inherit;font-size:16px;margin:4px 0 10px}
 </style></head>
 <body>
 <script>try{var _t=localStorage.getItem('souq_theme');if(_t==='dark'||_t==='light'){document.documentElement.dataset.theme=_t;var _m=document.querySelector('meta[name=theme-color]');if(_m&&_t==='dark')_m.setAttribute('content','#0c1220');}}catch(e){}</script>
@@ -544,7 +551,7 @@ a:not([class]){color:inherit}
 <main id="app"><div class="empty">جارٍ تحميل البيانات…</div></main>
 <footer><a onclick="info('privacy')">سياسة الخصوصية</a><a onclick="info('terms')">شروط الاستخدام</a><a onclick="info('about')">من نحن</a><a onclick="info('contact')">تواصل معنا</a><span>swty — جميع الحقوق محفوظة 2026</span></footer>
 <div id="dr" onclick="if(event.target==this)drawer(0)"><nav><b style="font-family:Cairo;font-size:18px">القائمة</b>
-<button onclick="drawer(0);go('win')">💼 اربح مع swty</button><button id="dStore" onclick="drawer(0);startStoreFlow()">🏪 أنشئ متجرك</button><button onclick="drawer(0);go('hist')">🕘 سجل التصفح</button><button onclick="drawer(0);go('fav')">🔖 المحفوظات</button><button onclick="theme()">🌓 الوضع الليلي / النهاري</button><button onclick="toast('اللغة العربية فقط حاليًا')">🌐 اللغة</button><button onclick="drawer(0);accGo()">👤 حسابي</button><button onclick="drawer(0);navGo('cart')">🛒 السلة</button><button id="dCourier" onclick="drawer(0);courierGo()">🛵 انضم كمندوب</button><button id="dDash" style="display:none" onclick="drawer(0);go('dash',DB.me.role==='admin'?'sellers':'home')">📊 لوحتي</button><button id="dOut" style="display:none" onclick="drawer(0);logout()">🚪 خروج</button></nav></div>
+<button onclick="drawer(0);go('win')">💼 اربح مع swty</button><button id="dStore" onclick="drawer(0);startStoreFlow()">🏪 أنشئ متجرك</button><button onclick="drawer(0);go('hist')">🕘 سجل التصفح</button><button onclick="drawer(0);go('fav')">🔖 المحفوظات</button><button onclick="theme()">🌓 الوضع الليلي / النهاري</button><button onclick="toast('اللغة العربية فقط حاليًا')">🌐 اللغة</button><button onclick="drawer(0);accGo()">👤 حسابي</button><button onclick="drawer(0);navGo('cart')">🛒 السلة</button><button id="dCourier" onclick="drawer(0);courierGo()">🛵 انضم كمندوب</button><button id="dDash" style="display:none" onclick="drawer(0);go('dash',DB.me.role==='admin'?'sellers':'home')">📊 لوحتي</button><button id="dAcc" style="display:none" onclick="drawer(0);go('acc')">🧮 المحاسب الذكي</button><button id="dOut" style="display:none" onclick="drawer(0);logout()">🚪 خروج</button></nav></div>
 <div id="modal"><div class="box" id="box"></div></div>
 <audio id="chimeAudio" preload="none" playsinline src="/chime.wav"></audio>
 <div id="toast"></div>
@@ -1271,6 +1278,7 @@ function render() {
     const dD = $('dDash'), dO = $('dOut');
     if (dD) { const showDash = !!(DB.me && DB.me.role !== 'buyer'); dD.style.display = showDash ? '' : 'none'; if (showDash) { const nN = DB.me && DB.me.role === 'seller' ? newOrders().length : 0; dD.textContent = S.v === 'dash' ? '🏠 الرئيسية' : ('📊 لوحتي' + (nN ? ' (' + nN + ')' : '')); } }
     if (dO) dO.style.display = DB.me ? '' : 'none';
+    const dA = $('dAcc'); if (dA) dA.style.display = DB.me ? '' : 'none';
   }
   const app = $('app');
   if (!app) return;
@@ -1294,6 +1302,7 @@ function render() {
     else if (S.v === 'fav') h += favView();
     else if (S.v === 'reels') h += reelsView();
     else if (S.v === 'courier') h += courierView();
+    else if (S.v === 'acc') h += accView();
     else if (S.v === 'prod') h += prodView();
     else h += home();
   } catch (e) {
@@ -2344,6 +2353,104 @@ function catsView() {
 function winView() {
   return `<h2>اربح مع swty</h2><p class="mut">اعرض منتجاتك واختر الباقة المناسبة لحجم تجارتك.</p><div class="grid" style="grid-template-columns:repeat(auto-fill,minmax(210px,1fr))">` +
     (DB.plans.length ? DB.plans.map(p => `<div class="pc" style="padding:16px;cursor:default"><h3>${esc(p.name)}</h3><div class="price" style="font-size:24px">${money(p.price)}<span class="mut"> / شهر</span></div><p class="mut">${esc(p.description || '')}<br>حتى ${p.max_products} منتج</p><button class="btn" style="width:100%" onclick="startStore('${p.id}')">اشترك الآن</button></div>`).join('') : '<div class="empty">لا توجد باقات معروضة حاليًا.</div>') + `</div>`;
+}
+/* ---------- المحاسب الذكي: مشتريات/مبيعات/مصروفات + مكسب الشهر ---------- */
+let accM = '';
+const ACC_KIND = { sale: ['مبيعات', '🟢'], purchase: ['مشتريات', '🔵'], expense: ['مصروف نثري', '🟠'] };
+const accKeyOf = d => { const x = d ? new Date(d) : new Date(); return x.getFullYear() + '-' + String(x.getMonth() + 1).padStart(2, '0'); };
+const accMonth = () => accM || (accM = accKeyOf());
+function accLabel(k) {
+  const p = String(k).split('-').map(Number);
+  try { return new Date(p[0], p[1] - 1, 1).toLocaleDateString('ar-EG', { month: 'long', year: 'numeric' }); }
+  catch (e) { return String(k); }
+}
+function accShift(n) {
+  const p = accMonth().split('-').map(Number);
+  const d = new Date(p[0], p[1] - 1 + n, 1);
+  accM = d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0');
+  render();
+}
+function accRows() {
+  const k = accMonth();
+  return (DB.ledger || []).filter(r => String(r.entry_date || '').slice(0, 7) === k);
+}
+function accSum() {
+  const t = { sale: 0, purchase: 0, expense: 0 };
+  accRows().forEach(r => { if (t[r.kind] !== undefined) t[r.kind] += Number(r.amount) || 0; });
+  t.profit = t.sale - t.purchase - t.expense;
+  return t;
+}
+async function accLoad() {
+  if (!DB.me) return;
+  DB.accLoading = true; render();
+  const r = await api(client().from('ledger').select('id,kind,amount,entry_date,note,created_at').order('entry_date', { ascending: false }).order('created_at', { ascending: false }));
+  DB.accLoading = false;
+  if (r.err) {
+    DB.ledgerMissing = miss(r.err);
+    DB.accErr = DB.ledgerMissing ? null : arErr(r.err);
+    if (!DB.ledger) DB.ledger = [];
+  } else { DB.ledgerMissing = false; DB.accErr = null; DB.ledger = r.data || []; }
+  render();
+}
+function accView() {
+  if (!DB.me) return loginPrompt();
+  if (!DB.ledger && !DB.accLoading && !DB.accErr) setTimeout(accLoad, 0);
+  const s = accSum(), rows = accRows();
+  const card = (lab, val, col) => `<div class="accc"><span class="mut" style="font-size:13px">${lab}</span><b style="color:${col}">${money(val)}</b></div>`;
+  let h = `<div style="display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:10px"><h2 style="margin:0">🧮 المحاسب الذكي</h2><button class="btn" onclick="accForm()">+ حركة</button></div>`;
+  h += `<div class="accm"><button class="btn s" onclick="accShift(-1)">‹ السابق</button><b>${esc(accLabel(accMonth()))}</b><button class="btn s" onclick="accShift(1)">التالي ›</button></div>`;
+  h += `<div class="accg">${card('إجمالي المبيعات', s.sale, '#1E9E5A')}${card('إجمالي المشتريات', s.purchase, '#2C6BE0')}${card('إجمالي المصروفات', s.expense, '#D9730D')}${card('المكسب', s.profit, s.profit < 0 ? '#D93A2B' : '#F29D0C')}</div>`;
+  if (DB.ledgerMissing) h += `<div class="warn">جدول المحاسب لسه مش موجود في قاعدة البيانات. الزق كود SQL اللي في الرسالة في Supabase مرة واحدة، وبعدها الصفحة تشتغل.</div>`;
+  if (DB.accErr) h += `<div class="warn">${esc(DB.accErr)}</div>`;
+  if (DB.accLoading) h += `<p class="mut">جاري التحميل…</p>`;
+  else if (!rows.length) h += `<div class="card"><p class="mut" style="margin:0">مفيش حركات في ${esc(accLabel(accMonth()))}. اضغط «+ حركة» وسجّل أول واحدة.</p></div>`;
+  else h += rows.map(r => {
+    const k = ACC_KIND[r.kind] || ['حركة', '•'], pos = r.kind === 'sale';
+    return `<div class="accr"><div style="flex:1;min-width:0"><b>${k[1]} ${k[0]}</b>${r.note ? `<div class="mut" style="font-size:13px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(r.note)}</div>` : ''}<div class="mut" style="font-size:12px">${esc(String(r.entry_date || '').slice(0, 10))}</div></div><div style="text-align:left;flex:none"><b style="color:${pos ? '#1E9E5A' : '#D93A2B'}">${pos ? '+' : '−'}${money(r.amount)}</b><div style="display:flex;gap:6px;margin-top:4px;justify-content:flex-end"><button class="btn s" onclick="accForm('${r.id}')">تعديل</button><button class="btn s" onclick="accDelAsk('${r.id}')">حذف</button></div></div></div>`;
+  }).join('');
+  return h;
+}
+function accForm(id) {
+  const r = id ? (DB.ledger || []).find(x => String(x.id) === String(id)) : null;
+  const kind = r ? r.kind : 'sale';
+  const opt = v => `<option value="${v}"${kind === v ? ' selected' : ''}>${ACC_KIND[v][1]} ${ACC_KIND[v][0]}</option>`;
+  open(`<h2 style="margin-top:0">${r ? 'تعديل حركة' : 'حركة جديدة'}</h2>
+    <label class="mut">نوع الحركة</label>
+    <select id="accKind" class="accin">${opt('sale')}${opt('purchase')}${opt('expense')}</select>
+    <label class="mut">المبلغ (ج.م)</label>
+    <input id="accAmt" class="accin" type="number" inputmode="decimal" step="0.01" min="0" value="${r ? Number(r.amount) : ''}" placeholder="0">
+    <label class="mut">التاريخ</label>
+    <input id="accDate" class="accin" type="date" value="${r ? String(r.entry_date || '').slice(0, 10) : today()}">
+    <label class="mut">وصف قصير (اختياري)</label>
+    <input id="accNote" class="accin" maxlength="80" value="${r ? esc(r.note || '') : ''}" placeholder="مثال: بضاعة من تاجر الجملة">
+    <div class="acts"><button class="btn" onclick="accSave('${r ? r.id : ''}')">حفظ</button><button class="btn s" onclick="mclose()">إلغاء</button></div>`);
+}
+async function accSave(id) {
+  const el = k => $(k) || {};
+  const kind = el('accKind').value || 'sale';
+  const amount = Number(el('accAmt').value);
+  const dt = el('accDate').value;
+  const note = String(el('accNote').value || '').trim();
+  if (!(amount > 0)) { toast('اكتب مبلغ أكبر من صفر'); return; }
+  if (!dt) { toast('اختار التاريخ'); return; }
+  if (!ACC_KIND[kind]) { toast('اختار نوع الحركة'); return; }
+  const row = { kind: kind, amount: amount, entry_date: dt, note: note || null };
+  const c = client();
+  const r = id ? await api(c.from('ledger').update(row).eq('id', id))
+               : await api(c.from('ledger').insert(Object.assign({ user_id: DB.me.id }, row)));
+  if (r.err) { toast(miss(r.err) ? 'جدول المحاسب محتاج كود SQL في Supabase' : arErr(r.err)); return; }
+  mclose(); toast(id ? 'اتعدّلت الحركة' : 'اتسجلت الحركة');
+  DB.ledger = null; accLoad();
+}
+function accDelAsk(id) {
+  const r = (DB.ledger || []).find(x => String(x.id) === String(id)) || {};
+  open(`<h2 style="margin-top:0">تحذف الحركة؟</h2><p class="mut">${esc((ACC_KIND[r.kind] || ['حركة'])[0])} — ${money(r.amount)} — ${esc(String(r.entry_date || '').slice(0, 10))}</p><div class="acts"><button class="btn" onclick="accDel('${id}')">احذف</button><button class="btn s" onclick="mclose()">إلغاء</button></div>`);
+}
+async function accDel(id) {
+  const r = await api(client().from('ledger').delete().eq('id', id));
+  if (r.err) { toast(arErr(r.err)); return; }
+  mclose(); toast('اتحذفت الحركة');
+  DB.ledger = null; accLoad();
 }
 function histView() {
   const l = S.hist.map(i => visibleProducts().find(p => p.id === i)).filter(Boolean);
