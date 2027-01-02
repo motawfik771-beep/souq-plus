@@ -345,6 +345,7 @@ a.post{display:block;color:inherit;text-decoration:none;-webkit-tap-highlight-co
  padding:3px 9px;border-radius:999px;box-shadow:0 4px 12px rgba(9,20,28,.35);letter-spacing:.2px}
 .pbadge.off{background:#FF8A1F;color:#14213D}
 .pbadge.new{background:#12b886;color:#fff}
+.pbadge.used{background:#124325;color:#FFB026}
 .post.g.lt .pov h3,.post.g.lt .ppr b,.post.g.lt .pcur,.post.g.lt .ppr s,.post.g.lt .pm2,.post.g.lt .pgo2{color:#10203a}
 .post.g.lt .pm2{color:rgba(16,32,58,.94)}
 .post.g.lt .pmsep{background:rgba(16,32,58,.72)}
@@ -1815,7 +1816,7 @@ function post(p, idx) {
   const loc = [s.governorate, s.center].filter(Boolean).join(' - ') + (c ? ' · ' + c.name : '');
   const stock = p.stock === 0 ? '<span class="pm2b out">خلص من المخزون</span>' : (p.stock > 0 && p.stock <= 3 ? `<span class="pm2b low">متبقي ${p.stock}</span>` : (p.stock == null ? '' : '<span class="pm2b ok">متوفر</span>'));
   const fresh = p.created_at && (Date.now() - new Date(p.created_at).getTime()) < 6048e5;
-  const badge = o ? `<span class="pbadge off">-${p.offer_pct}%</span>` : (fresh ? '<span class="pbadge new">جديد</span>' : '');
+  const badge = o ? `<span class="pbadge off">-${p.offer_pct}%</span>` : (prodUsed(p) ? '<span class="pbadge used">مستعمل</span>' : (fresh ? '<span class="pbadge new">جديد</span>' : ''));
   const sep = '<i class="pmsep"></i>';
   return `<a class="post g${imgs.length > 1 ? ' gal' : ''}" href="#p-${p.id}"><div class="phero">${hero}${reel ? `<button class="preel" onclick="event.preventDefault();event.stopPropagation();openReel('${p.id}')" aria-label="شوف ريل المنتج">🎬 ريلز</button>` : ''}<div class="pchip" onclick="event.preventDefault();event.stopPropagation();openStore('${p.seller_id}')"><i class="pav">${logoHtml(s)}</i><b>${esc(s.store_name || 'متجر')}</b><span class="pvf">✓</span>${loc ? `<span class="ploc">📍 ${esc(loc)}</span>` : ''}</div><button class="pheart${isFav(p.id) ? ' on' : ''}" onclick="event.preventDefault();event.stopPropagation();favT(this,'${p.id}')" aria-label="حفظ في المحفوظات">${bmIcon(isFav(p.id))}</button><button class="pcart${inCart(p.id) ? ' on' : ''}" onclick="event.preventDefault();event.stopPropagation();addCart('${p.id}')" aria-label="أضف إلى السلة">${inCart(p.id) ? '✓ في السلة' : '🛒'}</button>${badge}<div class="pov"><h3>${esc(p.name)}</h3><div class="ppr"><b>${numAr(effPrice(p))}</b><small class="pcur">ج.م</small>${o ? `<s>${numAr(p.price)}</s>` : ''}</div><div class="pm2"><span class="pmr">⭐ ${a ? a.toFixed(1) : '—'} <small>(${n})</small></span>${sep}<span class="pmv">👁 ${p.views || 0}</span>${stock ? sep + stock : ''}<span class="pmsp"></span><span class="pgo2">التفاصيل</span></div></div></div></a>`;
 }
