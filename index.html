@@ -1686,7 +1686,7 @@ function mediaArr(p) {
   const out = [];
   (Array.isArray(p && p.media) ? p.media : []).forEach(x0 => {
     let x = x0;
-    if (typeof x === 'string' && x.charAt(0) === '{') { try { const j = JSON.parse(x); if (j && (j.src || j.url || j.t === 'h')) x = j; } catch (e) {} }
+    if (typeof x === 'string' && x.charAt(0) === '{') { try { const j = JSON.parse(x); if (j && (j.src || j.url || j.t === 'h' || j.t === 'c')) x = j; } catch (e) {} }
     out.push(x);
   });
   return out;
