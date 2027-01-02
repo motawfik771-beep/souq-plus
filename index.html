@@ -1637,7 +1637,8 @@ function fbar() {
     : `<select aria-label="القسم" onchange="setF('cat',this.value)"><option value="">كل الأقسام</option>${DB.cats.map(c => `<option value="${c.id}" ${f.cat === c.id ? 'selected' : ''}>${esc(c.icon || '')} ${esc(c.name)}</option>`).join('')}</select>`;
   const folN = folNew().length;
   const folChip = (fmode() === 'products' && !DB.folMissing) ? `<button class="chip${f.fol ? ' on' : ''}" onclick="setF('fol',${f.fol ? 'false' : 'true'})">⭐ أتابعهم${folN ? ' (' + numAr(folN) + ')' : ''}</button>` : '';
-  return `<div class="fb p4 sep">${folChip}${catSel}<select aria-label="الترتيب" onchange="setF('s',this.value)">${[['new', 'الأحدث'], ['offers', 'العروض والخصومات'], ['sales', 'الأكثر مبيعًا'], ['views', 'الأكثر مشاهدة'], ['rate', 'الأعلى تقييمًا']].map(o => `<option value="${o[0]}" ${(f.s || 'new') === o[0] ? 'selected' : ''}>${o[1]}</option>`).join('')}</select></div>`;
+  const condSel = fmode() === 'products' ? `<select aria-label="حالة المنتج" onchange="setF('cond',this.value)">${[["", "جديد ومستعمل"], ["new", "جديد"], ["used", "مستعمل"]].map(o => `<option value="${o[0]}" ${(f.cond || '') === o[0] ? 'selected' : ''}>${o[1]}</option>`).join('')}</select>` : '';
+  return `<div class="fb p4 sep">${folChip}${catSel}${condSel}<select aria-label="الترتيب" onchange="setF('s',this.value)">${[['new', 'الأحدث'], ['offers', 'العروض والخصومات'], ['sales', 'الأكثر مبيعًا'], ['views', 'الأكثر مشاهدة'], ['rate', 'الأعلى تقييمًا']].map(o => `<option value="${o[0]}" ${(f.s || 'new') === o[0] ? 'selected' : ''}>${o[1]}</option>`).join('')}</select></div>`;
 }
 function setF(k, v) { const f = S.f[fmode()]; f[k] = v; if (k === 'g' || k === 'c') S.geoPicked = true; if (k === 'g') f.c = ''; if (k === 'fol' && v) markFolSeen(); render(); }
 
@@ -1651,11 +1652,14 @@ function home() {
 }
 function feed() {
   const q = S.q.trim().toLowerCase();
-  const l = visibleProducts().filter(p => (S.cat === 'all' || p.category_id === S.cat) && (!q || (p.name || '').toLowerCase().includes(q) || (p.description || '').toLowerCase().includes(q)));
+  const cnd = (S.f.products && S.f.products.cond) || '';
+  const l = visibleProducts().filter(p => (S.cat === 'all' || p.category_id === S.cat) && (!cnd || (cnd === 'used' ? prodUsed(p) : !prodUsed(p))) && (!q || (p.name || '').toLowerCase().includes(q) || (p.description || '').toLowerCase().includes(q)));
   const ofs = S.f.products && S.f.products.s === 'offers';
   let msg = ofs ? '🔥 مفيش عروض أو خصومات دلوقتي.<br>أول ما متجر ينزل خصم، هيظهر هنا على طول.' : '';
   const f = F();
   if (!msg && (f.g || f.c)) msg = `مفيش منتجات في «${esc(f.c || f.g)}» دلوقتي.<br><br><button class="btn o s" onclick="clearGeo()">شوف كل المحافظات</button>`;
+  if (!msg && cnd === 'used') msg = 'مفيش منتجات مستعملة معروضة دلوقتي.';
+  if (!msg && cnd === 'new') msg = 'مفيش منتجات جديدة مطابقة لاختيارك.';
   return feedHtml(l, msg);
 }
 function feedHtml(l, emptyMsg) {
@@ -1688,6 +1692,7 @@ function mediaArr(p) {
   return out;
 }
 function prodHidden(p) { return mediaArr(p).some(x => x && typeof x === 'object' && x.t === 'h'); }
+function prodUsed(p) { return mediaArr(p).some(x => x && typeof x === 'object' && x.t === 'c'); }
 function reelItems(p) {
   const out = [];
   mediaArr(p).forEach(x => { if (x && typeof x === 'object' && x.t === 'v' && (x.src || x.url)) out.push({ src: x.src || x.url, off: !!x.off }); });
@@ -2029,7 +2034,7 @@ function prodBody(p) {
   const closed = isClosed(s);
   const comments = R.filter(r => r.comment).slice().sort((x, y) => new Date(y.created_at) - new Date(x.created_at)).slice(0, 4);
   const gal = pm.length > 1 ? `<div class="phero pgm">${galHtml(pm)}</div>` : (pm.length ? `<div class="phero pgm"><img class="pimg on" src="${esc(pm[0].src)}" alt="" fetchpriority="high"></div>` : `<div class="big">${esc(p.icon || '📦')}</div>`);
-  return gal + pquick(p, rv) + `<div class="ptop"><h2 class="pname" title="${esc(p.name)}">${esc(p.name)}</h2><div class="prow"><div class="price" style="font-size:20px">${money(effPrice(p))}${off ? ` <s class="mut" style="font-size:14px;font-weight:400">${money(p.price)}</s> <span class="tag off">-${p.offer_pct}%</span>` : ''}</div></div></div>${p.stock === 0 ? '<div class="tag bad" style="margin:8px 0 0">خلص من المخزون</div>' : (p.stock != null && p.stock <= 3 ? `<div class="tag bad" style="margin:8px 0 0">متبقي ${p.stock} فقط</div>` : '')}${closed ? '<div class="warn" style="margin:10px 0 0">🏪 المتجر مغلق مؤقتًا — مش بيستقبل طلبات دلوقتي.</div>' : ''}<div class="acts pacts">${closed ? '<button class="btn" disabled style="opacity:.55;cursor:not-allowed">المتجر مغلق مؤقتًا</button>' : (p.stock === 0 ? '<button class="btn" disabled style="opacity:.55;cursor:not-allowed">خلص من المخزون</button>' : `<button class="btn" onclick="buy('${p.id}')">🛍️ اطلب الآن</button>`)}<button class="btn o" onclick="contactSheet('${p.id}')">💬 تواصل مع البائع</button></div>
+  return gal + pquick(p, rv) + `<div class="ptop"><h2 class="pname" title="${esc(p.name)}">${esc(p.name)}</h2><div class="prow"><div class="price" style="font-size:20px">${money(effPrice(p))}${off ? ` <s class="mut" style="font-size:14px;font-weight:400">${money(p.price)}</s> <span class="tag off">-${p.offer_pct}%</span>` : ''}</div></div></div>${prodUsed(p) ? '<div style="margin:8px 0 0"><span class="tag">مستعمل</span></div>' : ''}${p.stock === 0 ? '<div class="tag bad" style="margin:8px 0 0">خلص من المخزون</div>' : (p.stock != null && p.stock <= 3 ? `<div class="tag bad" style="margin:8px 0 0">متبقي ${p.stock} فقط</div>` : '')}${closed ? '<div class="warn" style="margin:10px 0 0">🏪 المتجر مغلق مؤقتًا — مش بيستقبل طلبات دلوقتي.</div>' : ''}<div class="acts pacts">${closed ? '<button class="btn" disabled style="opacity:.55;cursor:not-allowed">المتجر مغلق مؤقتًا</button>' : (p.stock === 0 ? '<button class="btn" disabled style="opacity:.55;cursor:not-allowed">خلص من المخزون</button>' : `<button class="btn" onclick="buy('${p.id}')">🛍️ اطلب الآن</button>`)}<button class="btn o" onclick="contactSheet('${p.id}')">💬 تواصل مع البائع</button></div>
 <p style="margin-top:14px">${esc(p.description || '')}</p>${c ? `<p class="mut">القسم: ${esc(c.name)}</p>` : ''}
 <div style="border-top:1px solid var(--line);margin-top:14px;padding-top:10px">${my ? '<p class="mut">شكرًا لتقييمك</p>' : `<div style="margin-top:6px">قيّم المنتج: ${[1, 2, 3, 4, 5].map(i => `<button class="btn s o" onclick="rateIt('${p.id}',${i})">${i}★</button>`).join(' ')}</div>`}</div>` +
     (comments.length ? `<div style="margin-top:10px"><b>تعليقات المشترين</b>${comments.map(r => `<div class="card" style="margin:6px 0;padding:8px 10px"><span style="color:var(--y)">${'★'.repeat(r.stars)}</span> <b>${esc(ago(r.created_at))}</b><div>${esc(r.comment)}</div></div>`).join('')}</div>` : '') + merchantCard(p) + relSec(p) + reportBtn('product', p.id, 'إبلاغ عن المنشور');
@@ -3485,6 +3490,7 @@ function prodForm(id) {
     { k: 'name', l: 'اسم المنتج', v: f.name },
     { k: 'price', l: 'السعر (ج.م)', t: 'number', v: f.price },
     { k: 'cid', l: 'القسم', t: 'select', v: f.category_id, o: DB.cats.map(c => [c.id, c.name]) },
+    { k: 'cond', l: 'حالة المنتج', t: 'select', v: prodUsed(f) ? 'used' : 'new', o: [['new', 'جديد'], ['used', 'مستعمل']] },
     { k: 'stock', l: 'الكمية المتاحة بالمخزون (اتركها فارغة لو غير محدودة)', t: 'number', v: f.stock == null ? '' : f.stock },
     { k: 'icon', l: 'رمز تعبيري بديل للصورة', v: f.icon || '' },
     { k: 'imgs', l: 'صور المنتج (من معرض الموبايل)', t: 'multi', v: imgsOf(f).map(x => x.src), max: 6 },
@@ -3522,6 +3528,7 @@ function prodForm(id) {
     row.image_url = imgs[0] || null;
     const oldReel = p ? (reelItems(p)[0] || null) : null;
     const media = imgs.slice(1).concat(reel ? [Object.assign({ t: 'v', src: reel }, (oldReel && oldReel.src === reel && oldReel.off) ? { off: true } : {})] : []);
+    if (v.cond === 'used') media.push({ t: 'c' });
     if (p && prodHidden(p)) media.push({ t: 'h' });
     row.media = media;
     const c = client();
