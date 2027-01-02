@@ -2409,10 +2409,22 @@ function accRows() {
   const k = accMonth();
   return (DB.ledger || []).filter(r => String(r.entry_date || '').slice(0, 7) === k);
 }
+function accOrders() {
+  const k = accMonth(), sid = DB.store && DB.store.id, adm = DB.me && DB.me.role === 'admin';
+  const list = (DB.orders || []).filter(o => String(o.created_at || '').slice(0, 7) === k && (adm || !sid || o.seller_id === sid));
+  const bad = o => /ملغي|مرتجع|مرفوض/.test(String(o.status || ''));
+  const ok = list.filter(o => !bad(o));
+  const done = ok.filter(o => /اتسلّم|تم التسليم/.test(String(o.status || '')));
+  const sum = a => a.reduce((n, o) => n + (Number(o.total) || 0), 0);
+  return { n: ok.length, total: sum(ok), done: done.length, doneTotal: sum(done), cancelled: list.length - ok.length, list: ok.slice(0, 6) };
+}
 function accSum() {
   const t = { sale: 0, purchase: 0, expense: 0 };
   accRows().forEach(r => { if (t[r.kind] !== undefined) t[r.kind] += Number(r.amount) || 0; });
-  t.profit = t.sale - t.purchase - t.expense;
+  const o = accOrders();
+  t.orders = o.total; t.ordersN = o.n; t.ordersDone = o.doneTotal;
+  t.salesAll = t.sale + t.orders;
+  t.profit = t.salesAll - t.purchase - t.expense;
   return t;
 }
 const accMissing = e => /does not exist|schema cache|42P01|not find the table|PGRST205/i.test(String(e));
@@ -2438,15 +2450,17 @@ async function accLoad() {
 function accView() {
   if (!DB.me) return loginPrompt();
   if (!DB.ledger && !DB.accLoading && !DB.accErr) setTimeout(accLoad, 0);
-  const s = accSum(), rows = accRows();
+  const s = accSum(), rows = accRows(), o = accOrders();
   const card = (lab, val, col) => `<div class="accc"><span class="mut" style="font-size:13px">${lab}</span><b style="color:${col}">${money(val)}</b></div>`;
   let h = `<div style="display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:10px"><h2 style="margin:0">🧮 المحاسب الذكي</h2><button class="btn" onclick="accForm()">+ حركة</button></div>`;
   h += `<div class="accm"><button class="btn s" onclick="accShift(-1)">‹ السابق</button><b>${esc(accLabel(accMonth()))}</b><button class="btn s" onclick="accShift(1)">التالي ›</button></div>`;
-  h += `<div class="accg">${card('إجمالي المبيعات', s.sale, '#1E9E5A')}${card('إجمالي المشتريات', s.purchase, '#2C6BE0')}${card('إجمالي المصروفات', s.expense, '#D9730D')}${card('المكسب', s.profit, s.profit < 0 ? '#D93A2B' : '#F29D0C')}</div>`;
+  h += `<div class="accg">${card('مبيعات الطلبات', s.orders, '#124325')}${card('مبيعات مسجلة يدويًا', s.sale, '#1E9E5A')}${card('المشتريات', s.purchase, '#2C6BE0')}${card('المصروفات النثرية', s.expense, '#D9730D')}${card('مكسب الشهر', s.profit, s.profit < 0 ? '#D93A2B' : '#FFB026')}</div>`;
+  h += `<p class="mut" style="margin:-4px 0 10px;font-size:12.5px">${o.n ? `${o.n} طلب في ${esc(accLabel(accMonth()))} · تم تسليمه: ${money(o.doneTotal)}` : 'مفيش طلبات في الشهر ده'}${o.cancelled ? ` · ${o.cancelled} طلب ملغي/مرتجع مش محسوب` : ''}</p>`;
+  if (o.list.length) h += `<div class="card" style="margin-bottom:10px"><b style="display:block;margin-bottom:4px">🧾 طلبات الشهر</b>` + o.list.map(x => `<div class="accr" style="padding:6px 0"><div style="flex:1;min-width:0"><b>${esc(x.product_name || 'طلب')} ×${esc(String(x.qty || 1))}</b><div class="mut" style="font-size:12px">${esc(String(x.created_at || '').slice(0, 10))} · ${esc(String(x.status || ''))}</div></div><b style="flex:none">${money(x.total)}</b></div>`).join('') + `</div>`;
   if (DB.ledgerMissing) h += `<div class="warn">جدول المحاسب لسه مش موجود في قاعدة البيانات. الزق كود SQL اللي في الرسالة في Supabase مرة واحدة، وبعدها الصفحة تشتغل.</div>`;
   if (DB.accErr) h += `<div class="warn">${esc(DB.accErr)}</div>`;
   if (DB.accLoading) h += `<p class="mut">جاري التحميل…</p>`;
-  else if (!rows.length) h += `<div class="card"><p class="mut" style="margin:0">مفيش حركات في ${esc(accLabel(accMonth()))}. اضغط «+ حركة» وسجّل أول واحدة.</p></div>`;
+  else if (!rows.length && !o.list.length) h += `<div class="card"><p class="mut" style="margin:0">مفيش حركات في ${esc(accLabel(accMonth()))}. اضغط «+ حركة» وسجّل أول واحدة.</p></div>`;
   else h += rows.map(r => {
     const k = ACC_KIND[r.kind] || ['حركة', '•'], pos = r.kind === 'sale';
     return `<div class="accr"><div style="flex:1;min-width:0"><b>${k[1]} ${k[0]}</b>${r.note ? `<div class="mut" style="font-size:13px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(r.note)}</div>` : ''}<div class="mut" style="font-size:12px">${esc(String(r.entry_date || '').slice(0, 10))}</div></div><div style="text-align:left;flex:none"><b style="color:${pos ? '#1E9E5A' : '#D93A2B'}">${pos ? '+' : '−'}${money(r.amount)}</b><div style="display:flex;gap:6px;margin-top:4px;justify-content:flex-end"><button class="btn s" onclick="accForm('${r.id}')">تعديل</button><button class="btn s" onclick="accDelAsk('${r.id}')">حذف</button></div></div></div>`;
